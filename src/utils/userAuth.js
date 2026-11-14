@@ -1,11 +1,10 @@
 /**
  * KeyCraft Arena - User Authentication & Multi-Profile Manager
- * Handles local user registration, login, profile switching,
- * editable themes per mode, and preferences.
+ * Clean, production-ready auth system without dummy mock users.
  */
 
-const STORAGE_KEY_USERS = 'keycraft_users_v2';
-const STORAGE_KEY_ACTIVE = 'keycraft_active_user_v2';
+const STORAGE_KEY_USERS = 'keycraft_users_v3';
+const STORAGE_KEY_ACTIVE = 'keycraft_active_user_v3';
 
 export const THEME_PALETTES = {
   kids: [
@@ -39,75 +38,36 @@ export const AVATAR_OPTIONS = [
   { id: 'music', label: 'Rhythm Master', icon: 'Music', color: 'bg-rose-100 text-rose-600' },
 ];
 
-const DEFAULT_USERS = [
-  {
-    id: 'user-kids',
-    username: 'Leo The Explorer',
-    role: 'kids',
-    avatar: 'cat',
-    pin: '1234',
-    themes: {
-      kids: 'sunshine',
-      medium: 'cobalt',
-      hard: 'monolith',
-    },
-    soundProfile: 'default',
-    keyboardLayout: 'qwerty',
-    ghostPacerWpm: 25,
-    language: 'en',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'user-medium',
-    username: 'Maya Swift',
-    role: 'medium',
-    avatar: 'rocket',
-    pin: '1234',
-    themes: {
-      kids: 'coral',
-      medium: 'cobalt',
-      hard: 'monolith',
-    },
-    soundProfile: 'blue',
-    keyboardLayout: 'qwerty',
-    ghostPacerWpm: 55,
-    language: 'en',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'user-pro',
-    username: 'Zack Kernel',
-    role: 'pro',
-    avatar: 'coder',
-    pin: '1234',
-    themes: {
-      kids: 'meadow',
-      medium: 'slate',
-      hard: 'matrix',
-    },
-    soundProfile: 'brown',
-    keyboardLayout: 'qwerty',
-    ghostPacerWpm: 85,
-    language: 'en',
-    createdAt: new Date().toISOString(),
-  },
-];
-
 class UserAuthManager {
   constructor() {
     this.listeners = new Set();
-    this.init();
+    this.cleanupOldDummyUsers();
   }
 
-  init() {
+  // Purge any old dummy accounts from previous versions
+  cleanupOldDummyUsers() {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_USERS);
-      if (!stored) {
-        localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(DEFAULT_USERS));
-      }
-      const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE);
-      if (!activeId) {
-        localStorage.setItem(STORAGE_KEY_ACTIVE, 'user-medium');
+      localStorage.removeItem('keycraft_users_v2');
+      localStorage.removeItem('keycraft_active_user_v2');
+      localStorage.removeItem('keycraft_users_v1');
+      
+      // If v3 exists, purge legacy mock IDs ('user-kids', 'user-medium', 'user-pro')
+      const raw = localStorage.getItem(STORAGE_KEY_USERS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const cleaned = parsed.filter(u => !['user-kids', 'user-medium', 'user-pro'].includes(u.id));
+        if (cleaned.length !== parsed.length) {
+          if (cleaned.length === 0) {
+            localStorage.removeItem(STORAGE_KEY_USERS);
+            localStorage.removeItem(STORAGE_KEY_ACTIVE);
+          } else {
+            localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(cleaned));
+            const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE);
+            if (!cleaned.some(u => u.id === activeId)) {
+              localStorage.setItem(STORAGE_KEY_ACTIVE, cleaned[0].id);
+            }
+          }
+        }
       }
     } catch {
       // ignore
@@ -127,20 +87,22 @@ class UserAuthManager {
   getAllUsers() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_USERS);
-      return raw ? JSON.parse(raw) : DEFAULT_USERS;
+      return raw ? JSON.parse(raw) : [];
     } catch {
-      return DEFAULT_USERS;
+      return [];
     }
   }
 
   getActiveUser() {
     try {
-      const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE) || 'user-medium';
       const users = this.getAllUsers();
+      if (users.length === 0) return null;
+
+      const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE);
       const found = users.find((u) => u.id === activeId);
-      return found || users[0] || DEFAULT_USERS[0];
+      return found || users[0] || null;
     } catch {
-      return DEFAULT_USERS[0];
+      return null;
     }
   }
 
@@ -154,7 +116,13 @@ class UserAuthManager {
     }
   }
 
-  registerUser({ username, pin = '1234', role = 'medium', avatar = 'star' }) {
+  registerUser({
+    username,
+    pin = '',
+    role = 'medium',
+    avatar = 'cat',
+    customTheme = null,
+  }) {
     const users = this.getAllUsers();
     const existing = users.find(
       (u) => u.username.toLowerCase() === username.trim().toLowerCase()
@@ -163,17 +131,19 @@ class UserAuthManager {
       return { success: false, message: 'Username is already taken. Please choose another.' };
     }
 
+    const defaultThemes = {
+      kids: role === 'kids' && customTheme ? customTheme : 'sunshine',
+      medium: role === 'medium' && customTheme ? customTheme : 'cobalt',
+      hard: role === 'pro' && customTheme ? customTheme : 'monolith',
+    };
+
     const newUser = {
       id: `user-${Date.now()}`,
       username: username.trim(),
-      pin: pin.trim(),
+      pin: pin ? pin.trim() : '',
       role,
       avatar,
-      themes: {
-        kids: 'sunshine',
-        medium: 'cobalt',
-        hard: 'monolith',
-      },
+      themes: defaultThemes,
       soundProfile: 'default',
       keyboardLayout: 'qwerty',
       ghostPacerWpm: role === 'kids' ? 20 : role === 'pro' ? 80 : 50,
@@ -194,7 +164,7 @@ class UserAuthManager {
       (u) => u.username.toLowerCase() === username.trim().toLowerCase()
     );
     if (!found) {
-      return { success: false, message: 'Account not found. Please register.' };
+      return { success: false, message: 'Account not found. Please register first.' };
     }
     if (found.pin && found.pin !== pin) {
       return { success: false, message: 'Incorrect PIN / password.' };
@@ -208,6 +178,7 @@ class UserAuthManager {
   updateProfile(updates) {
     const users = this.getAllUsers();
     const active = this.getActiveUser();
+    if (!active) return null;
 
     const updatedUsers = users.map((u) => {
       if (u.id === active.id) {
@@ -226,6 +197,32 @@ class UserAuthManager {
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(updatedUsers));
     this.notify();
     return this.getActiveUser();
+  }
+
+  // Delete single user
+  deleteUser(userId) {
+    const users = this.getAllUsers().filter(u => u.id !== userId);
+    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+    if (users.length > 0) {
+      localStorage.setItem(STORAGE_KEY_ACTIVE, users[0].id);
+    } else {
+      localStorage.removeItem(STORAGE_KEY_ACTIVE);
+    }
+    this.notify();
+  }
+
+  // Delete all users & reset everything to fresh state
+  deleteAllUsers() {
+    try {
+      localStorage.removeItem(STORAGE_KEY_USERS);
+      localStorage.removeItem(STORAGE_KEY_ACTIVE);
+      localStorage.removeItem('keycraft_users_v2');
+      localStorage.removeItem('keycraft_active_user_v2');
+      this.notify();
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 

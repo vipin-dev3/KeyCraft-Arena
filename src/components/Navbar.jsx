@@ -11,6 +11,7 @@ import {
   BookOpen,
   Terminal,
   User,
+  UserPlus,
   Cat,
   Dog,
   Crown,
@@ -43,6 +44,7 @@ export default function Navbar({
   onOpenSandbox = () => {},
   onOpenTrophies = () => {},
   onOpenProfile = () => {},
+  onOpenRegistration = () => {},
   unlockedBadgesCount = 1,
   activeUser = null,
 }) {
@@ -127,20 +129,31 @@ export default function Navbar({
 
         {/* Control Tools */}
         <div className="flex items-center gap-2">
-          {/* User Profile Pill */}
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
-            title="Open profile, theme editor & switch users"
-          >
-            <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
-              <AvatarIcon className="w-4 h-4" />
-            </div>
-            <span className="max-w-[100px] truncate hidden sm:inline">
-              {user?.username || 'Profile'}
-            </span>
-          </button>
+          {/* User Profile Pill & Quick Register */}
+          <div className="flex items-center gap-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-0.5 shadow-sm">
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 transition-all active:scale-95"
+              title="Open profile, theme editor & switch users"
+            >
+              <div className="w-5 h-5 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
+                <AvatarIcon className="w-3.5 h-3.5" />
+              </div>
+              <span className="max-w-[90px] truncate hidden sm:inline">
+                {user?.username || 'Profile'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenRegistration}
+              className="p-1.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/50 text-blue-600 dark:text-blue-400 transition-all active:scale-95"
+              title="Register a new typist profile"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           {/* Custom Sandbox */}
           <button

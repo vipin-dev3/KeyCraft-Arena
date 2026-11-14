@@ -24,7 +24,9 @@ import {
   Music,
   LogOut,
   Flame,
-  Award
+  Award,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import { userAuth, THEME_PALETTES, AVATAR_OPTIONS } from '../../utils/userAuth';
 import { SWITCH_PROFILES } from '../../utils/soundEngine';
@@ -46,10 +48,13 @@ export default function AuthProfileModal({
   onClose,
   activeMode = 'medium',
   onThemeChanged = () => {},
+  onOpenRegistration = () => {},
+  onDeleteAllUsers = () => {},
 }) {
   const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'themes' | 'settings' | 'switch'
   const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
   const [allUsers, setAllUsers] = useState(userAuth.getAllUsers());
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   // Edit Profile States
   const [editName, setEditName] = useState(activeUser?.username || '');
@@ -131,6 +136,30 @@ export default function AuthProfileModal({
     soundEngine.playKeyClick('enter');
     setActiveTab('profile');
     onThemeChanged(user);
+  };
+
+  // Handle Delete Single User
+  const handleDeleteSingleUser = (userId, e) => {
+    e.stopPropagation();
+    userAuth.deleteUser(userId);
+    const updated = userAuth.getAllUsers();
+    setAllUsers(updated);
+    const active = userAuth.getActiveUser();
+    setActiveUser(active);
+    soundEngine.playKeyClick('backspace');
+    if (!active) {
+      onDeleteAllUsers();
+    }
+  };
+
+  // Handle Delete All Users
+  const handleConfirmDeleteAll = () => {
+    userAuth.deleteAllUsers();
+    setAllUsers([]);
+    setActiveUser(null);
+    setConfirmDeleteAll(false);
+    soundEngine.playKeyClick('backspace');
+    onDeleteAllUsers();
   };
 
   // Handle User Registration
@@ -539,51 +568,128 @@ export default function AuthProfileModal({
             {activeTab === 'switch' && (
               <div className="space-y-6">
                 <div>
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1">
-                    Registered Typist Accounts
-                  </h4>
-                  <p className="text-xs text-slate-500 mb-4">
-                    Switch between family members or students with saved telemetry records
-                  </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                        Registered Typist Accounts
+                      </h4>
+                      <p className="text-xs text-slate-500">
+                        Switch between accounts, delete old users, or launch a fresh registration
+                      </p>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                    {allUsers.map((u) => {
-                      const isCurrent = u.id === activeUser.id;
-                      const UserIcon = AVATAR_ICON_MAP[u.avatar ? u.avatar.charAt(0).toUpperCase() + u.avatar.slice(1) : 'Cat'] || Cat;
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenRegistration();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95 flex-shrink-0"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>+ Register New Typist</span>
+                    </button>
+                  </div>
 
-                      return (
-                        <button
-                          key={u.id}
-                          type="button"
-                          onClick={() => handleSwitchUser(u.id)}
-                          className={`p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between ${
-                            isCurrent
-                              ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-400'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-blue-600">
-                              <UserIcon className="w-5 h-5" />
+                  {allUsers.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
+                      <p className="text-xs text-slate-500 mb-3">No registered users found.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenRegistration();
+                        }}
+                        className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold"
+                      >
+                        Register New Profile
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                      {allUsers.map((u) => {
+                        const isCurrent = u.id === activeUser?.id;
+                        const UserIcon = AVATAR_ICON_MAP[u.avatar ? u.avatar.charAt(0).toUpperCase() + u.avatar.slice(1) : 'Cat'] || Cat;
+
+                        return (
+                          <div
+                            key={u.id}
+                            onClick={() => handleSwitchUser(u.id)}
+                            className={`p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                              isCurrent
+                                ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-400'
+                                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-blue-600">
+                                <UserIcon className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <strong className="block text-xs font-bold text-slate-900 dark:text-white">
+                                  {u.username}
+                                </strong>
+                                <span className="text-[10px] text-slate-400 uppercase font-semibold">
+                                  {u.role} Mode
+                                </span>
+                              </div>
                             </div>
-                            <div>
-                              <strong className="block text-xs font-bold text-slate-900 dark:text-white">
-                                {u.username}
-                              </strong>
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold">
-                                {u.role} Mode
-                              </span>
+                            
+                            <div className="flex items-center gap-2">
+                              {isCurrent && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white">
+                                  Active
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeleteSingleUser(u.id, e)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                title={`Delete ${u.username}'s account`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </div>
-                          {isCurrent && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white">
-                              Active
-                            </span>
-                          )}
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Danger Zone: Delete All Old Users */}
+                  {allUsers.length > 0 && (
+                    <div className="pt-2 pb-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      {!confirmDeleteAll ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteAll(true)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 transition-all"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete All Old Accounts ({allUsers.length})</span>
                         </button>
-                      );
-                    })}
-                  </div>
+                      ) : (
+                        <div className="inline-flex items-center gap-2 p-2 rounded-xl bg-rose-50 dark:bg-rose-950 border border-rose-200 dark:border-rose-900 text-xs text-rose-900 dark:text-rose-200 font-bold">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                          <span>Delete all accounts permanently?</span>
+                          <button
+                            type="button"
+                            onClick={handleConfirmDeleteAll}
+                            className="px-2.5 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-extrabold text-[11px]"
+                          >
+                            Yes, Delete All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAll(false)}
+                            className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 text-[11px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Register or Login Form */}

@@ -6,17 +6,21 @@ import HardMode from './components/modes/HardMode';
 import CustomSandboxModal from './components/modals/CustomSandboxModal';
 import TrophyDrawer from './components/modals/TrophyDrawer';
 import AuthProfileModal from './components/modals/AuthProfileModal';
+import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges, getStoredStats } from './utils/storage';
 
 export default function App() {
-  const [currentMode, setCurrentMode] = useState('medium'); // 'kids' | 'medium' | 'hard'
+  // Active user profile & registration state
+  const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
+  const [isRegisteringNewUser, setIsRegisteringNewUser] = useState(!userAuth.getActiveUser());
+
+  const [currentMode, setCurrentMode] = useState(
+    activeUser?.role === 'pro' ? 'hard' : activeUser?.role || 'medium'
+  ); // 'kids' | 'medium' | 'hard'
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMuted, setIsMuted] = useState(soundEngine.isMuted);
-
-  // Active user profile
-  const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
 
   // Modals
   const [isSandboxOpen, setIsSandboxOpen] = useState(false);
@@ -44,6 +48,9 @@ export default function App() {
   useEffect(() => {
     const unsub = userAuth.subscribe((user) => {
       setActiveUser(user);
+      if (!user) {
+        setIsRegisteringNewUser(true);
+      }
     });
     return unsub;
   }, []);
@@ -71,6 +78,14 @@ export default function App() {
     setCurrentMode(targetMode);
   };
 
+  // Handle new user registration callback
+  const handleUserRegistered = (newUser) => {
+    setActiveUser(newUser);
+    setIsRegisteringNewUser(false);
+    const targetMode = newUser.role === 'pro' ? 'hard' : (newUser.role || 'medium');
+    setCurrentMode(targetMode);
+  };
+
   // Determine dynamic theme styling from active user's customized themes
   const getThemeWrapperClass = () => {
     const userThemes = activeUser?.themes || { kids: 'sunshine', medium: 'cobalt', hard: 'monolith' };
@@ -90,6 +105,16 @@ export default function App() {
     const isDark = selected.isDark || isDarkMode;
     return `${selected.bg} ${isDark ? 'text-slate-100' : 'text-slate-900'} font-mono selection:bg-sky-900`;
   };
+
+  // If no user is logged in or user explicitly triggered registration layout
+  if (!activeUser || isRegisteringNewUser) {
+    return (
+      <RegistrationLayout
+        onRegistered={handleUserRegistered}
+        onCancel={activeUser ? () => setIsRegisteringNewUser(false) : null}
+      />
+    );
+  }
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${getThemeWrapperClass()}`}>
@@ -120,6 +145,7 @@ export default function App() {
         onOpenSandbox={() => setIsSandboxOpen(true)}
         onOpenTrophies={() => setIsTrophiesOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenRegistration={() => setIsRegisteringNewUser(true)}
         unlockedBadgesCount={unlockedBadgesCount}
         activeUser={activeUser}
       />
@@ -171,6 +197,15 @@ export default function App() {
         onClose={() => setIsProfileOpen(false)}
         activeMode={currentMode}
         onThemeChanged={(user) => setActiveUser({ ...user })}
+        onOpenRegistration={() => {
+          setIsProfileOpen(false);
+          setIsRegisteringNewUser(true);
+        }}
+        onDeleteAllUsers={() => {
+          setActiveUser(null);
+          setIsProfileOpen(false);
+          setIsRegisteringNewUser(true);
+        }}
       />
     </div>
   );
