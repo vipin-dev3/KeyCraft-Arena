@@ -45,7 +45,8 @@ import {
   Calculator,
   Hash,
   Type,
-  Grid
+  Grid,
+  LogOut
 } from 'lucide-react';
 import VirtualKeyboard, { FINGER_ZONES } from '../keyboard/VirtualKeyboard';
 import StickerAlbumModal from '../kids/StickerAlbumModal';
@@ -89,7 +90,7 @@ const ICON_COMPONENTS = {
   CloudSun,
 };
 
-export default function KidsMode({ customContent = null, onOpenBadges = () => {}, selectedLanguage = 'en' }) {
+export default function KidsMode({ customContent = null, onOpenBadges = () => {}, selectedLanguage = 'en', onNavigateHome = () => {} }) {
   // Kids Active Learning Activity: 'words' | 'alphabets' | 'counting' | 'multiplication' | 'math'
   const [kidsActivity, setKidsActivity] = useState('words');
 
@@ -530,6 +531,17 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             title="Trophy Cabinet"
           >
             <Trophy className="w-4 h-4" />
+          </button>
+
+          {/* Exit to Home */}
+          <button
+            type="button"
+            onClick={onNavigateHome}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 shadow-sm transition-all active:scale-95"
+            title="Exit Kids Section and return to main Home"
+          >
+            <LogOut className="w-4 h-4 text-rose-500" />
+            <span>Exit</span>
           </button>
         </div>
       </div>

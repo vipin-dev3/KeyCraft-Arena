@@ -231,6 +231,7 @@ export default function App() {
                 customContent={customContentMap.kids}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
                 selectedLanguage={selectedLanguage}
+                onNavigateHome={() => setCurrentView('home')}
               />
             )}
 
