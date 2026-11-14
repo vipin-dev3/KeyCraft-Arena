@@ -96,8 +96,8 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
     },
     {
       id: 'medium',
-      title: 'Youth & Medium',
-      badge: 'Arcade Flow',
+      title: 'Intermediate',
+      badge: 'Speed & Sprints',
       desc: '60s sprints with 1x/2x/4x combo streaks, ghost racer duels, and momentum overdrive.',
       icon: Zap,
       color: 'border-blue-500 bg-blue-50/80 text-blue-950',
@@ -107,9 +107,9 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
     },
     {
       id: 'pro',
-      title: 'Adults & Pro',
-      badge: 'Precision Focus',
-      desc: 'Monospace code syntax in JS/Python, sudden death hardcore challenge & telemetry heatmap.',
+      title: 'Pro',
+      badge: 'Code & Precision',
+      desc: 'Multi-language code syntax, developer symbols & brackets, sudden death & telemetry heatmap.',
       icon: Terminal,
       color: 'border-slate-800 bg-slate-100 text-slate-900',
       activeRing: 'ring-slate-800',
@@ -440,7 +440,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                   3. Choose Your {role.toUpperCase()} Avatar
                 </label>
                 <span className="text-[10px] font-bold text-slate-400">
-                  Tailored for {role === 'kids' ? 'Kids' : role === 'medium' ? 'Arcade' : 'Pro'} Mode
+                  Tailored for {role === 'kids' ? 'Kids Discovery' : role === 'medium' ? 'Intermediate' : 'Pro'} Mode
                 </span>
               </div>
 

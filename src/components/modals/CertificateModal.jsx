@@ -25,10 +25,10 @@ export default function CertificateModal({
   const [recipientName, setRecipientName] = useState(activeUser?.username || 'KeyCraft Champion');
   const [achievementTitle, setAchievementTitle] = useState(
     activeMode === 'kids'
-      ? 'Storybook Island Master Typist'
+      ? 'Kids Discovery Master Typist'
       : activeMode === 'medium'
-      ? 'Arcade Sprint Velocity Champion'
-      : 'Precision Code & Monospace Pro'
+      ? 'Intermediate Sprint Velocity Champion'
+      : 'Pro Code & Precision Champion'
   );
 
   if (!isOpen) return null;

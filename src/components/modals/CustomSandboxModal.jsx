@@ -172,8 +172,8 @@ export default function CustomSandboxModal({
                   }`}
                 >
                   <AlignLeft className="w-5 h-5 mx-auto mb-1 text-blue-500" />
-                  <span className="text-xs font-bold block">Medium Arcade</span>
-                  <span className="text-[10px] text-slate-500 block">Combo sprint flow</span>
+                  <span className="text-xs font-bold block">Intermediate</span>
+                  <span className="text-[10px] text-slate-500 block">Speed & sprint flow</span>
                 </button>
 
                 <button
@@ -186,8 +186,8 @@ export default function CustomSandboxModal({
                   }`}
                 >
                   <Terminal className="w-5 h-5 mx-auto mb-1 text-sky-500" />
-                  <span className="text-xs font-bold block">Hard Precision</span>
-                  <span className="text-[10px] text-slate-500 block">Pro focus & telemetry</span>
+                  <span className="text-xs font-bold block">Pro</span>
+                  <span className="text-[10px] text-slate-500 block">Code & precision</span>
                 </button>
               </div>
             </div>

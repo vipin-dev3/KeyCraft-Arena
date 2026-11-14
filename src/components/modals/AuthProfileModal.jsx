@@ -719,7 +719,7 @@ export default function AuthProfileModal({
                     Editable Dynamic Theme Palettes
                   </h4>
                   <p className="text-xs text-slate-500 mb-4">
-                    Choose individual color schemes for Kids, Medium Arcade, and Pro Focus tiers.
+                    Choose individual color schemes for Kids Discovery, Intermediate, and Pro tiers.
                   </p>
                 </div>
 
@@ -755,7 +755,7 @@ export default function AuthProfileModal({
                 {/* 2. Medium Studio Themes */}
                 <div className="p-4 rounded-3xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/60">
                   <span className="text-xs font-black uppercase text-blue-800 dark:text-blue-300 block mb-2">
-                    Medium Arcade Themes
+                    Intermediate Themes
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {THEME_PALETTES.medium.map((thm) => {
@@ -784,7 +784,7 @@ export default function AuthProfileModal({
                 {/* 3. Hard Pro Focus Themes */}
                 <div className="p-4 rounded-3xl bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
                   <span className="text-xs font-black uppercase text-slate-800 dark:text-slate-300 block mb-2">
-                    Hard Pro Focus Themes
+                    Pro Themes
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {THEME_PALETTES.hard.map((thm) => {
@@ -1193,9 +1193,9 @@ export default function AuthProfileModal({
                           onChange={(e) => setAuthRole(e.target.value)}
                           className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
                         >
-                          <option value="kids">Kids (Playful Discovery)</option>
-                          <option value="medium">Youth / Medium (Arcade Flow)</option>
-                          <option value="pro">Pro (Adults & Code Precision)</option>
+                          <option value="kids">Kids Discovery</option>
+                          <option value="medium">Intermediate</option>
+                          <option value="pro">Pro</option>
                         </select>
                       </div>
                     )}
