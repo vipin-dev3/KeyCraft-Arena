@@ -372,6 +372,35 @@ class SoundEngine {
   }
 
   /**
+   * Subtle Cadence Metronome Tick for rhythmic typing training
+   */
+  playMetronomeTick(isStrong = false) {
+    if (this.isMuted || this.volume <= 0) return;
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isStrong ? 920 : 680, now);
+
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.08 * this.volume, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } catch {
+      // ignore
+    }
+  }
+
+  /**
    * Web Speech API with Multilingual & Volume Support
    */
   speakWord(text, lang = 'en-US', onEnd = null) {

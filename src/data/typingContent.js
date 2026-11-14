@@ -692,6 +692,70 @@ export const intermediateParagraphs = [
   "Clean software architecture relies on modular components with predictable inputs and outputs. When developers write expressive functions with clear boundaries, maintaining large codebases becomes an enjoyable creative endeavor."
 ];
 
+// Top 200 Core Vocabulary for speed and muscle memory flow
+export const TOP_200_WORDS = [
+  "the", "be", "of", "and", "a", "to", "in", "he", "have", "it",
+  "that", "for", "they", "with", "as", "not", "on", "she", "at",
+  "by", "this", "we", "you", "do", "but", "his", "from", "say",
+  "her", "or", "an", "will", "my", "one", "all", "would", "there",
+  "their", "what", "so", "up", "out", "if", "about", "who", "get", "which",
+  "go", "me", "when", "make", "can", "like", "time", "no", "just", "him",
+  "know", "take", "people", "into", "year", "your", "good", "some", "could", "them",
+  "see", "other", "than", "then", "now", "look", "only", "come", "its", "over",
+  "think", "also", "back", "after", "use", "two", "how", "our", "work", "first",
+  "well", "way", "even", "new", "want", "because", "any", "these", "give", "day",
+  "most", "us", "great", "between", "need", "large", "under", "never", "each", "feel",
+  "high", "place", "found", "small", "number", "always", "right", "world", "house", "light",
+  "sound", "water", "hand", "spell", "air", "away", "play", "point", "page", "letter",
+  "answer", "study", "still", "learn", "should", "every", "near", "school", "keep", "tree",
+  "start", "city", "earth", "eyes", "head", "story", "saw", "far", "sea", "draw",
+  "left", "late", "run", "press", "close", "night", "real", "life", "few", "stop",
+  "open", "seem", "together", "next", "white", "children", "begin", "got", "walk", "example",
+  "ease", "paper", "group", "music", "those", "both", "mark", "often", "until", "mile",
+  "river", "car", "feet", "care", "second", "book", "carry", "took", "science", "eat"
+];
+
+// Inspiring Culture, Film & Literature Quotes
+export const INTERMEDIATE_QUOTES = [
+  "Do or do not, there is no try. Your focus determines your reality in all things.",
+  "The only way to do great work is to love what you do with dedication and purpose.",
+  "Not all those who wander are lost; the brightest journey often begins with a quiet step.",
+  "Simplicity is the soul of efficiency, turning complex problems into graceful solutions.",
+  "In the middle of every difficulty lies a hidden opportunity waiting to be discovered.",
+  "It always seems impossible until it is done by those who dare to press forward.",
+  "Knowledge speaks with quiet confidence, but true wisdom listens with keen observation.",
+  "To infinity and beyond, we reach for horizons that inspire the human imagination.",
+  "The future belongs to those who believe in the beauty and strength of their dreams.",
+  "Stay hungry, stay foolish, and never allow routine to stifle your creative flame.",
+  "Perfection is not attainable, but if we chase perfection we can catch excellence.",
+  "Creativity is intelligence having fun while exploring uncharted possibilities."
+];
+
+// Punctuation, Numbers and Formatting Dexterity
+export const PUNCTUATION_DRILLS = [
+  "Order #4092 shipped on 12/04/2026: 3 keyboards ($129 each), 2 mice, and 1 monitor!",
+  "Wait—did you verify Section 4.2 of the guide, or should we call support at (800) 555-0199?",
+  "The forecast is 72°F today with 65% humidity, 12-15 mph winds, and 0.05\" of rain.",
+  "She asked, 'Is the file located at /usr/local/bin, or did it move to ~/Downloads?'",
+  "Score: 98.5% accuracy! The player earned 2,450 points in 60s (a new personal record).",
+  "Formula: e^(i*pi) + 1 = 0; arguably mathematics' most elegant & unified identity."
+];
+
+// Helper to construct targeted weak-key drill sentences
+export const generateWeakKeyPracticeText = (weakKeys = []) => {
+  const cleanKeys = (weakKeys || [])
+    .map((k) => String(k).toLowerCase())
+    .filter((k) => k.length === 1 && k >= 'a' && k <= 'z');
+  const targetChars = cleanKeys.length > 0 ? cleanKeys : ['e', 'r', 't'];
+
+  const matchingWords = TOP_200_WORDS.filter((w) =>
+    targetChars.some((c) => w.includes(c))
+  );
+  const pool = matchingWords.length >= 8 ? matchingWords : TOP_200_WORDS;
+  const shuffled = [...pool].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, 24).join(' ');
+};
+
 // ==========================================
 // 4. HARD MODE: Precision Telemetry & Pro Challenges
 // ==========================================

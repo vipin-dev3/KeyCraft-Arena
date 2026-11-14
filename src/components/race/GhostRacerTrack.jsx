@@ -1,6 +1,21 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Flag, Zap, Trophy, User } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Flag, Zap, Trophy, User, ChevronDown, Sparkles } from 'lucide-react';
+
+export const RACER_AVATARS = [
+  { id: 'runner', emoji: '🏃', label: 'Sprinter' },
+  { id: 'jet', emoji: '✈️', label: 'Cyber Jet' },
+  { id: 'rocket', emoji: '🚀', label: 'Rocket' },
+  { id: 'cheetah', emoji: '🐆', label: 'Cheetah' },
+  { id: 'falcon', emoji: '🦅', label: 'Falcon' },
+];
+
+export const GHOST_AVATARS = [
+  { id: 'ghost', emoji: '👻', label: 'Phantom Ghost' },
+  { id: 'bot', emoji: '🤖', label: 'Cyber AI Bot' },
+  { id: 'racecar', emoji: '🏎️', label: 'Speedster' },
+  { id: 'lightning', emoji: '⚡', label: 'Volt Spark' },
+];
 
 export default function GhostRacerTrack({
   playerProgress = 0, // 0 to 100%
@@ -9,66 +24,180 @@ export default function GhostRacerTrack({
   ghostWpm = 60,
   playerName = 'You',
   isStarted = false,
+  personalBestWpm = 0,
+  onSelectGhostWpm = () => {},
+  playerAvatar = '🏃',
+  ghostAvatar = '👻',
+  onChangePlayerAvatar = () => {},
+  onChangeGhostAvatar = () => {},
 }) {
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+
   const isPlayerLeading = playerProgress >= ghostProgress;
   const leadDiff = Math.abs(Math.round(playerProgress - ghostProgress));
+
+  const SPEED_PRESETS = [
+    { label: 'Novice', wpm: 40 },
+    { label: 'Inter', wpm: 60 },
+    { label: 'Pro', wpm: 80 },
+    { label: 'Elite', wpm: 100 },
+  ];
+
+  if (personalBestWpm > 0) {
+    SPEED_PRESETS.push({ label: 'My Best', wpm: personalBestWpm, isPB: true });
+  }
 
   return (
     <div className="w-full p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none">
       {/* Race Status Header */}
-      <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+      <div className="flex flex-wrap items-center justify-between text-xs font-bold text-slate-500 mb-2 gap-2">
         <div className="flex items-center gap-2">
           <Zap className="w-4 h-4 text-amber-500" />
           <span className="text-slate-900 dark:text-white uppercase tracking-wider font-extrabold text-[11px]">
             Ghost Pacer Duel
           </span>
           <span className="text-slate-300 dark:text-slate-700">•</span>
-          <span className={isPlayerLeading ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'}>
+          <span className={isPlayerLeading ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-amber-600 font-extrabold'}>
             {isStarted ? (isPlayerLeading ? `+${leadDiff}% Ahead` : `${leadDiff}% Behind`) : 'Ready to Sprint'}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px]">
-          <span className="text-blue-600 font-bold">{playerName}: {playerWpm} WPM</span>
-          <span className="text-slate-400">Target Ghost: {ghostWpm} WPM</span>
+        {/* Speed presets chips */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[10px] uppercase font-bold text-slate-400 mr-1 hidden sm:inline">Pacer:</span>
+          {SPEED_PRESETS.map((preset) => {
+            const isSelected = ghostWpm === preset.wpm;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => onSelectGhostWpm(preset.wpm)}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-all active:scale-95 ${
+                  isSelected
+                    ? 'bg-amber-400 text-slate-950 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                }`}
+                title={`Set Ghost Pacer to ${preset.wpm} WPM`}
+              >
+                {preset.label} ({preset.wpm})
+              </button>
+            );
+          })}
+
+          {/* Avatar selector toggle */}
+          <button
+            type="button"
+            onClick={() => setShowAvatarPicker(!showAvatarPicker)}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-[11px] flex items-center gap-0.5"
+            title="Choose Racer Avatars"
+          >
+            <span>{playerAvatar}</span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
         </div>
       </div>
 
+      {/* Avatar selection popup */}
+      <AnimatePresence>
+        {showAvatarPicker && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="p-3 mb-2 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div>
+              <span className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Your Racer Icon:</span>
+              <div className="flex gap-1">
+                {RACER_AVATARS.map((av) => (
+                  <button
+                    key={av.id}
+                    type="button"
+                    onClick={() => {
+                      onChangePlayerAvatar(av.emoji);
+                    }}
+                    className={`w-7 h-7 rounded-xl flex items-center justify-center text-sm transition-all ${
+                      playerAvatar === av.emoji ? 'bg-blue-600 text-white shadow-xs' : 'hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                    title={av.label}
+                  >
+                    {av.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ghost Icon:</span>
+              <div className="flex gap-1">
+                {GHOST_AVATARS.map((gav) => (
+                  <button
+                    key={gav.id}
+                    type="button"
+                    onClick={() => {
+                      onChangeGhostAvatar(gav.emoji);
+                    }}
+                    className={`w-7 h-7 rounded-xl flex items-center justify-center text-sm transition-all ${
+                      ghostAvatar === gav.emoji ? 'bg-slate-700 text-white shadow-xs' : 'hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                    title={gav.label}
+                  >
+                    {gav.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Live Track Header stats */}
+      <div className="flex items-center justify-between text-[11px] mb-1.5 px-1">
+        <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1">
+          <span>{playerAvatar}</span>
+          <span>{playerName}: {playerWpm} WPM</span>
+        </span>
+        <span className="text-slate-400 flex items-center gap-1">
+          <span>{ghostAvatar}</span>
+          <span>Target Pacer: {ghostWpm} WPM</span>
+        </span>
+      </div>
+
       {/* Dual Race Tracks */}
-      <div className="space-y-2 relative pt-2">
+      <div className="space-y-2.5 relative pt-1">
         {/* Track 1: Player */}
-        <div className="relative h-6 bg-slate-100 dark:bg-slate-800 rounded-full overflow-visible flex items-center px-1">
+        <div className="relative h-7 bg-slate-100 dark:bg-slate-800 rounded-full overflow-visible flex items-center px-1">
           <motion.div
             animate={{ left: `${Math.min(94, Math.max(0, playerProgress))}%` }}
             transition={{ ease: 'easeOut', duration: 0.15 }}
-            className="absolute -top-1 w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md font-bold text-[10px] z-20 border-2 border-white dark:border-slate-900"
+            className="absolute -top-1 w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md font-bold text-sm z-20 border-2 border-white dark:border-slate-900"
           >
-            🏃
+            {playerAvatar}
           </motion.div>
           <div
-            className="h-2 rounded-full bg-blue-500/30 transition-all"
+            className="h-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all shadow-xs"
             style={{ width: `${playerProgress}%` }}
           />
         </div>
 
         {/* Track 2: Ghost Pacer */}
-        <div className="relative h-6 bg-slate-100 dark:bg-slate-800 rounded-full overflow-visible flex items-center px-1">
+        <div className="relative h-7 bg-slate-100 dark:bg-slate-800 rounded-full overflow-visible flex items-center px-1">
           <motion.div
             animate={{ left: `${Math.min(94, Math.max(0, ghostProgress))}%` }}
             transition={{ ease: 'linear', duration: 0.2 }}
-            className="absolute -top-1 w-8 h-8 rounded-full bg-slate-700/80 text-white flex items-center justify-center shadow-md font-bold text-[10px] z-10 border-2 border-slate-300 opacity-75 backdrop-blur-sm"
+            className="absolute -top-1 w-9 h-9 rounded-full bg-slate-700/80 text-white flex items-center justify-center shadow-md font-bold text-sm z-10 border-2 border-slate-300 opacity-80 backdrop-blur-sm"
           >
-            👻
+            {ghostAvatar}
           </motion.div>
           <div
-            className="h-2 rounded-full bg-slate-400/20 transition-all"
+            className="h-2 rounded-full bg-slate-400/30 transition-all"
             style={{ width: `${ghostProgress}%` }}
           />
         </div>
 
         {/* Finish Line Flag */}
         <div className="absolute top-0 right-2 bottom-0 flex flex-col items-center justify-center pointer-events-none z-30">
-          <Flag className="w-5 h-5 text-amber-500 drop-shadow-sm" />
+          <Flag className={`w-5 h-5 drop-shadow-sm ${playerProgress >= 100 && isPlayerLeading ? 'text-emerald-500 animate-bounce' : 'text-amber-500'}`} />
         </div>
       </div>
     </div>

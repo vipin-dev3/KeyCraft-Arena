@@ -15,17 +15,39 @@ import {
   Award,
   FileSpreadsheet,
   Activity,
-  Layers
+  Layers,
+  Sparkles,
+  Music,
+  BookOpen,
+  Hash,
+  Quote,
+  Shuffle,
+  ChevronRight
 } from 'lucide-react';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
-import GhostRacerTrack from '../race/GhostRacerTrack';
+import GhostRacerTrack, { RACER_AVATARS, GHOST_AVATARS } from '../race/GhostRacerTrack';
 import CertificateModal from '../modals/CertificateModal';
 import WeakKeyDrillModal from '../telemetry/WeakKeyDrillModal';
 import soundEngine from '../../utils/soundEngine';
-import { intermediateSentences, intermediateParagraphs } from '../../data/typingContent';
+import {
+  intermediateSentences,
+  intermediateParagraphs,
+  TOP_200_WORDS,
+  INTERMEDIATE_QUOTES,
+  PUNCTUATION_DRILLS,
+  generateWeakKeyPracticeText
+} from '../../data/typingContent';
 import { recordSessionResult, getStoredStats } from '../../utils/storage';
 import { userAuth } from '../../utils/userAuth';
+
+export const CONTENT_CATEGORIES = [
+  { id: 'standard', label: 'Balanced Sentences', icon: BookOpen, desc: 'Engaging real-world prose and narrative sentences' },
+  { id: 'top200', label: 'Top 200 Core Words', icon: Zap, desc: 'Highest frequency English vocabulary for rapid muscle memory' },
+  { id: 'quotes', label: 'Quotes & Lore', icon: Quote, desc: 'Famous cinema, literature, and motivational wisdom' },
+  { id: 'punctuation', label: 'Numbers & Symbols', icon: Hash, desc: 'Dexterity drill with dates, currency, brackets, and quotes' },
+  { id: 'weak_keys', label: 'Weak-Key Drill', icon: Target, desc: 'Custom text targeting your most missed letters' },
+];
 
 export default function MediumMode({
   customContent = null,
@@ -33,10 +55,29 @@ export default function MediumMode({
   onChangeMode = () => {},
 }) {
   const activeUser = userAuth.getActiveUser();
+  const profileStats = getStoredStats(activeUser?.id);
+  const personalBestWpm = profileStats?.topNetWpm || 0;
 
-  // Configurable sprint duration: 60s (default) or 30s
-  const [sprintDuration, setSprintDuration] = useState(60);
-  const [timeLeft, setTimeLeft] = useState(60);
+  // Content Category selection
+  const [contentCategory, setContentCategory] = useState(() => {
+    try {
+      return localStorage.getItem('keycraft_medium_category') || 'standard';
+    } catch {
+      return 'standard';
+    }
+  });
+
+  // Sprint duration: 15s | 30s | 60s (default) | 120s
+  const [sprintDuration, setSprintDuration] = useState(() => {
+    try {
+      const saved = localStorage.getItem('keycraft_medium_duration');
+      return saved ? Number(saved) : 60;
+    } catch {
+      return 60;
+    }
+  });
+
+  const [timeLeft, setTimeLeft] = useState(sprintDuration);
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
 
@@ -48,10 +89,12 @@ export default function MediumMode({
   const [isCertificateOpen, setIsCertificateOpen] = useState(false);
   const [isDrillOpen, setIsDrillOpen] = useState(false);
 
-  // Text content generation
+  // Text content generation & history
   const [targetText, setTargetText] = useState('');
+  const [lastTargetText, setLastTargetText] = useState('');
   const [inputCharIndex, setInputCharIndex] = useState(0);
   const [historyChars, setHistoryChars] = useState([]);
+  const [recentWeakKeys, setRecentWeakKeys] = useState([]);
 
   // Combo & Momentum mechanics
   const [comboMultiplier, setComboMultiplier] = useState(1);
@@ -67,12 +110,42 @@ export default function MediumMode({
   const [showKeyboard, setShowKeyboard] = useState(true);
   const [activeKey, setActiveKey] = useState('');
 
+  // Ghost Racer & Cadence Metronome settings
+  const [ghostPacerWpm, setGhostPacerWpm] = useState(() => {
+    return activeUser?.ghostPacerWpm || 60;
+  });
+
+  const [playerAvatar, setPlayerAvatar] = useState(() => {
+    try {
+      return localStorage.getItem('keycraft_medium_player_avatar') || '🏃';
+    } catch {
+      return '🏃';
+    }
+  });
+
+  const [ghostAvatar, setGhostAvatar] = useState(() => {
+    try {
+      return localStorage.getItem('keycraft_medium_ghost_avatar') || '👻';
+    } catch {
+      return '👻';
+    }
+  });
+
+  const [cadenceMetronomeEnabled, setCadenceMetronomeEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('keycraft_medium_metronome') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const timerRef = useRef(null);
   const sampleIntervalRef = useRef(null);
   const containerRef = useRef(null);
+  const hiddenInputRef = useRef(null);
 
   // Initialize randomized sentence corpus
-  const generateSprintText = useCallback(() => {
+  const generateSprintText = useCallback((category = contentCategory, customKeys = null) => {
     if (customContent && customContent.length > 0) {
       if (typeof customContent[0] === 'string') {
         return customContent.join(' ');
@@ -80,17 +153,47 @@ export default function MediumMode({
       return customContent.map(c => c.fullSentence || c.word).join(' ');
     }
 
+    if (category === 'top200') {
+      const shuffled = [...TOP_200_WORDS].sort(() => 0.5 - Math.random());
+      const count = sprintDuration <= 15 ? 12 : sprintDuration <= 30 ? 22 : sprintDuration === 120 ? 60 : 36;
+      return shuffled.slice(0, count).join(' ');
+    }
+
+    if (category === 'quotes') {
+      const shuffled = [...INTERMEDIATE_QUOTES].sort(() => 0.5 - Math.random());
+      const count = sprintDuration <= 30 ? 2 : sprintDuration === 120 ? 6 : 3;
+      return shuffled.slice(0, count).join(' ');
+    }
+
+    if (category === 'punctuation') {
+      const shuffled = [...PUNCTUATION_DRILLS].sort(() => 0.5 - Math.random());
+      const count = sprintDuration <= 30 ? 2 : sprintDuration === 120 ? 5 : 3;
+      return shuffled.slice(0, count).join(' ');
+    }
+
+    if (category === 'weak_keys') {
+      const keysToUse = customKeys || recentWeakKeys;
+      return generateWeakKeyPracticeText(keysToUse);
+    }
+
+    // Default 'standard'
     const shuffled = [...intermediateSentences].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, 4).join(' ');
-  }, [customContent]);
+    const count = sprintDuration <= 15 ? 2 : sprintDuration <= 30 ? 3 : sprintDuration === 120 ? 7 : 4;
+    return shuffled.slice(0, count).join(' ');
+  }, [customContent, contentCategory, sprintDuration, recentWeakKeys]);
 
   // Reset or Start Sprint
-  const startNewSprint = useCallback((overrideText = null) => {
+  const startNewSprint = useCallback((overrideText = null, newCategory = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (sampleIntervalRef.current) clearInterval(sampleIntervalRef.current);
 
-    const newText = typeof overrideText === 'string' ? overrideText : generateSprintText();
+    const activeCat = newCategory || contentCategory;
+    const newText = typeof overrideText === 'string' && overrideText.trim()
+      ? overrideText.trim()
+      : generateSprintText(activeCat);
+
     setTargetText(newText);
+    setLastTargetText(newText);
     setInputCharIndex(0);
     setHistoryChars([]);
     setTimeLeft(sprintDuration);
@@ -107,11 +210,68 @@ export default function MediumMode({
     setTimelineData([]);
     setErrorKeysMap({});
     setActiveKey('');
-  }, [generateSprintText, sprintDuration]);
+
+    // Focus container for keyboard capturing
+    if (hiddenInputRef.current) {
+      hiddenInputRef.current.focus();
+    }
+  }, [generateSprintText, sprintDuration, contentCategory]);
 
   useEffect(() => {
     startNewSprint();
   }, [startNewSprint]);
+
+  // Handle changing duration
+  const handleChangeDuration = (seconds) => {
+    setSprintDuration(seconds);
+    setTimeLeft(seconds);
+    try {
+      localStorage.setItem('keycraft_medium_duration', String(seconds));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Handle changing category
+  const handleChangeCategory = (catId) => {
+    setContentCategory(catId);
+    try {
+      localStorage.setItem('keycraft_medium_category', catId);
+    } catch {
+      // ignore
+    }
+    startNewSprint(null, catId);
+  };
+
+  // Handle Metronome toggle
+  const handleToggleMetronome = () => {
+    const next = !cadenceMetronomeEnabled;
+    setCadenceMetronomeEnabled(next);
+    try {
+      localStorage.setItem('keycraft_medium_metronome', String(next));
+    } catch {
+      // ignore
+    }
+    if (next) {
+      soundEngine.playMetronomeTick(true);
+    }
+  };
+
+  // Cadence Metronome Tick Timer
+  useEffect(() => {
+    if (!cadenceMetronomeEnabled || !isStarted || isFinished) return;
+
+    const targetWpm = ghostPacerWpm || 60;
+    const intervalMs = Math.max(200, Math.round(60000 / targetWpm));
+
+    let beatCounter = 0;
+    const metronomeTimer = setInterval(() => {
+      beatCounter++;
+      soundEngine.playMetronomeTick(beatCounter % 4 === 1);
+    }, intervalMs);
+
+    return () => clearInterval(metronomeTimer);
+  }, [cadenceMetronomeEnabled, isStarted, isFinished, ghostPacerWpm]);
 
   // Live real-time stats calculation
   const stats = useMemo(() => {
@@ -152,7 +312,6 @@ export default function MediumMode({
   }, [sprintDuration, timeLeft, historyChars, timelineData, errorKeysMap, maxComboAchieved]);
 
   // Ghost Racer Progress Math
-  const ghostPacerWpm = activeUser?.ghostPacerWpm || 55;
   const playerProgress = targetText.length > 0 ? (inputCharIndex / targetText.length) * 100 : 0;
   const elapsedSec = sprintDuration - timeLeft;
   const totalTargetWords = Math.max(1, targetText.split(/\s+/).length);
@@ -166,6 +325,12 @@ export default function MediumMode({
     setIsFinished(true);
     soundEngine.playSuccessFanfare();
 
+    // Cache problematic keys for weak-key drill shortcut
+    const errorList = Object.keys(errorKeysMap);
+    if (errorList.length > 0) {
+      setRecentWeakKeys(errorList);
+    }
+
     recordSessionResult({
       mode: 'medium',
       netWpm: stats.netWpm,
@@ -174,8 +339,9 @@ export default function MediumMode({
       maxCombo: maxComboAchieved,
       errorKeys: errorKeysMap,
       wordsCount: Math.round(stats.correctKeystrokes / 5),
+      userId: activeUser?.id,
     });
-  }, [stats, maxComboAchieved, errorKeysMap]);
+  }, [stats, maxComboAchieved, errorKeysMap, activeUser]);
 
   // Timer Tick
   useEffect(() => {
@@ -257,7 +423,7 @@ export default function MediumMode({
     const isMatch = typedChar === expectedChar;
 
     if (isMatch) {
-      const pitchMultiplier = comboMultiplier === 4 ? 1.25 : comboMultiplier === 2 ? 1.12 : 1.0;
+      const pitchMultiplier = comboMultiplier >= 4 ? 1.25 : comboMultiplier >= 2 ? 1.12 : 1.0;
       soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal', pitchMultiplier);
       setCurrentStreak(prev => prev + 1);
 
@@ -337,6 +503,21 @@ export default function MediumMode({
 
   const nextChar = targetText[inputCharIndex] || '';
 
+  // Retry the exact same text
+  const handleRetrySameText = () => {
+    startNewSprint(lastTargetText);
+  };
+
+  // Launch targeted drill with missed keys
+  const handlePracticeWeakKeys = (keys = null) => {
+    const drillKeys = keys || Object.keys(errorKeysMap);
+    setRecentWeakKeys(drillKeys);
+    setContentCategory('weak_keys');
+    const drillText = generateWeakKeyPracticeText(drillKeys);
+    startNewSprint(drillText, 'weak_keys');
+  };
+
+  // Finished sprint view
   if (isFinished) {
     return (
       <div className="w-full space-y-4">
@@ -353,7 +534,9 @@ export default function MediumMode({
 
         <TelemetryDashboard
           stats={stats}
-          onRestart={startNewSprint}
+          onRestart={() => startNewSprint()}
+          onRetrySameText={handleRetrySameText}
+          onPracticeWeakKeys={handlePracticeWeakKeys}
           onChangeMode={onChangeMode}
           onOpenBadges={onOpenBadges}
         />
@@ -371,10 +554,95 @@ export default function MediumMode({
   return (
     <div
       ref={containerRef}
-      className={`w-full max-w-4xl mx-auto flex flex-col gap-5 transition-transform duration-75 ${
+      className={`w-full max-w-4xl mx-auto flex flex-col gap-4 transition-transform duration-75 select-none ${
         screenShake ? 'animate-shake' : ''
       }`}
     >
+      {/* Top Arcade Mode Toolbar: Categories, Durations & Metronome */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        {/* Category Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          {CONTENT_CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const isSelected = contentCategory === cat.id;
+
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleChangeCategory(cat.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all active:scale-95 whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+                title={cat.desc}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sprint Durations & Metronome */}
+        <div className="flex items-center gap-2 ml-auto">
+          {/* Cadence Metronome Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleMetronome}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+              cadenceMetronomeEnabled
+                ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50'
+            }`}
+            title={cadenceMetronomeEnabled ? 'Cadence Metronome: ON (Click to disable)' : 'Cadence Metronome: OFF (Click to enable rhythmic audio clicks)'}
+          >
+            <Music className="w-3.5 h-3.5 text-indigo-500" />
+            <span className="hidden md:inline">Cadence</span>
+          </button>
+
+          {/* Duration Chips */}
+          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+            {[15, 30, 60, 120].map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => handleChangeDuration(sec)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                  sprintDuration === sec
+                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+                title={`Set sprint to ${sec} seconds`}
+              >
+                {sec}s
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Arcade Overdrive Banner Surge */}
+      <AnimatePresence>
+        {comboMultiplier >= 4 && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            className="p-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg shadow-amber-500/20 border-2 border-amber-300 animate-pulse"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-base">⚡</span>
+              <span className="uppercase tracking-wider">Overdrive 4x Activated! High Resonance Pitch</span>
+            </div>
+            <span className="text-[10px] bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full font-mono uppercase tracking-wider">
+              Maximum Multiplier
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Top Arcade HUD */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
@@ -399,7 +667,7 @@ export default function MediumMode({
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Current WPM
             </div>
-            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono">
               {stats.netWpm}
             </div>
           </div>
@@ -413,7 +681,7 @@ export default function MediumMode({
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Accuracy
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
               {stats.accuracy}%
             </div>
           </div>
@@ -451,10 +719,26 @@ export default function MediumMode({
         ghostWpm={ghostPacerWpm}
         playerName={activeUser?.username || 'You'}
         isStarted={isStarted}
+        personalBestWpm={personalBestWpm}
+        onSelectGhostWpm={(wpm) => setGhostPacerWpm(wpm)}
+        playerAvatar={playerAvatar}
+        ghostAvatar={ghostAvatar}
+        onChangePlayerAvatar={(av) => {
+          setPlayerAvatar(av);
+          try { localStorage.setItem('keycraft_medium_player_avatar', av); } catch {}
+        }}
+        onChangeGhostAvatar={(gav) => {
+          setGhostAvatar(gav);
+          try { localStorage.setItem('keycraft_medium_ghost_avatar', gav); } catch {}
+        }}
       />
 
       {/* Momentum Energy Bar */}
-      <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div className={`w-full bg-white dark:bg-slate-900 border rounded-2xl p-4 shadow-sm transition-all ${
+        comboMultiplier >= 4
+          ? 'border-amber-400 bg-amber-50/20 dark:bg-amber-950/20 ring-2 ring-amber-400/40 shadow-amber-500/10'
+          : 'border-slate-200 dark:border-slate-800'
+      }`}>
         <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
           <div className="flex items-center gap-1.5">
             <Flame className={`w-4 h-4 ${comboMultiplier >= 4 ? 'text-amber-500 animate-bounce' : 'text-blue-500'}`} />
@@ -479,7 +763,7 @@ export default function MediumMode({
             transition={{ ease: 'easeOut', duration: 0.2 }}
             className={`h-full rounded-full transition-colors ${
               comboMultiplier >= 4
-                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500'
+                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 shadow-sm'
                 : comboMultiplier >= 2
                 ? 'bg-gradient-to-r from-blue-500 to-emerald-400'
                 : 'bg-blue-500'
@@ -488,12 +772,27 @@ export default function MediumMode({
         </div>
       </div>
 
-      {/* Text Sprint Box */}
-      <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm relative focus-within:ring-2 focus-within:ring-blue-500/20">
+      {/* Main Text Sprint Box with Overdrive Accent */}
+      <div
+        onClick={() => hiddenInputRef.current?.focus()}
+        className={`w-full rounded-3xl p-6 sm:p-10 shadow-sm relative transition-all cursor-text ${
+          comboMultiplier >= 4
+            ? 'bg-amber-50/20 dark:bg-slate-900 border-2 border-amber-400 ring-4 ring-amber-400/20 shadow-lg shadow-amber-500/10'
+            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        {/* Invisible input to capture soft keyboard on mobile / tablet */}
+        <input
+          ref={hiddenInputRef}
+          type="text"
+          className="absolute opacity-0 pointer-events-none w-0 h-0"
+          aria-hidden="true"
+        />
+
         {!isStarted && (
           <div className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
             <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-            <span>Type any key to begin 60s sprint against ghost racer</span>
+            <span>Type any key to begin {sprintDuration}s sprint against {ghostPacerWpm} WPM pacer</span>
           </div>
         )}
 
@@ -529,14 +828,25 @@ export default function MediumMode({
 
         {/* Controls footer */}
         <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => startNewSprint()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
+              title="Generate new random sprint (Tab)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span>Next Random</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRetrySameText}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
+              title="Restart from beginning with the exact same text"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>Retry Same Text</span>
             </button>
 
             <button
@@ -571,24 +881,10 @@ export default function MediumMode({
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span>Duration:</span>
-            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => { setSprintDuration(30); setTimeLeft(30); }}
-                className={`px-2.5 py-1 text-xs font-semibold ${sprintDuration === 30 ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}
-              >
-                30s
-              </button>
-              <button
-                type="button"
-                onClick={() => { setSprintDuration(60); setTimeLeft(60); }}
-                className={`px-2.5 py-1 text-xs font-semibold ${sprintDuration === 60 ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}
-              >
-                60s
-              </button>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400">
+              Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Tab</kbd> to restart
+            </span>
           </div>
         </div>
       </div>
