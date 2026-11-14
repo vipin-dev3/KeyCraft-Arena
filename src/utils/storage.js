@@ -1,16 +1,47 @@
 /**
  * KeyCraft Arena - LocalStorage Persistence & Statistics Manager
+ * Scoped per user profile for 100% accurate, isolated stats and fresh achievement progress.
  */
 
-const STORAGE_KEYS = {
-  STATS: 'keycraft_stats_v1',
-  BADGES: 'keycraft_unlocked_badges_v1',
-  STICKERS: 'keycraft_unlocked_stickers_v1',
-  PLACED_STICKERS: 'keycraft_placed_stickers_v1',
-  CUSTOM_SANDBOX: 'keycraft_custom_sandbox_v1',
-  THEME_PREFERENCE: 'keycraft_theme_pref_v1',
-  KIDS_HINTS: 'keycraft_kids_hints_enabled_v1',
-  STREAK: 'keycraft_daily_streak_v1',
+export const getActiveUserId = () => {
+  try {
+    const activeId = localStorage.getItem('keycraft_active_user_v3');
+    if (activeId) return activeId;
+    const rawUsers = localStorage.getItem('keycraft_users_v3');
+    if (rawUsers) {
+      const users = JSON.parse(rawUsers);
+      if (users && users.length > 0 && users[0].id) return users[0].id;
+    }
+    return 'default';
+  } catch {
+    return 'default';
+  }
+};
+
+const getScopedKey = (baseKey, targetUserId = null) => {
+  const uid = targetUserId || getActiveUserId();
+  return `${baseKey}_${uid}`;
+};
+
+// Storage listeners for reactive UI updates across modals and navbars
+const storageListeners = new Set();
+export const subscribeStorage = (callback) => {
+  storageListeners.add(callback);
+  return () => storageListeners.delete(callback);
+};
+
+export const notifyStorage = () => {
+  const uid = getActiveUserId();
+  const badges = getUnlockedBadges(uid);
+  const stats = getStoredStats(uid);
+  const streak = getDailyStreakData(uid);
+  storageListeners.forEach((fn) => {
+    try {
+      fn({ badges, stats, streak, userId: uid });
+    } catch (e) {
+      console.warn('Storage listener error:', e);
+    }
+  });
 };
 
 const DEFAULT_STATS = {
@@ -19,7 +50,7 @@ const DEFAULT_STATS = {
   topNetWpm: 0,
   topRawWpm: 0,
   maxStreak: 0,
-  maxCombo: 1,
+  maxCombo: 0,
   totalWordsTyped: 0,
   accuracyHistory: [],
   speedHistory: [],
@@ -29,9 +60,36 @@ const DEFAULT_STATS = {
   lastPlayedDate: null,
 };
 
-export const getStoredStats = () => {
+// Migrate legacy global data to active user once if applicable
+const migrateLegacyDataOnce = (uid) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STATS);
+    const migrationFlag = localStorage.getItem('keycraft_migrated_v3_legacy');
+    if (migrationFlag) return;
+
+    const legacyStats = localStorage.getItem('keycraft_stats_v1');
+    const userStatsKey = getScopedKey('keycraft_stats_v3', uid);
+    if (legacyStats && !localStorage.getItem(userStatsKey)) {
+      localStorage.setItem(userStatsKey, legacyStats);
+    }
+
+    const legacyBadges = localStorage.getItem('keycraft_unlocked_badges_v1');
+    const userBadgesKey = getScopedKey('keycraft_badges_v3', uid);
+    if (legacyBadges && !localStorage.getItem(userBadgesKey)) {
+      localStorage.setItem(userBadgesKey, legacyBadges);
+    }
+
+    localStorage.setItem('keycraft_migrated_v3_legacy', 'true');
+  } catch {
+    // ignore
+  }
+};
+
+export const getStoredStats = (targetUserId = null) => {
+  try {
+    const uid = targetUserId || getActiveUserId();
+    migrateLegacyDataOnce(uid);
+    const key = getScopedKey('keycraft_stats_v3', uid);
+    const raw = localStorage.getItem(key);
     if (!raw) return { ...DEFAULT_STATS };
     return { ...DEFAULT_STATS, ...JSON.parse(raw) };
   } catch {
@@ -39,15 +97,18 @@ export const getStoredStats = () => {
   }
 };
 
-export const saveStats = (updater) => {
+export const saveStats = (updater, targetUserId = null) => {
   try {
-    const current = getStoredStats();
+    const uid = targetUserId || getActiveUserId();
+    const current = getStoredStats(uid);
     const updated = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
-    localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(updated));
+    const key = getScopedKey('keycraft_stats_v3', uid);
+    localStorage.setItem(key, JSON.stringify(updated));
+    notifyStorage();
     return updated;
   } catch (err) {
     console.error('Failed to save stats to localStorage', err);
-    return getStoredStats();
+    return getStoredStats(targetUserId);
   }
 };
 
@@ -61,13 +122,18 @@ export const recordSessionResult = ({
   wordsCount = 0,
   isCodeMode = false,
   isSuddenDeath = false,
+  userId = null,
 }) => {
-  const current = getStoredStats();
+  const uid = userId || getActiveUserId();
+  const current = getStoredStats(uid);
   const newProblemKeys = { ...current.problematicKeys };
 
   Object.entries(errorKeys).forEach(([key, count]) => {
     newProblemKeys[key] = (newProblemKeys[key] || 0) + count;
   });
+
+  const speedHistory = [...(current.speedHistory || []), Math.round(netWpm)].slice(-20);
+  const accuracyHistory = [...(current.accuracyHistory || []), Math.round(accuracy)].slice(-20);
 
   const updated = {
     ...current,
@@ -79,36 +145,45 @@ export const recordSessionResult = ({
     kidsWordsSolved: mode === 'kids' ? current.kidsWordsSolved + wordsCount : current.kidsWordsSolved,
     codeSnippetsCleared: isCodeMode ? current.codeSnippetsCleared + 1 : current.codeSnippetsCleared,
     suddenDeathCleared: isSuddenDeath ? current.suddenDeathCleared + 1 : current.suddenDeathCleared,
+    speedHistory,
+    accuracyHistory,
     problematicKeys: newProblemKeys,
     lastPlayedDate: new Date().toISOString(),
   };
 
-  saveStats(updated);
-  checkAndUnlockBadges(updated, { netWpm, accuracy, maxCombo, isCodeMode, isSuddenDeath });
-  recordDailyActivity();
-  return updated;
+  saveStats(updated, uid);
+  const newlyUnlocked = checkAndUnlockBadges(updated, { netWpm, accuracy, maxCombo, isCodeMode, isSuddenDeath }, uid);
+  recordDailyActivity(uid);
+  notifyStorage();
+  return { updatedStats: updated, newlyUnlocked };
 };
 
 // ==========================================
-// BADGES & TROPHIES
+// BADGES & TROPHIES (Per Profile)
 // ==========================================
 
-export const getUnlockedBadges = () => {
+export const getUnlockedBadges = (targetUserId = null) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.BADGES);
-    if (!raw) return ['first_word'];
+    const uid = targetUserId || getActiveUserId();
+    migrateLegacyDataOnce(uid);
+    const key = getScopedKey('keycraft_badges_v3', uid);
+    const raw = localStorage.getItem(key);
+    if (!raw) return []; // Fresh profile starts with 0 badges unlocked!
     return JSON.parse(raw);
   } catch {
-    return ['first_word'];
+    return [];
   }
 };
 
-export const unlockBadge = (badgeId) => {
+export const unlockBadge = (badgeId, targetUserId = null) => {
   try {
-    const current = getUnlockedBadges();
+    const uid = targetUserId || getActiveUserId();
+    const current = getUnlockedBadges(uid);
     if (!current.includes(badgeId)) {
       const updated = [...current, badgeId];
-      localStorage.setItem(STORAGE_KEYS.BADGES, JSON.stringify(updated));
+      const key = getScopedKey('keycraft_badges_v3', uid);
+      localStorage.setItem(key, JSON.stringify(updated));
+      notifyStorage();
       return { newlyUnlocked: true, badgeId };
     }
   } catch {
@@ -117,53 +192,56 @@ export const unlockBadge = (badgeId) => {
   return { newlyUnlocked: false, badgeId };
 };
 
-export const checkAndUnlockBadges = (stats, latestRun = {}) => {
+export const checkAndUnlockBadges = (stats, latestRun = {}, targetUserId = null) => {
+  const uid = targetUserId || getActiveUserId();
   const newlyUnlocked = [];
 
   if (stats.completedSessions >= 1) {
-    if (unlockBadge('first_word').newlyUnlocked) newlyUnlocked.push('first_word');
+    if (unlockBadge('first_word', uid).newlyUnlocked) newlyUnlocked.push('first_word');
   }
   if (stats.kidsWordsSolved >= 10) {
-    if (unlockBadge('kids_master').newlyUnlocked) newlyUnlocked.push('kids_master');
+    if (unlockBadge('kids_master', uid).newlyUnlocked) newlyUnlocked.push('kids_master');
   }
-  if (getUnlockedStickers().length >= 5) {
-    if (unlockBadge('sticker_collector').newlyUnlocked) newlyUnlocked.push('sticker_collector');
+  if (getUnlockedStickers(uid).length >= 5) {
+    if (unlockBadge('sticker_collector', uid).newlyUnlocked) newlyUnlocked.push('sticker_collector');
   }
   if (latestRun.maxCombo >= 2 || stats.maxCombo >= 2) {
-    if (unlockBadge('combo_builder').newlyUnlocked) newlyUnlocked.push('combo_builder');
+    if (unlockBadge('combo_builder', uid).newlyUnlocked) newlyUnlocked.push('combo_builder');
   }
   if (latestRun.maxCombo >= 4 || stats.maxCombo >= 4) {
-    if (unlockBadge('combo_king').newlyUnlocked) newlyUnlocked.push('combo_king');
+    if (unlockBadge('combo_king', uid).newlyUnlocked) newlyUnlocked.push('combo_king');
   }
   if (latestRun.netWpm >= 50 || stats.topNetWpm >= 50) {
-    if (unlockBadge('speed_50').newlyUnlocked) newlyUnlocked.push('speed_50');
+    if (unlockBadge('speed_50', uid).newlyUnlocked) newlyUnlocked.push('speed_50');
   }
   if (latestRun.netWpm >= 80 || stats.topNetWpm >= 80) {
-    if (unlockBadge('speed_80').newlyUnlocked) newlyUnlocked.push('speed_80');
+    if (unlockBadge('speed_80', uid).newlyUnlocked) newlyUnlocked.push('speed_80');
   }
   if (latestRun.netWpm >= 100 || stats.topNetWpm >= 100) {
-    if (unlockBadge('speed_100').newlyUnlocked) newlyUnlocked.push('speed_100');
+    if (unlockBadge('speed_100', uid).newlyUnlocked) newlyUnlocked.push('speed_100');
   }
   if (latestRun.accuracy === 100 && (latestRun.netWpm > 20 || stats.completedSessions > 0)) {
-    if (unlockBadge('zero_error').newlyUnlocked) newlyUnlocked.push('zero_error');
+    if (unlockBadge('zero_error', uid).newlyUnlocked) newlyUnlocked.push('zero_error');
   }
   if (latestRun.isCodeMode || stats.codeSnippetsCleared >= 1) {
-    if (unlockBadge('code_ninja').newlyUnlocked) newlyUnlocked.push('code_ninja');
+    if (unlockBadge('code_ninja', uid).newlyUnlocked) newlyUnlocked.push('code_ninja');
   }
   if (latestRun.isSuddenDeath || stats.suddenDeathCleared >= 1) {
-    if (unlockBadge('sudden_death_survivor').newlyUnlocked) newlyUnlocked.push('sudden_death_survivor');
+    if (unlockBadge('sudden_death_survivor', uid).newlyUnlocked) newlyUnlocked.push('sudden_death_survivor');
   }
 
   return newlyUnlocked;
 };
 
 // ==========================================
-// KIDS COLLECTIBLE STICKERS
+// KIDS COLLECTIBLE STICKERS (Per Profile)
 // ==========================================
 
-export const getUnlockedStickers = () => {
+export const getUnlockedStickers = (targetUserId = null) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STICKERS);
+    const uid = targetUserId || getActiveUserId();
+    const key = getScopedKey('keycraft_stickers_v3', uid);
+    const raw = localStorage.getItem(key);
     if (!raw) return ['sticker-cat'];
     return JSON.parse(raw);
   } catch {
@@ -171,18 +249,21 @@ export const getUnlockedStickers = () => {
   }
 };
 
-export const unlockSticker = (stickerId) => {
+export const unlockSticker = (stickerId, targetUserId = null) => {
   if (!stickerId) return { newlyUnlocked: false };
   try {
-    const current = getUnlockedStickers();
+    const uid = targetUserId || getActiveUserId();
+    const current = getUnlockedStickers(uid);
     if (!current.includes(stickerId)) {
       const updated = [...current, stickerId];
-      localStorage.setItem(STORAGE_KEYS.STICKERS, JSON.stringify(updated));
+      const key = getScopedKey('keycraft_stickers_v3', uid);
+      localStorage.setItem(key, JSON.stringify(updated));
 
       if (updated.length >= 5) {
-        unlockBadge('sticker_collector');
+        unlockBadge('sticker_collector', uid);
       }
 
+      notifyStorage();
       return { newlyUnlocked: true, stickerId };
     }
   } catch {
@@ -191,9 +272,11 @@ export const unlockSticker = (stickerId) => {
   return { newlyUnlocked: false, stickerId };
 };
 
-export const getPlacedStickers = () => {
+export const getPlacedStickers = (targetUserId = null) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PLACED_STICKERS);
+    const uid = targetUserId || getActiveUserId();
+    const key = getScopedKey('keycraft_placed_stickers_v3', uid);
+    const raw = localStorage.getItem(key);
     if (!raw) {
       return [
         { id: 'placed-1', stickerId: 'sticker-cat', x: 25, y: 55, scale: 1 },
@@ -206,9 +289,12 @@ export const getPlacedStickers = () => {
   }
 };
 
-export const savePlacedStickers = (placedList) => {
+export const savePlacedStickers = (placedList, targetUserId = null) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.PLACED_STICKERS, JSON.stringify(placedList));
+    const uid = targetUserId || getActiveUserId();
+    const key = getScopedKey('keycraft_placed_stickers_v3', uid);
+    localStorage.setItem(key, JSON.stringify(placedList));
+    notifyStorage();
   } catch {
     // ignore
   }
@@ -220,8 +306,8 @@ export const savePlacedStickers = (placedList) => {
 
 export const getKidsHintsEnabled = () => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.KIDS_HINTS);
-    if (raw === null) return true; // Enabled by default for early learners
+    const raw = localStorage.getItem('keycraft_kids_hints_enabled_v1');
+    if (raw === null) return true;
     return JSON.parse(raw);
   } catch {
     return true;
@@ -230,7 +316,7 @@ export const getKidsHintsEnabled = () => {
 
 export const saveKidsHintsEnabled = (enabled) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.KIDS_HINTS, JSON.stringify(enabled));
+    localStorage.setItem('keycraft_kids_hints_enabled_v1', JSON.stringify(enabled));
   } catch {
     // ignore
   }
@@ -242,7 +328,7 @@ export const saveKidsHintsEnabled = (enabled) => {
 
 export const getCustomSandboxContent = () => {
   try {
-    return localStorage.getItem(STORAGE_KEYS.CUSTOM_SANDBOX) || '';
+    return localStorage.getItem('keycraft_custom_sandbox_v1') || '';
   } catch {
     return '';
   }
@@ -250,14 +336,14 @@ export const getCustomSandboxContent = () => {
 
 export const saveCustomSandboxContent = (text) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.CUSTOM_SANDBOX, text);
+    localStorage.setItem('keycraft_custom_sandbox_v1', text);
   } catch {
     // ignore
   }
 };
 
 // ==========================================
-// DAILY STREAK CALENDAR & MILESTONES
+// DAILY STREAK CALENDAR & MILESTONES (Per Profile)
 // ==========================================
 
 const formatDateKey = (d) => {
@@ -267,9 +353,11 @@ const formatDateKey = (d) => {
   return `${year}-${month}-${day}`;
 };
 
-export const getDailyStreakData = () => {
+export const getDailyStreakData = (targetUserId = null) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    const uid = targetUserId || getActiveUserId();
+    const key = getScopedKey('keycraft_streak_v3', uid);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
     const datesSet = new Set(parsed.activeDates || []);
 
@@ -299,7 +387,7 @@ export const getDailyStreakData = () => {
     }
 
     // Current week (Mon - Sun)
-    const currentDayOfWeek = today.getDay(); // 0 is Sun, 1 is Mon...
+    const currentDayOfWeek = today.getDay();
     const mondayOffset = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
     const monday = new Date(today);
     monday.setDate(today.getDate() + mondayOffset);
@@ -334,35 +422,37 @@ export const getDailyStreakData = () => {
   }
 };
 
-export const recordDailyActivity = () => {
+export const recordDailyActivity = (targetUserId = null) => {
   try {
+    const uid = targetUserId || getActiveUserId();
+    const key = getScopedKey('keycraft_streak_v3', uid);
     const todayStr = formatDateKey(new Date());
-    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
     const datesSet = new Set(parsed.activeDates || []);
 
     datesSet.add(todayStr);
     const activeDates = Array.from(datesSet).sort();
 
-    const streakData = getDailyStreakData();
+    const streakData = getDailyStreakData(uid);
     const updatedLongest = Math.max(parsed.longestStreak || 0, streakData.currentStreak);
 
-    localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify({
+    localStorage.setItem(key, JSON.stringify({
       activeDates,
       longestStreak: updatedLongest
     }));
 
     const newlyUnlocked = [];
     if (streakData.currentStreak >= 3) {
-      if (unlockBadge('streak_3').newlyUnlocked) newlyUnlocked.push('streak_3');
+      if (unlockBadge('streak_3', uid).newlyUnlocked) newlyUnlocked.push('streak_3');
     }
     if (streakData.currentStreak >= 7) {
-      if (unlockBadge('streak_7').newlyUnlocked) newlyUnlocked.push('streak_7');
+      if (unlockBadge('streak_7', uid).newlyUnlocked) newlyUnlocked.push('streak_7');
     }
 
     const hasWeekend = activeDates.some(dStr => {
       const d = new Date(dStr + 'T12:00:00');
-      if (d.getDay() === 6) { // Saturday
+      if (d.getDay() === 6) {
         const sun = new Date(d);
         sun.setDate(d.getDate() + 1);
         return datesSet.has(formatDateKey(sun));
@@ -371,12 +461,13 @@ export const recordDailyActivity = () => {
     });
 
     if (hasWeekend) {
-      if (unlockBadge('streak_weekend').newlyUnlocked) newlyUnlocked.push('streak_weekend');
+      if (unlockBadge('streak_weekend', uid).newlyUnlocked) newlyUnlocked.push('streak_weekend');
     }
 
+    notifyStorage();
     return { ...streakData, newlyUnlocked };
   } catch (e) {
     console.error('Failed to record daily activity', e);
-    return getDailyStreakData();
+    return getDailyStreakData(targetUserId);
   }
 };

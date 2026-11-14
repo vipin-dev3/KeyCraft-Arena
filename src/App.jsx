@@ -11,7 +11,7 @@ import LocalDuelModal from './components/modals/LocalDuelModal';
 import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
-import { getUnlockedBadges, getStoredStats } from './utils/storage';
+import { getUnlockedBadges, getStoredStats, subscribeStorage } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
 
 export default function App() {
@@ -59,6 +59,18 @@ export default function App() {
   useEffect(() => {
     const unsub = userAuth.subscribe((user) => {
       setActiveUser(user);
+      setUnlockedBadgesCount(getUnlockedBadges(user?.id).length);
+    });
+    return unsub;
+  }, []);
+
+  // Storage subscription for reactive badge counts across profiles
+  useEffect(() => {
+    const unsub = subscribeStorage(({ badges, userId }) => {
+      const active = userAuth.getActiveUser();
+      if (!userId || !active || userId === active.id) {
+        setUnlockedBadgesCount(badges ? badges.length : getUnlockedBadges().length);
+      }
     });
     return unsub;
   }, []);
@@ -285,6 +297,10 @@ export default function App() {
           setActiveUser(null);
           setIsProfileOpen(false);
           setCurrentView('home');
+        }}
+        onOpenTrophies={() => {
+          setIsProfileOpen(false);
+          setIsTrophiesOpen(true);
         }}
       />
 

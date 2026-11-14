@@ -3,6 +3,8 @@
  * Clean, production-ready auth system without dummy mock users.
  */
 
+import { notifyStorage } from './storage';
+
 const STORAGE_KEY_USERS = 'keycraft_users_v3';
 const STORAGE_KEY_ACTIVE = 'keycraft_active_user_v3';
 
@@ -145,6 +147,7 @@ class UserAuthManager {
     try {
       localStorage.setItem(STORAGE_KEY_ACTIVE, userId);
       this.notify();
+      notifyStorage();
       return true;
     } catch {
       return false;
@@ -192,6 +195,7 @@ class UserAuthManager {
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(updated));
     localStorage.setItem(STORAGE_KEY_ACTIVE, newUser.id);
     this.notify();
+    notifyStorage();
     return { success: true, user: newUser };
   }
 
@@ -209,6 +213,7 @@ class UserAuthManager {
 
     localStorage.setItem(STORAGE_KEY_ACTIVE, found.id);
     this.notify();
+    notifyStorage();
     return { success: true, user: found };
   }
 
@@ -240,22 +245,46 @@ class UserAuthManager {
   deleteUser(userId) {
     const users = this.getAllUsers().filter(u => u.id !== userId);
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+    try {
+      localStorage.removeItem(`keycraft_stats_v3_${userId}`);
+      localStorage.removeItem(`keycraft_badges_v3_${userId}`);
+      localStorage.removeItem(`keycraft_stickers_v3_${userId}`);
+      localStorage.removeItem(`keycraft_placed_stickers_v3_${userId}`);
+      localStorage.removeItem(`keycraft_streak_v3_${userId}`);
+    } catch {
+      // ignore
+    }
     if (users.length > 0) {
       localStorage.setItem(STORAGE_KEY_ACTIVE, users[0].id);
     } else {
       localStorage.removeItem(STORAGE_KEY_ACTIVE);
     }
     this.notify();
+    notifyStorage();
   }
 
   // Delete all users & reset everything to fresh state
   deleteAllUsers() {
     try {
+      // Clean up all user storage
+      const users = this.getAllUsers();
+      users.forEach((u) => {
+        try {
+          localStorage.removeItem(`keycraft_stats_v3_${u.id}`);
+          localStorage.removeItem(`keycraft_badges_v3_${u.id}`);
+          localStorage.removeItem(`keycraft_stickers_v3_${u.id}`);
+          localStorage.removeItem(`keycraft_placed_stickers_v3_${u.id}`);
+          localStorage.removeItem(`keycraft_streak_v3_${u.id}`);
+        } catch {
+          // ignore
+        }
+      });
       localStorage.removeItem(STORAGE_KEY_USERS);
       localStorage.removeItem(STORAGE_KEY_ACTIVE);
       localStorage.removeItem('keycraft_users_v2');
       localStorage.removeItem('keycraft_active_user_v2');
       this.notify();
+      notifyStorage();
       return true;
     } catch {
       return false;

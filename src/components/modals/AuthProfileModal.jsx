@@ -40,11 +40,21 @@ import {
   LogOut,
   Award,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  BarChart2,
+  Target,
+  Sparkles,
+  ChevronRight
 } from 'lucide-react';
 import { userAuth, THEME_PALETTES, AVATAR_OPTIONS, AVATAR_COLLECTIONS, ALL_AVATARS } from '../../utils/userAuth';
 import { SWITCH_PROFILES } from '../../utils/soundEngine';
 import soundEngine from '../../utils/soundEngine';
+import {
+  getStoredStats,
+  getUnlockedBadges,
+  getDailyStreakData,
+  subscribeStorage
+} from '../../utils/storage';
 
 const AVATAR_ICON_MAP = {
   Cat,
@@ -73,6 +83,14 @@ const AVATAR_ICON_MAP = {
   GitBranch,
 };
 
+const getRankInfo = (count) => {
+  if (count === 0) return { title: 'Fresh Typist', level: 1, badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' };
+  if (count <= 3) return { title: 'Rising Typist', level: 2, badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' };
+  if (count <= 7) return { title: 'Speed Runner', level: 3, badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' };
+  if (count <= 11) return { title: 'Velocity Ace', level: 4, badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300' };
+  return { title: 'Grandmaster Typist', level: 5, badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' };
+};
+
 export default function AuthProfileModal({
   isOpen,
   onClose,
@@ -80,10 +98,11 @@ export default function AuthProfileModal({
   onThemeChanged = () => {},
   onOpenRegistration = () => {},
   onDeleteAllUsers = () => {},
+  onOpenTrophies = () => {},
 }) {
   const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'themes' | 'settings' | 'switch'
-  const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
-  const [allUsers, setAllUsers] = useState(userAuth.getAllUsers());
+  const [activeUser, setActiveUser] = useState(() => userAuth.getActiveUser());
+  const [allUsers, setAllUsers] = useState(() => userAuth.getAllUsers());
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   // Edit Profile States
@@ -96,6 +115,61 @@ export default function AuthProfileModal({
   const [soundVolume, setSoundVolume] = useState(soundEngine.getVolume());
   const [voiceGenderState, setVoiceGenderState] = useState(soundEngine.getVoiceGender());
 
+  // Profile Stats & Badges
+  const [userStats, setUserStats] = useState(() => getStoredStats(activeUser?.id));
+  const [unlockedBadges, setUnlockedBadges] = useState(() => getUnlockedBadges(activeUser?.id));
+  const [streakData, setStreakData] = useState(() => getDailyStreakData(activeUser?.id));
+
+  // Sync state whenever modal opens or becomes visible
+  useEffect(() => {
+    if (isOpen) {
+      const user = userAuth.getActiveUser();
+      const users = userAuth.getAllUsers();
+      setActiveUser(user);
+      setAllUsers(users);
+      if (user) {
+        setEditName(user.username || '');
+        setSelectedAvatar(user.avatar || 'cat');
+        setAvatarTierTab(user.role === 'pro' ? 'pro' : user.role === 'kids' ? 'kids' : 'medium');
+        setUserStats(getStoredStats(user.id));
+        setUnlockedBadges(getUnlockedBadges(user.id));
+        setStreakData(getDailyStreakData(user.id));
+      } else {
+        setActiveTab('switch');
+      }
+    }
+  }, [isOpen]);
+
+  // Subscribe to userAuth changes
+  useEffect(() => {
+    const unsub = userAuth.subscribe((user) => {
+      setActiveUser(user);
+      setAllUsers(userAuth.getAllUsers());
+      if (user) {
+        setEditName(user.username || '');
+        setSelectedAvatar(user.avatar || 'cat');
+        setUserStats(getStoredStats(user.id));
+        setUnlockedBadges(getUnlockedBadges(user.id));
+        setStreakData(getDailyStreakData(user.id));
+      }
+    });
+    return unsub;
+  }, []);
+
+  // Subscribe to storage changes
+  useEffect(() => {
+    const unsub = subscribeStorage(({ badges, stats, streak, userId }) => {
+      const currentActive = userAuth.getActiveUser();
+      if (!userId || !currentActive || currentActive.id === userId) {
+        if (badges) setUnlockedBadges(badges);
+        if (stats) setUserStats(stats);
+        if (streak) setStreakData(streak);
+      }
+    });
+    return unsub;
+  }, []);
+
+  // Sound Engine sync
   useEffect(() => {
     const unsub = soundEngine.subscribe(({ volume, voiceGender }) => {
       if (volume !== undefined) setSoundVolume(volume);
@@ -118,6 +192,11 @@ export default function AuthProfileModal({
     medium: 'cobalt',
     hard: 'monolith',
   };
+
+  const totalMilestones = 15;
+  const badgeCount = unlockedBadges.length;
+  const achievementPercent = Math.min(Math.round((badgeCount / totalMilestones) * 100), 100);
+  const rankInfo = getRankInfo(badgeCount);
 
   // Handle saving profile info
   const handleSaveProfile = (e) => {
@@ -174,11 +253,16 @@ export default function AuthProfileModal({
     userAuth.setActiveUser(userId);
     const user = userAuth.getActiveUser();
     setActiveUser(user);
-    setEditName(user.username);
-    setSelectedAvatar(user.avatar);
+    setEditName(user?.username || '');
+    setSelectedAvatar(user?.avatar || 'cat');
+    if (user) {
+      setUserStats(getStoredStats(user.id));
+      setUnlockedBadges(getUnlockedBadges(user.id));
+      setStreakData(getDailyStreakData(user.id));
+    }
     soundEngine.playKeyClick('enter');
     setActiveTab('profile');
-    onThemeChanged(user);
+    if (user) onThemeChanged(user);
   };
 
   // Handle Delete Single User
@@ -227,6 +311,9 @@ export default function AuthProfileModal({
       setEditName(res.user.username);
       setAuthUsername('');
       setAuthPin('');
+      setUserStats(getStoredStats(res.user.id));
+      setUnlockedBadges(getUnlockedBadges(res.user.id));
+      setStreakData(getDailyStreakData(res.user.id));
       setActiveTab('profile');
       soundEngine.playSuccessFanfare();
     } else {
@@ -248,6 +335,9 @@ export default function AuthProfileModal({
       setEditName(res.user.username);
       setAuthUsername('');
       setAuthPin('');
+      setUserStats(getStoredStats(res.user.id));
+      setUnlockedBadges(getUnlockedBadges(res.user.id));
+      setStreakData(getDailyStreakData(res.user.id));
       setActiveTab('profile');
       soundEngine.playKeyClick('enter');
       onThemeChanged(res.user);
@@ -277,12 +367,14 @@ export default function AuthProfileModal({
               <div>
                 <h3 className="font-extrabold text-lg text-slate-900 dark:text-white flex items-center gap-2">
                   <span>Player Profile & Settings</span>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 uppercase">
-                    {activeUser?.role || 'Typist'}
-                  </span>
+                  {activeUser && (
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 uppercase">
+                      {activeUser.role} Tier
+                    </span>
+                  )}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Manage accounts, switch users, and customize mode themes
+                  Manage accounts, switch users, track milestones, and customize mode themes
                 </p>
               </div>
             </div>
@@ -325,107 +417,298 @@ export default function AuthProfileModal({
 
           {/* Modal Content */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {/* TAB 1: EDIT PROFILE */}
+            {/* TAB 1: EDIT PROFILE & STATS */}
             {activeTab === 'profile' && (
-              <form onSubmit={handleSaveProfile} className="space-y-6 max-w-xl mx-auto">
-                {/* Active Avatar display */}
-                <div className="flex flex-col items-center justify-center text-center">
-                  <div className="w-20 h-20 rounded-3xl bg-blue-100 dark:bg-blue-950/60 border-2 border-blue-300 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-md mb-3">
-                    <ActiveAvatarIcon className="w-10 h-10" />
-                  </div>
-                  <h4 className="text-xl font-bold text-slate-900 dark:text-white">
-                    {activeUser.username}
-                  </h4>
-                  <span className="text-xs text-slate-400">
-                    Member since {new Date(activeUser.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-
-                {/* Display Name Input */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                    Display Name
-                  </label>
-                  <input
-                    type="text"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                {/* Avatar Picker Grid */}
-                <div>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Choose Player Avatar
-                    </label>
-                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                      {[
-                        { id: 'kids', label: 'Kids' },
-                        { id: 'medium', label: 'Medium' },
-                        { id: 'pro', label: 'Pro' },
-                      ].map((tier) => (
-                        <button
-                          key={tier.id}
-                          type="button"
-                          onClick={() => setAvatarTierTab(tier.id)}
-                          className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
-                            avatarTierTab === tier.id
-                              ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
-                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          {tier.label}
-                        </button>
-                      ))}
+              <div className="space-y-6 max-w-xl mx-auto">
+                {!activeUser ? (
+                  <div className="p-8 rounded-3xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-4">
+                    <div className="w-16 h-16 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 mx-auto flex items-center justify-center font-bold">
+                      <User className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-base text-slate-900 dark:text-white">
+                        No Active Typist Profile
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Sign in or register a new profile to track your custom typing records and milestones.
+                      </p>
+                    </div>
+                    <div className="flex justify-center gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('switch');
+                          setAuthMode('register');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
+                      >
+                        Create New Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('switch');
+                          setAuthMode('login');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-white font-bold text-xs"
+                      >
+                        Sign In
+                      </button>
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-4 gap-3">
-                    {(AVATAR_COLLECTIONS[avatarTierTab] || AVATAR_COLLECTIONS.kids).map((av) => {
-                      const Icon = AVATAR_ICON_MAP[av.icon] || Cat;
-                      const isSelected = selectedAvatar === av.id;
-
-                      return (
-                        <button
-                          key={av.id}
-                          type="button"
-                          onClick={() => setSelectedAvatar(av.id)}
-                          className={`p-3 rounded-2xl border flex flex-col items-center gap-1.5 transition-all ${
-                            isSelected
-                              ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 ring-2 ring-blue-400 shadow-sm'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${av.color}`}>
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                            {av.label}
+                ) : (
+                  <>
+                    {/* Active Profile Header */}
+                    <div className="flex flex-col sm:flex-row items-center gap-4 p-5 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                      <div className="w-20 h-20 rounded-3xl bg-blue-100 dark:bg-blue-950/60 border-2 border-blue-300 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-md flex-shrink-0">
+                        <ActiveAvatarIcon className="w-10 h-10" />
+                      </div>
+                      <div className="text-center sm:text-left flex-1">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+                          <h4 className="text-xl font-black text-slate-900 dark:text-white">
+                            {activeUser.username}
+                          </h4>
+                          <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-600 text-white uppercase tracking-wider">
+                            {activeUser.role} Tier
                           </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          Member since {activeUser.createdAt ? new Date(activeUser.createdAt).toLocaleDateString() : 'Today'} • Keyboard: {activeUser.keyboardLayout?.toUpperCase() || 'QWERTY'}
+                        </p>
+                      </div>
+                    </div>
 
-                {/* Save feedback */}
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-                  {saveSuccess && (
-                    <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Profile updated successfully!</span>
-                    </span>
-                  )}
-                  <button
-                    type="submit"
-                    className="ml-auto px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              </form>
+                    {/* Fresh Dynamic Achievement Bar */}
+                    <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-500/10 via-blue-500/5 to-transparent border border-amber-200 dark:border-amber-900/60 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 flex items-center justify-center">
+                            <Trophy className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${rankInfo.badgeColor}`}>
+                              Level {rankInfo.level} • {rankInfo.title}
+                            </span>
+                            <h5 className="font-extrabold text-sm text-slate-900 dark:text-white mt-0.5">
+                              Achievement Mastery Bar
+                            </h5>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="text-xs font-mono font-black text-amber-600 dark:text-amber-400">
+                            {badgeCount} / {totalMilestones}
+                          </span>
+                          <span className="text-[10px] text-slate-400 block font-semibold">
+                            {achievementPercent}% Complete
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Visual Progress Bar */}
+                      <div className="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-300 dark:border-slate-700">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.max(achievementPercent, badgeCount > 0 ? 5 : 0)}%` }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                          className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-500 shadow-sm"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {badgeCount === 0
+                            ? 'Fresh profile: Complete your 1st typing sprint to unlock your first milestone!'
+                            : `${15 - badgeCount} more milestones remaining to become a KeyCraft Legend.`}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof onOpenTrophies === 'function') {
+                              onOpenTrophies();
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0"
+                        >
+                          <span>View Badges</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Accurate Lifetime Statistics Grid */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h5 className="font-extrabold text-xs uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                          <BarChart2 className="w-4 h-4 text-blue-600" />
+                          Lifetime Stats for {activeUser.username}
+                        </h5>
+                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                          Live Profile Data
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Gauge className="w-3.5 h-3.5 text-blue-500" />
+                            <span>Top Speed</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {userStats.topNetWpm}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-semibold ml-1">WPM</span>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Target className="w-3.5 h-3.5 text-emerald-500" />
+                            <span>Completed Runs</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {userStats.completedSessions}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-semibold ml-1">sprints</span>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Edit2 className="w-3.5 h-3.5 text-indigo-500" />
+                            <span>Words Typed</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {userStats.totalWordsTyped}
+                          </span>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Flame className="w-3.5 h-3.5 text-amber-500" />
+                            <span>Daily Streak</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {streakData.currentStreak}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-semibold ml-1">days</span>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Zap className="w-3.5 h-3.5 text-yellow-500" />
+                            <span>Max Combo</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {userStats.maxCombo > 0 ? `${userStats.maxCombo}x` : '0x'}
+                          </span>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
+                            <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                            <span>Kids Solved</span>
+                          </div>
+                          <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
+                            {userStats.kidsWordsSolved}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-semibold ml-1">words</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Edit Profile Form */}
+                    <form onSubmit={handleSaveProfile} className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <h5 className="font-extrabold text-xs uppercase tracking-wider text-slate-500">
+                        Customize Profile Details
+                      </h5>
+
+                      {/* Display Name Input */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+                          Display Name
+                        </label>
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+
+                      {/* Avatar Picker Grid */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2.5">
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400">
+                            Choose Avatar
+                          </label>
+                          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                            {[
+                              { id: 'kids', label: 'Kids' },
+                              { id: 'medium', label: 'Medium' },
+                              { id: 'pro', label: 'Pro' },
+                            ].map((tier) => (
+                              <button
+                                key={tier.id}
+                                type="button"
+                                onClick={() => setAvatarTierTab(tier.id)}
+                                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                                  avatarTierTab === tier.id
+                                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
+                                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {tier.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2.5">
+                          {(AVATAR_COLLECTIONS[avatarTierTab] || AVATAR_COLLECTIONS.kids).map((av) => {
+                            const Icon = AVATAR_ICON_MAP[av.icon] || Cat;
+                            const isSelected = selectedAvatar === av.id;
+
+                            return (
+                              <button
+                                key={av.id}
+                                type="button"
+                                onClick={() => setSelectedAvatar(av.id)}
+                                className={`p-2.5 rounded-2xl border flex flex-col items-center gap-1 transition-all ${
+                                  isSelected
+                                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 ring-2 ring-blue-400 shadow-sm'
+                                    : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${av.color}`}>
+                                  <Icon className="w-4 h-4" />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate w-full text-center">
+                                  {av.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Save feedback & button */}
+                      <div className="flex items-center justify-between pt-2">
+                        {saveSuccess && (
+                          <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Profile updated successfully!</span>
+                          </span>
+                        )}
+                        <button
+                          type="submit"
+                          className="ml-auto px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all"
+                        >
+                          Save Changes
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )}
+              </div>
             )}
 
             {/* TAB 2: SEPARATE THEMES PER MODE */}
@@ -688,7 +971,7 @@ export default function AuthProfileModal({
                   </p>
                   <div className="flex gap-3">
                     {['qwerty', 'dvorak', 'colemak'].map((lay) => {
-                      const isSelected = (activeUser.keyboardLayout || 'qwerty') === lay;
+                      const isSelected = (activeUser?.keyboardLayout || 'qwerty') === lay;
                       return (
                         <button
                           key={lay}
@@ -717,7 +1000,7 @@ export default function AuthProfileModal({
                   </p>
                   <div className="flex items-center gap-3">
                     {[30, 50, 70, 90, 110].map((wpm) => {
-                      const isSelected = (activeUser.ghostPacerWpm || 50) === wpm;
+                      const isSelected = (activeUser?.ghostPacerWpm || 50) === wpm;
                       return (
                         <button
                           key={wpm}
@@ -738,65 +1021,51 @@ export default function AuthProfileModal({
               </div>
             )}
 
-            {/* TAB 4: SWITCH ACCOUNT OR REGISTER */}
+            {/* TAB 4: SWITCH ACCOUNTS & MULTI-USER */}
             {activeTab === 'switch' && (
               <div className="space-y-6">
                 <div>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                    <div>
-                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                        Registered Typist Accounts
-                      </h4>
-                      <p className="text-xs text-slate-500">
-                        Switch between accounts, delete old users, or launch a fresh registration
-                      </p>
-                    </div>
-
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                      Registered Typist Profiles ({allUsers.length})
+                    </h4>
                     <button
                       type="button"
                       onClick={() => {
-                        onClose();
-                        onOpenRegistration();
+                        setAuthMode('register');
+                        setAuthUsername('');
+                        setAuthPin('');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95 flex-shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
-                      <span>+ Register New Typist</span>
+                      <span>Add New Profile</span>
                     </button>
                   </div>
 
                   {allUsers.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
-                      <p className="text-xs text-slate-500 mb-3">No registered users found.</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenRegistration();
-                        }}
-                        className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold"
-                      >
-                        Register New Profile
-                      </button>
+                    <div className="p-6 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                      No typist accounts yet. Create your first profile below!
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                       {allUsers.map((u) => {
-                        const isCurrent = u.id === activeUser?.id;
-                        const UserIcon = AVATAR_ICON_MAP[u.avatar ? u.avatar.charAt(0).toUpperCase() + u.avatar.slice(1) : 'Cat'] || Cat;
+                        const isCurrent = activeUser?.id === u.id;
+                        const avObj = ALL_AVATARS.find((a) => a.id === u.avatar) || ALL_AVATARS[0];
+                        const UserIcon = AVATAR_ICON_MAP[avObj.icon] || Cat;
 
                         return (
                           <div
                             key={u.id}
                             onClick={() => handleSwitchUser(u.id)}
-                            className={`p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                            className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                               isCurrent
                                 ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-400'
                                 : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                             }`}
                           >
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-blue-600">
+                              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${avObj.color}`}>
                                 <UserIcon className="w-5 h-5" />
                               </div>
                               <div>

@@ -19,7 +19,15 @@ import {
   Calendar
 } from 'lucide-react';
 import { trophyCatalog } from '../../data/typingContent';
-import { getStoredStats, getUnlockedBadges, getDailyStreakData } from '../../utils/storage';
+import {
+  getStoredStats,
+  getUnlockedBadges,
+  getDailyStreakData,
+  getActiveUserId,
+  notifyStorage,
+  subscribeStorage
+} from '../../utils/storage';
+import userAuth from '../../utils/userAuth';
 
 const BADGE_ICONS = {
   BookOpen,
@@ -42,20 +50,43 @@ export default function TrophyDrawer({ isOpen, onClose }) {
 
   useEffect(() => {
     if (isOpen) {
-      setStats(getStoredStats());
-      setUnlockedBadges(getUnlockedBadges());
-      setStreakData(getDailyStreakData());
+      const uid = getActiveUserId();
+      setStats(getStoredStats(uid));
+      setUnlockedBadges(getUnlockedBadges(uid));
+      setStreakData(getDailyStreakData(uid));
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    const unsub = subscribeStorage(({ badges, stats: newStats, streak }) => {
+      const uid = getActiveUserId();
+      if (badges) setUnlockedBadges(badges);
+      if (newStats) setStats(newStats);
+      if (streak) setStreakData(streak);
+    });
+    return unsub;
+  }, []);
 
   if (!isOpen) return null;
 
   const handleResetStats = () => {
-    if (window.confirm("Are you sure you want to reset all lifetime typing statistics and unlocked badges?")) {
-      localStorage.removeItem('keycraft_stats_v1');
-      localStorage.removeItem('keycraft_unlocked_badges_v1');
-      setStats(getStoredStats());
-      setUnlockedBadges(getUnlockedBadges());
+    const active = userAuth.getActiveUser();
+    const name = active ? active.username : 'this profile';
+    if (window.confirm(`Are you sure you want to reset all lifetime typing statistics and unlocked badges for ${name}?`)) {
+      const uid = getActiveUserId();
+      try {
+        localStorage.removeItem(`keycraft_stats_v3_${uid}`);
+        localStorage.removeItem(`keycraft_badges_v3_${uid}`);
+        localStorage.removeItem(`keycraft_streak_v3_${uid}`);
+        localStorage.removeItem('keycraft_stats_v1');
+        localStorage.removeItem('keycraft_unlocked_badges_v1');
+      } catch {
+        // ignore
+      }
+      setStats(getStoredStats(uid));
+      setUnlockedBadges(getUnlockedBadges(uid));
+      setStreakData(getDailyStreakData(uid));
+      notifyStorage();
     }
   };
 
