@@ -239,6 +239,7 @@ export default function App() {
               <MediumMode
                 customContent={customContentMap.medium}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                onNavigateHome={() => setCurrentView('home')}
                 onChangeMode={() => handleSelectMode('hard')}
               />
             )}
@@ -247,6 +248,7 @@ export default function App() {
               <HardMode
                 customContent={customContentMap.hard}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                onNavigateHome={() => setCurrentView('home')}
                 onChangeMode={() => handleSelectMode('medium')}
               />
             )}
