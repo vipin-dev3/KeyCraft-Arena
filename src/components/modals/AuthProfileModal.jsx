@@ -18,17 +18,31 @@ import {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
   Zap,
-  Code,
-  Star,
-  Music,
-  LogOut,
   Flame,
+  Gamepad2,
+  Music,
+  Headphones,
+  Trophy,
+  Compass,
+  Code,
+  Terminal,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch,
+  LogOut,
   Award,
   Trash2,
   AlertTriangle
 } from 'lucide-react';
-import { userAuth, THEME_PALETTES, AVATAR_OPTIONS } from '../../utils/userAuth';
+import { userAuth, THEME_PALETTES, AVATAR_OPTIONS, AVATAR_COLLECTIONS, ALL_AVATARS } from '../../utils/userAuth';
 import { SWITCH_PROFILES } from '../../utils/soundEngine';
 import soundEngine from '../../utils/soundEngine';
 
@@ -37,10 +51,26 @@ const AVATAR_ICON_MAP = {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
   Zap,
-  Code,
-  Star,
+  Flame,
+  Gamepad2,
   Music,
+  Headphones,
+  Trophy,
+  Gauge,
+  Compass,
+  Code,
+  Terminal,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch,
 };
 
 export default function AuthProfileModal({
@@ -59,6 +89,9 @@ export default function AuthProfileModal({
   // Edit Profile States
   const [editName, setEditName] = useState(activeUser?.username || '');
   const [selectedAvatar, setSelectedAvatar] = useState(activeUser?.avatar || 'cat');
+  const [avatarTierTab, setAvatarTierTab] = useState(
+    activeUser?.role === 'pro' ? 'pro' : activeUser?.role === 'kids' ? 'kids' : 'medium'
+  );
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // New Registration / Login form state
@@ -213,7 +246,8 @@ export default function AuthProfileModal({
     }
   };
 
-  const ActiveAvatarIcon = AVATAR_ICON_MAP[activeUser?.avatar ? activeUser.avatar.charAt(0).toUpperCase() + activeUser.avatar.slice(1) : 'Cat'] || Cat;
+  const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar) || ALL_AVATARS[0];
+  const ActiveAvatarIcon = AVATAR_ICON_MAP[activeAvatarObj?.icon] || Cat;
 
   return (
     <AnimatePresence>
@@ -312,11 +346,34 @@ export default function AuthProfileModal({
 
                 {/* Avatar Picker Grid */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                    Choose Player Avatar
-                  </label>
+                  <div className="flex items-center justify-between mb-2.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Choose Player Avatar
+                    </label>
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                      {[
+                        { id: 'kids', label: 'Kids' },
+                        { id: 'medium', label: 'Medium' },
+                        { id: 'pro', label: 'Pro' },
+                      ].map((tier) => (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => setAvatarTierTab(tier.id)}
+                          className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                            avatarTierTab === tier.id
+                              ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
+                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {tier.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-4 gap-3">
-                    {AVATAR_OPTIONS.map((av) => {
+                    {(AVATAR_COLLECTIONS[avatarTierTab] || AVATAR_COLLECTIONS.kids).map((av) => {
                       const Icon = AVATAR_ICON_MAP[av.icon] || Cat;
                       const isSelected = selectedAvatar === av.id;
 

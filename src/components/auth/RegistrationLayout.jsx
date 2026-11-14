@@ -13,16 +13,30 @@ import {
   Dog,
   Crown,
   Bird,
-  Code,
-  Star,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
+  Flame,
+  Gamepad2,
   Music,
-  Palette,
+  Headphones,
+  Trophy,
+  Gauge,
+  Compass,
+  Code,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
   ShieldCheck,
+  GitBranch,
+  Palette,
   LogIn,
   Trash2,
   AlertCircle
 } from 'lucide-react';
-import { userAuth, THEME_PALETTES, AVATAR_OPTIONS } from '../../utils/userAuth';
+import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS, getAvatarsForRole } from '../../utils/userAuth';
 import soundEngine from '../../utils/soundEngine';
 
 const AVATAR_ICON_MAP = {
@@ -30,10 +44,26 @@ const AVATAR_ICON_MAP = {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
   Zap,
-  Code,
-  Star,
+  Flame,
+  Gamepad2,
   Music,
+  Headphones,
+  Trophy,
+  Gauge,
+  Compass,
+  Code,
+  Terminal,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch,
 };
 
 export default function RegistrationLayout({ onRegistered = () => {}, onCancel = null }) {
@@ -61,6 +91,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
       color: 'border-amber-400 bg-amber-50/80 text-amber-950',
       activeRing: 'ring-amber-400',
       defaultTheme: 'sunshine',
+      defaultAvatar: 'cat',
     },
     {
       id: 'medium',
@@ -71,6 +102,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
       color: 'border-blue-500 bg-blue-50/80 text-blue-950',
       activeRing: 'ring-blue-500',
       defaultTheme: 'cobalt',
+      defaultAvatar: 'zap',
     },
     {
       id: 'pro',
@@ -81,13 +113,15 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
       color: 'border-slate-800 bg-slate-100 text-slate-900',
       activeRing: 'ring-slate-800',
       defaultTheme: 'monolith',
+      defaultAvatar: 'coder',
     },
   ];
 
   // Handle tier switch
-  const handleSelectRole = (newRole, defaultTheme) => {
+  const handleSelectRole = (newRole, defaultTheme, defaultAvatar) => {
     setRole(newRole);
     setSelectedTheme(defaultTheme);
+    setAvatar(defaultAvatar);
     soundEngine.playKeyClick('normal');
   };
 
@@ -329,13 +363,58 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
               </div>
             </div>
 
-            {/* Step 2: Avatar Picker */}
+            {/* Step 2: Skill Tier Selection */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                2. Choose Your Player Avatar
+                2. Choose Primary Skill Tier
               </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {roleCards.map((rc) => {
+                  const Icon = rc.icon;
+                  const isSelected = role === rc.id;
+
+                  return (
+                    <button
+                      key={rc.id}
+                      type="button"
+                      onClick={() => handleSelectRole(rc.id, rc.defaultTheme, rc.defaultAvatar)}
+                      className={`p-4 rounded-3xl border-2 text-left transition-all relative overflow-hidden ${
+                        isSelected
+                          ? `${rc.color} ring-4 ring-offset-2 ${rc.activeRing} shadow-md scale-[1.02]`
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="w-8 h-8 rounded-xl bg-white/90 shadow-sm flex items-center justify-center">
+                          <Icon className="w-4 h-4 text-current" />
+                        </div>
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/80">
+                          {rc.badge}
+                        </span>
+                      </div>
+                      <h4 className="font-extrabold text-sm mb-1">{rc.title}</h4>
+                      <p className="text-[11px] opacity-80 leading-snug line-clamp-2">
+                        {rc.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Step 3: Tier-Specific Avatar Picker */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  3. Choose Your {role.toUpperCase()} Avatar
+                </label>
+                <span className="text-[10px] font-bold text-slate-400">
+                  Tailored for {role === 'kids' ? 'Kids' : role === 'medium' ? 'Arcade' : 'Pro'} Mode
+                </span>
+              </div>
+
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-                {AVATAR_OPTIONS.map((av) => {
+                {(AVATAR_COLLECTIONS[role] || AVATAR_COLLECTIONS.kids).map((av) => {
                   const Icon = AVATAR_ICON_MAP[av.icon] || Cat;
                   const isSelected = avatar === av.id;
 
@@ -360,45 +439,6 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                       <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate max-w-full">
                         {av.label.split(' ')[0]}
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Step 3: Skill Tier Selection */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                3. Choose Primary Skill Tier
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {roleCards.map((rc) => {
-                  const Icon = rc.icon;
-                  const isSelected = role === rc.id;
-
-                  return (
-                    <button
-                      key={rc.id}
-                      type="button"
-                      onClick={() => handleSelectRole(rc.id, rc.defaultTheme)}
-                      className={`p-4 rounded-3xl border-2 text-left transition-all relative overflow-hidden ${
-                        isSelected
-                          ? `${rc.color} ring-4 ring-offset-2 ${rc.activeRing} shadow-md scale-[1.02]`
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-8 h-8 rounded-xl bg-white/90 shadow-sm flex items-center justify-center">
-                          <Icon className="w-4 h-4 text-current" />
-                        </div>
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/80">
-                          {rc.badge}
-                        </span>
-                      </div>
-                      <h4 className="font-extrabold text-sm mb-1">{rc.title}</h4>
-                      <p className="text-[11px] opacity-80 leading-snug line-clamp-2">
-                        {rc.desc}
-                      </p>
                     </button>
                   );
                 })}

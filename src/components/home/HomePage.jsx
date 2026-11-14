@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   Flame,
   Award,
-  Sparkles as UnusedSparkles, // avoid using
   CheckCircle2,
   Sliders,
   Play,
@@ -26,22 +25,47 @@ import {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Heart,
+  Gamepad2,
+  Music,
+  Headphones,
+  Compass,
   Code,
-  Star,
-  Music
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  GitBranch
 } from 'lucide-react';
 import soundEngine from '../../utils/soundEngine';
-import { AVATAR_OPTIONS } from '../../utils/userAuth';
+import { ALL_AVATARS } from '../../utils/userAuth';
 
 const AVATAR_ICON_MAP = {
   Cat,
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
   Zap,
-  Code,
-  Star,
+  Flame,
+  Gamepad2,
   Music,
+  Headphones,
+  Trophy,
+  Compass,
+  Code,
+  Terminal,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch,
 };
 
 export default function HomePage({
@@ -57,10 +81,8 @@ export default function HomePage({
   isDarkMode = false,
   onToggleDarkMode = () => {},
 }) {
-  const avatarKey = activeUser?.avatar
-    ? activeUser.avatar.charAt(0).toUpperCase() + activeUser.avatar.slice(1)
-    : 'Cat';
-  const AvatarIcon = AVATAR_ICON_MAP[avatarKey] || User;
+  const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar);
+  const AvatarIcon = AVATAR_ICON_MAP[activeAvatarObj?.icon] || User;
 
   // 3 Primary Skill Tiers
   const tiers = [

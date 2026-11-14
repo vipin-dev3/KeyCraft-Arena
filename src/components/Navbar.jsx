@@ -17,11 +17,23 @@ import {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Heart,
+  Flame,
+  Gamepad2,
+  Music,
+  Headphones,
+  Compass,
   Code,
-  Star,
-  Music
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch
 } from 'lucide-react';
-import { userAuth } from '../utils/userAuth';
+import { userAuth, ALL_AVATARS } from '../utils/userAuth';
 import soundEngine from '../utils/soundEngine';
 
 const AVATAR_ICON_MAP = {
@@ -29,10 +41,25 @@ const AVATAR_ICON_MAP = {
   Dog,
   Crown,
   Bird,
+  Fish,
+  Bug,
+  Sun,
+  Heart,
   Zap,
-  Code,
-  Star,
+  Flame,
+  Gamepad2,
   Music,
+  Headphones,
+  Trophy,
+  Compass,
+  Code,
+  Terminal,
+  Cpu,
+  Binary,
+  Database,
+  Layers,
+  ShieldCheck,
+  GitBranch,
 };
 
 export default function Navbar({
@@ -51,8 +78,8 @@ export default function Navbar({
   activeUser = null,
 }) {
   const user = activeUser || userAuth.getActiveUser();
-  const avatarKey = user?.avatar ? user.avatar.charAt(0).toUpperCase() + user.avatar.slice(1) : 'Cat';
-  const AvatarIcon = AVATAR_ICON_MAP[avatarKey] || User;
+  const activeAvatarObj = ALL_AVATARS.find((a) => a.id === user?.avatar);
+  const AvatarIcon = AVATAR_ICON_MAP[activeAvatarObj?.icon] || User;
 
   const modes = [
     {

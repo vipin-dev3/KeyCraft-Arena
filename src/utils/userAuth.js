@@ -27,16 +27,51 @@ export const THEME_PALETTES = {
   ],
 };
 
-export const AVATAR_OPTIONS = [
-  { id: 'cat', label: 'Clever Kitten', icon: 'Cat', color: 'bg-amber-100 text-amber-600' },
-  { id: 'dog', label: 'Loyal Pup', icon: 'Dog', color: 'bg-orange-100 text-orange-600' },
-  { id: 'lion', label: 'King Lion', icon: 'Crown', color: 'bg-yellow-100 text-yellow-700' },
-  { id: 'owl', label: 'Wise Owl', icon: 'Bird', color: 'bg-indigo-100 text-indigo-600' },
-  { id: 'rocket', label: 'Speed Pilot', icon: 'Zap', color: 'bg-blue-100 text-blue-600' },
-  { id: 'coder', label: 'Syntax Ninja', icon: 'Code', color: 'bg-emerald-100 text-emerald-600' },
-  { id: 'star', label: 'Cosmic Ace', icon: 'Star', color: 'bg-purple-100 text-purple-600' },
-  { id: 'music', label: 'Rhythm Master', icon: 'Music', color: 'bg-rose-100 text-rose-600' },
+export const AVATAR_COLLECTIONS = {
+  kids: [
+    { id: 'cat', label: 'Clever Kitten', icon: 'Cat', color: 'bg-amber-100 text-amber-600', tier: 'kids' },
+    { id: 'dog', label: 'Loyal Pup', icon: 'Dog', color: 'bg-orange-100 text-orange-600', tier: 'kids' },
+    { id: 'lion', label: 'King Lion', icon: 'Crown', color: 'bg-yellow-100 text-yellow-700', tier: 'kids' },
+    { id: 'owl', label: 'Wise Owl', icon: 'Bird', color: 'bg-indigo-100 text-indigo-600', tier: 'kids' },
+    { id: 'fish', label: 'Sunny Fish', icon: 'Fish', color: 'bg-sky-100 text-sky-600', tier: 'kids' },
+    { id: 'bug', label: 'Curious Beetle', icon: 'Bug', color: 'bg-emerald-100 text-emerald-600', tier: 'kids' },
+    { id: 'sun', label: 'Bright Sun', icon: 'Sun', color: 'bg-yellow-100 text-amber-500', tier: 'kids' },
+    { id: 'heart', label: 'Kind Buddy', icon: 'Heart', color: 'bg-rose-100 text-rose-500', tier: 'kids' },
+  ],
+  medium: [
+    { id: 'zap', label: 'Lightning Striker', icon: 'Zap', color: 'bg-blue-100 text-blue-600', tier: 'medium' },
+    { id: 'flame', label: 'Streak Blaze', icon: 'Flame', color: 'bg-orange-100 text-orange-600', tier: 'medium' },
+    { id: 'gamepad', label: 'Arcade Champ', icon: 'Gamepad2', color: 'bg-indigo-100 text-indigo-600', tier: 'medium' },
+    { id: 'music', label: 'Rhythm DJ', icon: 'Music', color: 'bg-rose-100 text-rose-600', tier: 'medium' },
+    { id: 'headphones', label: 'Beat Rider', icon: 'Headphones', color: 'bg-purple-100 text-purple-600', tier: 'medium' },
+    { id: 'trophy', label: 'Speed Runner', icon: 'Trophy', color: 'bg-amber-100 text-amber-600', tier: 'medium' },
+    { id: 'gauge', label: 'Velocity Ace', icon: 'Gauge', color: 'bg-cyan-100 text-cyan-600', tier: 'medium' },
+    { id: 'compass', label: 'Trail Blazer', icon: 'Compass', color: 'bg-emerald-100 text-emerald-600', tier: 'medium' },
+  ],
+  pro: [
+    { id: 'coder', label: 'Syntax Ninja', icon: 'Code', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400', tier: 'pro' },
+    { id: 'terminal', label: 'Console Hacker', icon: 'Terminal', color: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-sky-300', tier: 'pro' },
+    { id: 'cpu', label: 'System Architect', icon: 'Cpu', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300', tier: 'pro' },
+    { id: 'binary', label: 'Binary Sage', icon: 'Binary', color: 'bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-300', tier: 'pro' },
+    { id: 'database', label: 'Data Engineer', icon: 'Database', color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300', tier: 'pro' },
+    { id: 'layers', label: 'Fullstack Builder', icon: 'Layers', color: 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300', tier: 'pro' },
+    { id: 'shield', label: 'Security Sentinel', icon: 'ShieldCheck', color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300', tier: 'pro' },
+    { id: 'git', label: 'Branch Master', icon: 'GitBranch', color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', tier: 'pro' },
+  ],
+};
+
+export const getAvatarsForRole = (role) => {
+  const key = role === 'hard' || role === 'pro' ? 'pro' : role === 'kids' ? 'kids' : 'medium';
+  return AVATAR_COLLECTIONS[key] || AVATAR_COLLECTIONS.medium;
+};
+
+export const ALL_AVATARS = [
+  ...AVATAR_COLLECTIONS.kids,
+  ...AVATAR_COLLECTIONS.medium,
+  ...AVATAR_COLLECTIONS.pro,
 ];
+
+export const AVATAR_OPTIONS = ALL_AVATARS;
 
 class UserAuthManager {
   constructor() {
@@ -120,7 +155,7 @@ class UserAuthManager {
     username,
     pin = '',
     role = 'medium',
-    avatar = 'cat',
+    avatar = null,
     customTheme = null,
   }) {
     const users = this.getAllUsers();
@@ -137,12 +172,14 @@ class UserAuthManager {
       hard: role === 'pro' && customTheme ? customTheme : 'monolith',
     };
 
+    const resolvedAvatar = avatar || (role === 'kids' ? 'cat' : role === 'pro' ? 'coder' : 'zap');
+
     const newUser = {
       id: `user-${Date.now()}`,
       username: username.trim(),
       pin: pin ? pin.trim() : '',
       role,
-      avatar,
+      avatar: resolvedAvatar,
       themes: defaultThemes,
       soundProfile: 'default',
       keyboardLayout: 'qwerty',
