@@ -310,12 +310,58 @@ function AlphabetIllustration({ iconKey, className = "w-36 h-36" }) {
   }
 }
 
+export const ALPHABET_LEVELS = [
+  {
+    id: 1,
+    title: 'Level 1: Vowels',
+    subtitle: 'A, E, I, O, U',
+    letters: ['A', 'E', 'I', 'O', 'U'],
+    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-300',
+  },
+  {
+    id: 2,
+    title: 'Level 2: Home Row',
+    subtitle: 'A, S, D, F, G, H, J, K, L',
+    letters: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300',
+  },
+  {
+    id: 3,
+    title: 'Level 3: Top Row',
+    subtitle: 'Q, W, E, R, T, Y, U, I, O, P',
+    letters: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300',
+  },
+  {
+    id: 4,
+    title: 'Level 4: Bottom Row',
+    subtitle: 'Z, X, C, V, B, N, M',
+    letters: ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
+    badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border-sky-300',
+  },
+  {
+    id: 5,
+    title: 'Level 5: All A–Z',
+    subtitle: 'Full 26 Letters',
+    letters: null,
+    badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-300',
+  },
+];
+
 export default function AlphabetGame({ onBack = null }) {
+  const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSuccess, setIsSuccess] = useState(false);
   const [streak, setStreak] = useState(0);
 
-  const currentItem = ALPHABET_DATA[currentIndex];
+  const currentLevelData = ALPHABET_LEVELS.find(lvl => lvl.id === selectedLevelId) || ALPHABET_LEVELS[0];
+
+  const filteredAlphabetItems = React.useMemo(() => {
+    if (!currentLevelData.letters) return ALPHABET_DATA;
+    return ALPHABET_DATA.filter(item => currentLevelData.letters.includes(item.letter));
+  }, [currentLevelData]);
+
+  const currentItem = filteredAlphabetItems[currentIndex % filteredAlphabetItems.length] || ALPHABET_DATA[0];
 
   // Speak word using speech synthesis
   const speakCurrentWord = useCallback(() => {
@@ -348,12 +394,12 @@ export default function AlphabetGame({ onBack = null }) {
       // Automatically advance after a short joyful celebration
       setTimeout(() => {
         setIsSuccess(false);
-        setCurrentIndex((prev) => (prev + 1) % ALPHABET_DATA.length);
+        setCurrentIndex((prev) => (prev + 1) % filteredAlphabetItems.length);
       }, 1500);
     } else {
       soundEngine.playErrorThud();
     }
-  }, [currentItem, speakCurrentWord]);
+  }, [currentItem, speakCurrentWord, filteredAlphabetItems.length]);
 
   // Global physical keyboard listener
   useEffect(() => {
@@ -365,25 +411,50 @@ export default function AlphabetGame({ onBack = null }) {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         soundEngine.playKeyClick('normal');
-        setCurrentIndex((prev) => (prev + 1) % ALPHABET_DATA.length);
+        setCurrentIndex((prev) => (prev + 1) % filteredAlphabetItems.length);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         soundEngine.playKeyClick('normal');
-        setCurrentIndex((prev) => (prev - 1 + ALPHABET_DATA.length) % ALPHABET_DATA.length);
+        setCurrentIndex((prev) => (prev - 1 + filteredAlphabetItems.length) % filteredAlphabetItems.length);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyInput]);
+  }, [handleKeyInput, filteredAlphabetItems.length]);
 
   return (
     <div className="w-full flex flex-col items-center justify-center p-2 sm:p-4 font-sans select-none max-w-4xl mx-auto">
+      {/* Level Selection Pill Bar */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 mb-4 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-wrap">
+        {ALPHABET_LEVELS.map((lvl) => {
+          const isSelected = selectedLevelId === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => {
+                setSelectedLevelId(lvl.id);
+                setCurrentIndex(0);
+                soundEngine.playKeyClick('enter');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-amber-400 text-slate-950 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              <span>{lvl.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Top Controls Header */}
       <div className="w-full flex items-center justify-between gap-3 mb-4 px-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300">
-            Letter {currentIndex + 1} of 26
+          <span className={`text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full border ${currentLevelData.badgeColor}`}>
+            Letter {currentIndex + 1} of {filteredAlphabetItems.length}
           </span>
           {streak > 1 && (
             <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 animate-bounce">
@@ -407,7 +478,7 @@ export default function AlphabetGame({ onBack = null }) {
             type="button"
             onClick={() => {
               soundEngine.playKeyClick('normal');
-              const randomIdx = Math.floor(Math.random() * ALPHABET_DATA.length);
+              const randomIdx = Math.floor(Math.random() * filteredAlphabetItems.length);
               setCurrentIndex(randomIdx);
             }}
             className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"

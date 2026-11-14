@@ -16,9 +16,18 @@ import { MULTIPLICATION_TABLES } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
+export const MULTIPLICATION_LEVELS = [
+  { id: 1, title: 'Level 1: 1, 2, 10', tables: [1, 2, 10], subtitle: 'Doubles & Tens' },
+  { id: 2, title: 'Level 2: 3, 4, 5', tables: [3, 4, 5], subtitle: 'Core Foundations' },
+  { id: 3, title: 'Level 3: 6, 7, 8', tables: [6, 7, 8], subtitle: 'Middle Ascent' },
+  { id: 4, title: 'Level 4: 9, 11, 12', tables: [9, 11, 12], subtitle: 'Master Academy' },
+  { id: 5, title: 'Level 5: Mixed 1-12', tables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], subtitle: 'Grand Challenge' },
+];
+
 export default function MultiplicationGame() {
-  // Selected table (1 to 12 or 'mixed')
-  const [selectedTable, setSelectedTable] = useState(3);
+  // Selected Level & Table
+  const [selectedLevelId, setSelectedLevelId] = useState(1);
+  const [selectedTable, setSelectedTable] = useState(2);
   const [multiplier, setMultiplier] = useState(4);
   const [typedAnswer, setTypedAnswer] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
@@ -27,18 +36,30 @@ export default function MultiplicationGame() {
   const [problemCount, setProblemCount] = useState(1);
   const [showVisualArray, setShowVisualArray] = useState(true);
 
+  const activeLevel = MULTIPLICATION_LEVELS.find(lvl => lvl.id === selectedLevelId) || MULTIPLICATION_LEVELS[0];
+
   // Generate next multiplication problem
   const generateProblem = useCallback(() => {
     let t = selectedTable;
-    if (selectedTable === 'mixed') {
-      t = Math.floor(Math.random() * 10) + 2; // 2 to 11
+    if (selectedTable === 'mixed' || selectedLevelId === 5) {
+      const pool = activeLevel.tables;
+      t = pool[Math.floor(Math.random() * pool.length)];
     }
     const m = Math.floor(Math.random() * 10) + 1; // 1 to 10
     setMultiplier(m);
     setTypedAnswer('');
     setIsSuccess(false);
     setIsError(false);
-  }, [selectedTable]);
+  }, [selectedTable, selectedLevelId, activeLevel]);
+
+  // Switch table when level changes if table not in level
+  useEffect(() => {
+    if (selectedLevelId === 5) {
+      setSelectedTable('mixed');
+    } else if (!activeLevel.tables.includes(selectedTable) && selectedTable !== 'mixed') {
+      setSelectedTable(activeLevel.tables[0]);
+    }
+  }, [selectedLevelId, activeLevel, selectedTable]);
 
   useEffect(() => {
     generateProblem();
@@ -91,6 +112,30 @@ export default function MultiplicationGame() {
 
   return (
     <div className="w-full flex flex-col items-center justify-center p-2 sm:p-4 font-sans select-none max-w-4xl mx-auto">
+      {/* Level Selection Pill Bar */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 mb-4 p-1.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex-wrap">
+        {MULTIPLICATION_LEVELS.map((lvl) => {
+          const isSelected = selectedLevelId === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => {
+                setSelectedLevelId(lvl.id);
+                soundEngine.playKeyClick('enter');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60'
+              }`}
+            >
+              <span>{lvl.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Table Selector Ribbon */}
       <div className="w-full mb-4">
         <div className="flex items-center justify-between mb-2 px-2">

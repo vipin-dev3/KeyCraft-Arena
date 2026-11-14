@@ -21,24 +21,80 @@ import soundEngine from '../../../utils/soundEngine';
 import { unlockSticker, recordDailyActivity } from '../../../utils/storage';
 import { MULTILINGUAL_DATA } from '../../../data/multilingualContent';
 
-const DEFAULT_SPELLING_WORDS = [
-  { word: 'CAT', hint: 'A furry pet that purrs and meows', icon: '🐱', sticker: 'sticker-cat' },
-  { word: 'DOG', hint: 'A loyal pet with a wagging tail that barks', icon: '🐶', sticker: 'sticker-dog' },
-  { word: 'SUN', hint: 'The bright star that lights up our daytime sky', icon: '☀️', sticker: 'sticker-sun' },
-  { word: 'BIRD', hint: 'A feathered creature with wings that sings and flies', icon: '🐦', sticker: 'sticker-owl' },
-  { word: 'FISH', hint: 'An aquatic animal that swims in water', icon: '🐟', sticker: 'sticker-fish' },
-  { word: 'STAR', hint: 'A twinkling point of light high in the night sky', icon: '⭐', sticker: 'sticker-star' },
-  { word: 'LION', hint: 'The majestic king of the jungle with a golden mane', icon: '🦁', sticker: 'sticker-lion' },
-  { word: 'BEAR', hint: 'A big furry animal that loves berries and honey', icon: '🐻', sticker: 'sticker-bear' },
-  { word: 'DUCK', hint: 'A water bird with webbed feet that says quack', icon: '🦆', sticker: 'sticker-duck' },
-  { word: 'FROG', hint: 'An amphibious green jumper that catches flies', icon: '🐸', sticker: 'sticker-frog' },
-  { word: 'APPLE', hint: 'A sweet crunchy fruit that can be red or green', icon: '🍎', sticker: 'sticker-apple' },
-  { word: 'TIGER', hint: 'A powerful orange big cat with fierce black stripes', icon: '🐯', sticker: 'sticker-tiger' },
-  { word: 'PANDA', hint: 'A gentle black and white bear that munches on bamboo', icon: '🐼', sticker: 'sticker-panda' },
-  { word: 'TRAIN', hint: 'A locomotive on tracks that goes choo-choo', icon: '🚂', sticker: 'sticker-train' },
+export const SPELLING_LEVELS = [
+  {
+    id: 1,
+    title: 'Level 1: 3 Letters',
+    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300',
+    words: [
+      { word: 'CAT', hint: 'A furry pet that purrs and meows', icon: '🐱', sticker: 'sticker-cat' },
+      { word: 'DOG', hint: 'A loyal pet with a wagging tail that barks', icon: '🐶', sticker: 'sticker-dog' },
+      { word: 'SUN', hint: 'The bright star that lights up our daytime sky', icon: '☀️', sticker: 'sticker-sun' },
+      { word: 'PIG', hint: 'A pink farm animal that loves rolling in mud', icon: '🐷', sticker: 'sticker-pig' },
+      { word: 'COW', hint: 'A gentle dairy farm friend that says moo', icon: '🐮', sticker: 'sticker-cow' },
+      { word: 'FOX', hint: 'A clever reddish animal with a bushy tail', icon: '🦊', sticker: 'sticker-fox' },
+      { word: 'HEN', hint: 'A feathered mother bird that lays eggs', icon: '🐔', sticker: 'sticker-hen' },
+      { word: 'BUS', hint: 'A big yellow vehicle that drives kids to school', icon: '🚌', sticker: 'sticker-bus' },
+    ]
+  },
+  {
+    id: 2,
+    title: 'Level 2: 4 Letters',
+    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300',
+    words: [
+      { word: 'BIRD', hint: 'A feathered creature with wings that sings and flies', icon: '🐦', sticker: 'sticker-owl' },
+      { word: 'FISH', hint: 'An aquatic animal that swims in water', icon: '🐟', sticker: 'sticker-fish' },
+      { word: 'STAR', hint: 'A twinkling point of light high in the night sky', icon: '⭐', sticker: 'sticker-star' },
+      { word: 'LION', hint: 'The majestic king of the jungle with a golden mane', icon: '🦁', sticker: 'sticker-lion' },
+      { word: 'BEAR', hint: 'A big furry animal that loves berries and honey', icon: '🐻', sticker: 'sticker-bear' },
+      { word: 'DUCK', hint: 'A water bird with webbed feet that says quack', icon: '🦆', sticker: 'sticker-duck' },
+      { word: 'FROG', hint: 'An amphibious green jumper that catches flies', icon: '🐸', sticker: 'sticker-frog' },
+      { word: 'MOON', hint: 'The glowing orb that lights up the dark night sky', icon: '🌙', sticker: 'sticker-moon' },
+    ]
+  },
+  {
+    id: 3,
+    title: 'Level 3: 5 Letters',
+    badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border-sky-300',
+    words: [
+      { word: 'APPLE', hint: 'A sweet crunchy fruit that can be red or green', icon: '🍎', sticker: 'sticker-apple' },
+      { word: 'TIGER', hint: 'A powerful orange big cat with fierce black stripes', icon: '🐯', sticker: 'sticker-tiger' },
+      { word: 'PANDA', hint: 'A gentle black and white bear that munches on bamboo', icon: '🐼', sticker: 'sticker-panda' },
+      { word: 'TRAIN', hint: 'A locomotive on tracks that goes choo-choo', icon: '🚂', sticker: 'sticker-train' },
+      { word: 'HORSE', hint: 'A strong noble animal with hooves that gallops fast', icon: '🐴', sticker: 'sticker-horse' },
+      { word: 'ZEBRA', hint: 'A wild African animal with black and white stripes', icon: '🦓', sticker: 'sticker-zebra' },
+      { word: 'SHARK', hint: 'A swift ocean predator with a pointed dorsal fin', icon: '🦈', sticker: 'sticker-shark' },
+    ]
+  },
+  {
+    id: 4,
+    title: 'Level 4: 6 Letters',
+    badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-300',
+    words: [
+      { word: 'MONKEY', hint: 'A playful tree-climber that loves bananas', icon: '🐒', sticker: 'sticker-monkey' },
+      { word: 'RABBIT', hint: 'A soft hopper with long twitchy ears and whiskers', icon: '🐰', sticker: 'sticker-rabbit' },
+      { word: 'TURTLE', hint: 'A slow-moving reptile with a tough protective shell', icon: '🐢', sticker: 'sticker-turtle' },
+      { word: 'DRAGON', hint: 'A mythical winged creature from enchanted fairytales', icon: '🐲', sticker: 'sticker-dragon' },
+      { word: 'CASTLE', hint: 'A grand stone fortress with towers and banners', icon: '🏰', sticker: 'sticker-castle' },
+      { word: 'ROCKET', hint: 'A powerful space vehicle that blasts into orbit', icon: '🚀', sticker: 'sticker-rocket' },
+    ]
+  },
+  {
+    id: 5,
+    title: 'Level 5: 7-8 Letters',
+    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-300',
+    words: [
+      { word: 'RAINBOW', hint: 'Seven glowing colors arched across the sky', icon: '🌈', sticker: 'sticker-rainbow' },
+      { word: 'DOLPHIN', hint: 'A super-smart ocean swimmer that clicks and whistles', icon: '🐬', sticker: 'sticker-dolphin' },
+      { word: 'ELEPHANT', hint: 'A giant mammal with big floppy ears and a long trunk', icon: '🐘', sticker: 'sticker-elephant' },
+      { word: 'BUTTERFLY', hint: 'A colorful insect that transformed from a caterpillar', icon: '🦋', sticker: 'sticker-butterfly' },
+      { word: 'DINOSAUR', hint: 'An awesome prehistoric creature from ancient times', icon: '🦖', sticker: 'sticker-dinosaur' },
+    ]
+  }
 ];
 
 export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 'en' }) {
+  const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [wordIndex, setWordIndex] = useState(0);
   const [typedLetters, setTypedLetters] = useState([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -68,15 +124,18 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
     );
   };
 
+  // Current Level Data
+  const currentLevelData = SPELLING_LEVELS.find(lvl => lvl.id === selectedLevelId) || SPELLING_LEVELS[0];
+
   // Compute active words based on selected language
   const activeWordsList = (selectedLanguage !== 'en' && MULTILINGUAL_DATA[selectedLanguage]?.words)
     ? MULTILINGUAL_DATA[selectedLanguage].words.map((item, idx) => ({
         word: item.word,
         hint: item.clue,
-        icon: DEFAULT_SPELLING_WORDS[idx % DEFAULT_SPELLING_WORDS.length].icon,
-        sticker: DEFAULT_SPELLING_WORDS[idx % DEFAULT_SPELLING_WORDS.length].sticker
+        icon: currentLevelData.words[idx % currentLevelData.words.length].icon,
+        sticker: currentLevelData.words[idx % currentLevelData.words.length].sticker
       }))
-    : DEFAULT_SPELLING_WORDS;
+    : currentLevelData.words;
 
   const currentItem = activeWordsList[wordIndex % activeWordsList.length];
   const targetWord = (currentItem?.word || 'CAT').toUpperCase();
@@ -222,6 +281,31 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
 
   return (
     <div className="w-full flex flex-col items-center gap-4 max-w-3xl mx-auto font-kids px-2 select-none">
+      {/* Level Selection Pill Bar */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 flex-wrap">
+        {SPELLING_LEVELS.map((lvl) => {
+          const isSelected = selectedLevelId === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => {
+                setSelectedLevelId(lvl.id);
+                setWordIndex(0);
+                soundEngine.playKeyClick('enter');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : 'text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60'
+              }`}
+            >
+              <span>{lvl.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Top Banner Navigation */}
       <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 rounded-3xl shadow-xs">
         <div className="flex items-center gap-3">

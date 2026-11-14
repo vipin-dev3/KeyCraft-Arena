@@ -17,23 +17,33 @@ import { generatePictureMathProblem } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
+export const PICTURE_MATH_LEVELS = [
+  { id: 1, title: 'Level 1: Up to 5', subtitle: 'Starter Sums' },
+  { id: 2, title: 'Level 2: Up to 10', subtitle: 'Meadow Math' },
+  { id: 3, title: 'Level 3: Up to 20', subtitle: 'Teen Numbers' },
+  { id: 4, title: 'Level 4: Up to 30', subtitle: 'Double Trouble' },
+];
+
 export default function PictureMathGame() {
   // Mode: 'mixed' | 'add' | 'sub'
+  const [selectedLevelId, setSelectedLevelId] = useState(2);
   const [mathMode, setMathMode] = useState('mixed');
-  const [problem, setProblem] = useState(() => generatePictureMathProblem('mixed', 'easy'));
+  const [problem, setProblem] = useState(() => generatePictureMathProblem('mixed', 2));
   const [typedAnswer, setTypedAnswer] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isError, setIsError] = useState(false);
   const [streak, setStreak] = useState(0);
 
+  const activeLevel = PICTURE_MATH_LEVELS.find(lvl => lvl.id === selectedLevelId) || PICTURE_MATH_LEVELS[1];
+
   // Generate new problem
   const nextProblem = useCallback(() => {
-    const prob = generatePictureMathProblem(mathMode, 'easy');
+    const prob = generatePictureMathProblem(mathMode, selectedLevelId);
     setProblem(prob);
     setTypedAnswer('');
     setIsSuccess(false);
     setIsError(false);
-  }, [mathMode]);
+  }, [mathMode, selectedLevelId]);
 
   useEffect(() => {
     nextProblem();
@@ -85,6 +95,30 @@ export default function PictureMathGame() {
 
   return (
     <div className="w-full flex flex-col items-center justify-center p-2 sm:p-4 font-sans select-none max-w-4xl mx-auto">
+      {/* Level Selection Pill Bar */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 mb-4 p-1.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex-wrap">
+        {PICTURE_MATH_LEVELS.map((lvl) => {
+          const isSelected = selectedLevelId === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => {
+                setSelectedLevelId(lvl.id);
+                soundEngine.playKeyClick('enter');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+              }`}
+            >
+              <span>{lvl.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Top Controls Header */}
       <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 px-2">
         <div className="flex items-center gap-2">

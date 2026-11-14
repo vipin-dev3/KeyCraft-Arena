@@ -16,9 +16,17 @@ import { COUNTING_ITEM_TYPES } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
+export const COUNTING_LEVELS = [
+  { id: 1, title: 'Level 1: 1 to 5', label: '1 - 5', subtitle: 'Starter Numbers', min: 1, max: 5 },
+  { id: 2, title: 'Level 2: 1 to 10', label: '1 - 10', subtitle: 'Meadow Count', min: 4, max: 10 },
+  { id: 3, title: 'Level 3: 10 to 20', label: '10 - 20', subtitle: 'Double Digits', min: 10, max: 20 },
+  { id: 4, title: 'Level 4: 15 to 30', label: '15 - 30', subtitle: 'Big Bunch', min: 15, max: 30 },
+  { id: 5, title: 'Level 5: 20 to 50', label: '20 - 50', subtitle: 'Master Grid', min: 20, max: 50 },
+];
+
 export default function CountingGame() {
-  // Difficulty range: '1-5' | '1-10' | '1-20'
-  const [rangeMode, setRangeMode] = useState('1-10');
+  // Current active level (1 to 5)
+  const [selectedLevelId, setSelectedLevelId] = useState(2);
 
   // Current problem state
   const [itemType, setItemType] = useState(COUNTING_ITEM_TYPES[0]);
@@ -29,18 +37,13 @@ export default function CountingGame() {
   const [isError, setIsError] = useState(false);
   const [streak, setStreak] = useState(0);
 
+  const activeLevel = COUNTING_LEVELS.find(lvl => lvl.id === selectedLevelId) || COUNTING_LEVELS[1];
+
   // Generate new problem
   const generateProblem = useCallback(() => {
     const randomType = COUNTING_ITEM_TYPES[Math.floor(Math.random() * COUNTING_ITEM_TYPES.length)];
-    let min = 1;
-    let max = 10;
-    if (rangeMode === '1-5') {
-      min = 1;
-      max = 5;
-    } else if (rangeMode === '1-20') {
-      min = 6;
-      max = 20;
-    }
+    const min = activeLevel.min;
+    const max = activeLevel.max;
 
     const count = Math.floor(Math.random() * (max - min + 1)) + min;
     setItemType(randomType);
@@ -49,7 +52,7 @@ export default function CountingGame() {
     setTypedAnswer('');
     setIsSuccess(false);
     setIsError(false);
-  }, [rangeMode]);
+  }, [activeLevel]);
 
   // Initial problem generation & range switch
   useEffect(() => {
@@ -115,11 +118,35 @@ export default function CountingGame() {
 
   return (
     <div className="w-full flex flex-col items-center justify-center p-2 sm:p-4 font-sans select-none max-w-4xl mx-auto">
+      {/* Level Selection Pill Bar */}
+      <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 mb-4 p-1.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex-wrap">
+        {COUNTING_LEVELS.map((lvl) => {
+          const isSelected = selectedLevelId === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => {
+                setSelectedLevelId(lvl.id);
+                soundEngine.playKeyClick('enter');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-amber-400 text-slate-950 shadow-sm'
+                  : 'text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+              }`}
+            >
+              <span>{lvl.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Top Header Controls */}
       <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 px-2">
         <div className="flex items-center gap-2">
           <span className="text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300">
-            Count the Items
+            {activeLevel.subtitle} • Count the Items
           </span>
           {streak > 1 && (
             <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 animate-bounce">
@@ -128,29 +155,8 @@ export default function CountingGame() {
           )}
         </div>
 
-        {/* Range Selector & Action buttons */}
+        {/* Action buttons */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center p-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
-            {[
-              { id: '1-5', label: '1 - 5' },
-              { id: '1-10', label: '1 - 10' },
-              { id: '1-20', label: '1 - 20' },
-            ].map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRangeMode(r.id)}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
-                  rangeMode === r.id
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
             onClick={generateProblem}

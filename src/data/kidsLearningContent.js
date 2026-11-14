@@ -394,37 +394,66 @@ export const COUNTING_ITEM_TYPES = [
 export const MULTIPLICATION_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /**
- * Simple Picture Math Problem Generator
+ * Multi-Level Picture Math Problem Generator (Levels 1 to 4)
  */
-export function generatePictureMathProblem(mode = 'mixed', difficulty = 'easy') {
+export function generatePictureMathProblem(mode = 'mixed', levelOrDifficulty = 1) {
   const itemType = COUNTING_ITEM_TYPES[Math.floor(Math.random() * COUNTING_ITEM_TYPES.length)];
   const isAddition = mode === 'add' ? true : mode === 'sub' ? false : Math.random() > 0.5;
 
   let num1, num2, answer, operator;
+  const level = typeof levelOrDifficulty === 'number'
+    ? levelOrDifficulty
+    : levelOrDifficulty === 'easy' ? 2 : 3;
 
-  if (difficulty === 'easy') {
-    // Sums within 10
+  if (level === 1) {
+    // Level 1: Starter Sums & Differences up to 5
     if (isAddition) {
-      num1 = Math.floor(Math.random() * 5) + 1; // 1 to 5
-      num2 = Math.floor(Math.random() * 5) + 1; // 1 to 5
+      num1 = Math.floor(Math.random() * 3) + 1; // 1 to 3
+      num2 = Math.floor(Math.random() * 2) + 1; // 1 to 2
       answer = num1 + num2;
       operator = '+';
     } else {
-      num1 = Math.floor(Math.random() * 6) + 3; // 3 to 8
-      num2 = Math.floor(Math.random() * (num1 - 1)) + 1; // 1 to (num1 - 1)
+      num1 = Math.floor(Math.random() * 4) + 2; // 2 to 5
+      num2 = Math.floor(Math.random() * (num1 - 1)) + 1;
+      answer = num1 - num2;
+      operator = '−';
+    }
+  } else if (level === 2) {
+    // Level 2: Meadow Math up to 10
+    if (isAddition) {
+      num1 = Math.floor(Math.random() * 5) + 2; // 2 to 6
+      num2 = Math.floor(Math.random() * 4) + 1; // 1 to 4
+      answer = num1 + num2;
+      operator = '+';
+    } else {
+      num1 = Math.floor(Math.random() * 6) + 4; // 4 to 9
+      num2 = Math.floor(Math.random() * (num1 - 2)) + 1;
+      answer = num1 - num2;
+      operator = '−';
+    }
+  } else if (level === 3) {
+    // Level 3: Teen Numbers up to 20
+    if (isAddition) {
+      num1 = Math.floor(Math.random() * 8) + 5; // 5 to 12
+      num2 = Math.floor(Math.random() * 7) + 2; // 2 to 8
+      answer = num1 + num2;
+      operator = '+';
+    } else {
+      num1 = Math.floor(Math.random() * 9) + 11; // 11 to 19
+      num2 = Math.floor(Math.random() * 8) + 2;
       answer = num1 - num2;
       operator = '−';
     }
   } else {
-    // Up to 20
+    // Level 4: Double Trouble & Challenges up to 30
     if (isAddition) {
-      num1 = Math.floor(Math.random() * 8) + 2;
-      num2 = Math.floor(Math.random() * 8) + 2;
+      num1 = Math.floor(Math.random() * 12) + 8; // 8 to 19
+      num2 = Math.floor(Math.random() * 10) + 3; // 3 to 12
       answer = num1 + num2;
       operator = '+';
     } else {
-      num1 = Math.floor(Math.random() * 10) + 6;
-      num2 = Math.floor(Math.random() * (num1 - 2)) + 1;
+      num1 = Math.floor(Math.random() * 12) + 18; // 18 to 29
+      num2 = Math.floor(Math.random() * 10) + 4;
       answer = num1 - num2;
       operator = '−';
     }
@@ -438,5 +467,6 @@ export function generatePictureMathProblem(mode = 'mixed', difficulty = 'easy') 
     num2,
     answer,
     itemType,
+    level,
   };
 }
