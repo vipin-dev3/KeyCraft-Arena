@@ -1,27 +1,35 @@
 /**
  * KeyCraft Arena - Procedural Web Audio API & Web Speech Sound Engine
- * Synthesizes crisp mechanical switch clicks, combo chimes, error thuds,
- * and manages kids-friendly speech synthesis.
+ * Synthesizes customizable mechanical switch profiles (Blue Clicky, Brown Thock, Typewriter),
+ * combo chimes, error thuds, and speech synthesis.
  */
+
+export const SWITCH_PROFILES = [
+  { id: 'default', name: 'Modern Tactile', desc: 'Balanced responsive mechanical switch' },
+  { id: 'blue', name: 'Cherry MX Blue', desc: 'Sharp, crisp, satisfying clicky snap' },
+  { id: 'brown', name: 'Gateron Brown / Thock', desc: 'Warm, deep acoustic thock with low resonance' },
+  { id: 'typewriter', name: 'Vintage Typewriter', desc: 'Heavy metallic clack with carriage return bell' },
+];
 
 class SoundEngine {
   constructor() {
     this.audioCtx = null;
     this.isMuted = false;
+    this.switchProfile = 'default';
     this.listeners = new Set();
 
-    // Load mute preference from localStorage
+    // Load preferences
     try {
       const savedMute = localStorage.getItem('keycraft_sound_muted');
-      if (savedMute !== null) {
-        this.isMuted = JSON.parse(savedMute);
-      }
+      if (savedMute !== null) this.isMuted = JSON.parse(savedMute);
+      const savedProfile = localStorage.getItem('keycraft_switch_profile');
+      if (savedProfile) this.switchProfile = savedProfile;
     } catch {
       this.isMuted = false;
+      this.switchProfile = 'default';
     }
   }
 
-  // Lazy initialization of Web Audio context on user gesture
   getAudioContext() {
     if (!this.audioCtx) {
       const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
@@ -50,18 +58,31 @@ class SoundEngine {
     return this.isMuted;
   }
 
+  setSwitchProfile(profileId) {
+    this.switchProfile = profileId;
+    try {
+      localStorage.setItem('keycraft_switch_profile', profileId);
+    } catch {
+      // ignore
+    }
+    this.notify();
+  }
+
+  getSwitchProfile() {
+    return this.switchProfile;
+  }
+
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
   notify() {
-    this.listeners.forEach((fn) => fn(this.isMuted));
+    this.listeners.forEach((fn) => fn({ isMuted: this.isMuted, profile: this.switchProfile }));
   }
 
   /**
-   * Procedural Mechanical Keystroke Click
-   * Simulates tactile tactile switch: transient click + resonance
+   * Procedural Mechanical Keystroke Click with Profile Customization
    */
   playKeyClick(keyType = 'normal') {
     if (this.isMuted) return;
@@ -69,32 +90,58 @@ class SoundEngine {
     if (!ctx) return;
 
     const now = ctx.currentTime;
+    const profile = this.switchProfile;
 
-    // Determine frequencies and envelope based on key type
-    let baseFreq = 800;
-    let duration = 0.035;
-    let volume = 0.12;
-
-    if (keyType === 'space') {
-      baseFreq = 380;
-      duration = 0.055;
-      volume = 0.18;
-    } else if (keyType === 'backspace') {
-      baseFreq = 520;
-      duration = 0.04;
-      volume = 0.14;
-    } else if (keyType === 'enter') {
-      baseFreq = 950;
-      duration = 0.06;
-      volume = 0.2;
+    // Special: Vintage Typewriter Carriage Bell on Enter
+    if (profile === 'typewriter' && keyType === 'enter') {
+      this.playTypewriterBell();
+      return;
     }
 
-    // High transient snap (noise burst / high click)
+    // Determine frequencies and envelope parameters per profile
+    let baseFreq = 780;
+    let duration = 0.038;
+    let volume = 0.14;
+    let filterFreq = 1400;
+
+    if (profile === 'blue') {
+      // High clicky transient
+      baseFreq = 1100;
+      duration = 0.028;
+      volume = 0.16;
+      filterFreq = 3200;
+    } else if (profile === 'brown') {
+      // Deep warm tactile thock
+      baseFreq = 420;
+      duration = 0.05;
+      volume = 0.18;
+      filterFreq = 700;
+    } else if (profile === 'typewriter') {
+      // Heavy mechanical lever
+      baseFreq = 320;
+      duration = 0.065;
+      volume = 0.22;
+      filterFreq = 1100;
+    }
+
+    if (keyType === 'space') {
+      baseFreq *= 0.65;
+      duration *= 1.3;
+      volume *= 1.25;
+    } else if (keyType === 'backspace') {
+      baseFreq *= 0.85;
+      duration *= 1.1;
+    } else if (keyType === 'enter') {
+      baseFreq *= 1.2;
+      duration *= 1.4;
+    }
+
+    // High snap transient oscillator
     const snapOsc = ctx.createOscillator();
     const snapGain = ctx.createGain();
-    snapOsc.type = 'triangle';
-    snapOsc.frequency.setValueAtTime(baseFreq * 2.2, now);
-    snapOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.5, now + duration);
+    snapOsc.type = profile === 'blue' ? 'square' : 'triangle';
+    snapOsc.frequency.setValueAtTime(baseFreq * (profile === 'blue' ? 2.8 : 2.0), now);
+    snapOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.4, now + duration);
 
     snapGain.gain.setValueAtTime(volume, now);
     snapGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
@@ -111,26 +158,51 @@ class SoundEngine {
     const filter = ctx.createBiquadFilter();
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.setValueAtTime(filterFreq, now);
 
     bodyOsc.type = 'sine';
     bodyOsc.frequency.setValueAtTime(baseFreq, now);
-    bodyOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.7, now + duration * 1.2);
+    bodyOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + duration * 1.3);
 
-    bodyGain.gain.setValueAtTime(volume * 0.7, now);
-    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.2);
+    bodyGain.gain.setValueAtTime(volume * 0.8, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.3);
 
     bodyOsc.connect(filter);
     filter.connect(bodyGain);
     bodyGain.connect(ctx.destination);
 
     bodyOsc.start(now);
-    bodyOsc.stop(now + duration * 1.2);
+    bodyOsc.stop(now + duration * 1.3);
+  }
+
+  /**
+   * Vintage Typewriter Bell (Ding!) on Carriage Return / Enter
+   */
+  playTypewriterBell() {
+    if (this.isMuted) return;
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2489.02, now); // D#7 high pure bell tone
+
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.25, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.7);
   }
 
   /**
    * Procedural Error Thud
-   * Tactile low-frequency thump for mistakes without harsh buzzing
    */
   playErrorThud() {
     if (this.isMuted) return;
@@ -162,7 +234,6 @@ class SoundEngine {
 
   /**
    * Procedural Combo Chimes
-   * Multiplier: 1x, 2x, 4x, etc.
    */
   playComboChime(multiplier = 2) {
     if (this.isMuted) return;
@@ -170,10 +241,10 @@ class SoundEngine {
     if (!ctx) return;
 
     const chords = {
-      1: [523.25, 659.25], // C5, E5
-      2: [523.25, 659.25, 783.99], // C5, E5, G5
-      3: [659.25, 783.99, 987.77], // E5, G5, B5
-      4: [523.25, 659.25, 783.99, 1046.50] // C5, E5, G5, C6 (Overdrive)
+      1: [523.25, 659.25],
+      2: [523.25, 659.25, 783.99],
+      3: [659.25, 783.99, 987.77],
+      4: [523.25, 659.25, 783.99, 1046.50]
     };
 
     const notes = chords[multiplier] || chords[2];
@@ -200,14 +271,14 @@ class SoundEngine {
   }
 
   /**
-   * Fanfare / Success Jingle for Completed Word / Run
+   * Fanfare / Success Jingle
    */
   playSuccessFanfare() {
     if (this.isMuted) return;
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
+    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
     const now = ctx.currentTime;
 
     notes.forEach((freq, idx) => {
@@ -231,7 +302,7 @@ class SoundEngine {
   }
 
   /**
-   * Web Speech API: Speak word aloud for Kids Mode
+   * Web Speech API
    */
   speakWord(text, onEnd) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -240,13 +311,12 @@ class SoundEngine {
     }
 
     try {
-      window.speechSynthesis.cancel(); // Stop prior speech
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.88; // Gentle, clear speed for kids
-      utterance.pitch = 1.1; // Friendly warm pitch
+      utterance.rate = 0.88;
+      utterance.pitch = 1.1;
       utterance.volume = this.isMuted ? 0 : 1;
 
-      // Select natural English voice if present
       const voices = window.speechSynthesis.getVoices();
       const preferred = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('David')));
       if (preferred) {

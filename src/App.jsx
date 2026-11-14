@@ -5,7 +5,9 @@ import MediumMode from './components/modes/MediumMode';
 import HardMode from './components/modes/HardMode';
 import CustomSandboxModal from './components/modals/CustomSandboxModal';
 import TrophyDrawer from './components/modals/TrophyDrawer';
+import AuthProfileModal from './components/modals/AuthProfileModal';
 import soundEngine from './utils/soundEngine';
+import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges, getStoredStats } from './utils/storage';
 
 export default function App() {
@@ -13,9 +15,13 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMuted, setIsMuted] = useState(soundEngine.isMuted);
 
+  // Active user profile
+  const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
+
   // Modals
   const [isSandboxOpen, setIsSandboxOpen] = useState(false);
   const [isTrophiesOpen, setIsTrophiesOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   // Custom sandbox session content
   const [customContentMap, setCustomContentMap] = useState({
@@ -24,13 +30,20 @@ export default function App() {
     hard: null,
   });
 
-  // Track unlocked badges count for badge pill
   const [unlockedBadgesCount, setUnlockedBadgesCount] = useState(getUnlockedBadges().length);
 
   // Sound Engine sync
   useEffect(() => {
-    const unsub = soundEngine.subscribe((muted) => {
-      setIsMuted(muted);
+    const unsub = soundEngine.subscribe(({ isMuted }) => {
+      setIsMuted(isMuted);
+    });
+    return unsub;
+  }, []);
+
+  // User Auth subscription
+  useEffect(() => {
+    const unsub = userAuth.subscribe((user) => {
+      setActiveUser(user);
     });
     return unsub;
   }, []);
@@ -44,14 +57,12 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // Handle Mode switching with distinct theme styling
   const handleSelectMode = (mode) => {
     soundEngine.playKeyClick('enter');
     setCurrentMode(mode);
     setUnlockedBadgesCount(getUnlockedBadges().length);
   };
 
-  // Custom content applicator
   const handleApplyCustomContent = (content, targetMode) => {
     setCustomContentMap(prev => ({
       ...prev,
@@ -60,23 +71,29 @@ export default function App() {
     setCurrentMode(targetMode);
   };
 
-  // Theme-specific container classes
+  // Determine dynamic theme styling from active user's customized themes
   const getThemeWrapperClass = () => {
+    const userThemes = activeUser?.themes || { kids: 'sunshine', medium: 'cobalt', hard: 'monolith' };
+
     if (currentMode === 'kids') {
-      return 'bg-[#FFFDF5] text-slate-900 font-kids selection:bg-amber-200';
+      const selected = THEME_PALETTES.kids.find(t => t.id === userThemes.kids) || THEME_PALETTES.kids[0];
+      return `${selected.bg} text-slate-900 font-kids selection:bg-amber-200`;
     }
+
     if (currentMode === 'medium') {
-      return 'bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-200 dark:selection:bg-blue-900';
+      const selected = THEME_PALETTES.medium.find(t => t.id === userThemes.medium) || THEME_PALETTES.medium[0];
+      return `${selected.bg} dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-200 dark:selection:bg-blue-900`;
     }
-    // Hard mode: high contrast editorial focus mode
-    return isDarkMode
-      ? 'bg-[#0B0F19] text-slate-100 font-mono selection:bg-sky-900'
-      : 'bg-white text-slate-900 font-mono selection:bg-sky-200';
+
+    // Hard Mode
+    const selected = THEME_PALETTES.hard.find(t => t.id === userThemes.hard) || THEME_PALETTES.hard[0];
+    const isDark = selected.isDark || isDarkMode;
+    return `${selected.bg} ${isDark ? 'text-slate-100' : 'text-slate-900'} font-mono selection:bg-sky-900`;
   };
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${getThemeWrapperClass()}`}>
-      {/* Dynamic Background Accents */}
+      {/* Ambient Visual Backdrops */}
       {currentMode === 'kids' && (
         <div className="fixed inset-0 pointer-events-none opacity-40 overflow-hidden">
           <div className="absolute top-10 left-10 w-96 h-96 bg-amber-200/50 rounded-full blur-3xl" />
@@ -92,7 +109,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Navigation Bar */}
+      {/* Main Navigation */}
       <Navbar
         currentMode={currentMode}
         onSelectMode={handleSelectMode}
@@ -102,10 +119,12 @@ export default function App() {
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
         onOpenSandbox={() => setIsSandboxOpen(true)}
         onOpenTrophies={() => setIsTrophiesOpen(true)}
+        onOpenProfile={() => setIsProfileOpen(true)}
         unlockedBadgesCount={unlockedBadgesCount}
+        activeUser={activeUser}
       />
 
-      {/* Main Interactive Gameplay Container */}
+      {/* Active Mode Gameplay Canvas */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-center relative z-10">
         {currentMode === 'kids' && (
           <KidsMode
@@ -145,6 +164,13 @@ export default function App() {
           setIsTrophiesOpen(false);
           setUnlockedBadgesCount(getUnlockedBadges().length);
         }}
+      />
+
+      <AuthProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        activeMode={currentMode}
+        onThemeChanged={(user) => setActiveUser({ ...user })}
       />
     </div>
   );

@@ -11,43 +11,60 @@ import {
   VolumeX,
   Keyboard,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Award,
+  FileSpreadsheet,
+  Activity,
+  Layers
 } from 'lucide-react';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
+import GhostRacerTrack from '../race/GhostRacerTrack';
+import CertificateModal from '../modals/CertificateModal';
+import WeakKeyDrillModal from '../telemetry/WeakKeyDrillModal';
 import soundEngine from '../../utils/soundEngine';
 import { intermediateSentences, intermediateParagraphs } from '../../data/typingContent';
-import { recordSessionResult } from '../../utils/storage';
+import { recordSessionResult, getStoredStats } from '../../utils/storage';
+import { userAuth } from '../../utils/userAuth';
 
 export default function MediumMode({
   customContent = null,
   onOpenBadges = () => {},
   onChangeMode = () => {},
 }) {
+  const activeUser = userAuth.getActiveUser();
+
   // Configurable sprint duration: 60s (default) or 30s
   const [sprintDuration, setSprintDuration] = useState(60);
   const [timeLeft, setTimeLeft] = useState(60);
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
 
+  // Layout & Heatmap state
+  const [keyboardLayout, setKeyboardLayout] = useState(activeUser?.keyboardLayout || 'qwerty');
+  const [showHeatmap, setShowHeatmap] = useState(false);
+
+  // Modals
+  const [isCertificateOpen, setIsCertificateOpen] = useState(false);
+  const [isDrillOpen, setIsDrillOpen] = useState(false);
+
   // Text content generation
-  const [sentencePool, setSentencePool] = useState([]);
   const [targetText, setTargetText] = useState('');
   const [inputCharIndex, setInputCharIndex] = useState(0);
-  const [historyChars, setHistoryChars] = useState([]); // [{ char, expected, isCorrect, timestamp }]
+  const [historyChars, setHistoryChars] = useState([]);
 
   // Combo & Momentum mechanics
-  const [comboMultiplier, setComboMultiplier] = useState(1); // 1x, 2x, 4x
+  const [comboMultiplier, setComboMultiplier] = useState(1);
   const [consecutiveCleanWords, setConsecutiveCleanWords] = useState(0);
-  const [momentumProgress, setMomentumProgress] = useState(0); // 0 to 100%
+  const [momentumProgress, setMomentumProgress] = useState(0);
   const [maxComboAchieved, setMaxComboAchieved] = useState(1);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [screenShake, setScreenShake] = useState(false);
 
   // Performance telemetry states
-  const [timelineData, setTimelineData] = useState([]); // [{ second, wpm, rawWpm, errors }]
+  const [timelineData, setTimelineData] = useState([]);
   const [errorKeysMap, setErrorKeysMap] = useState({});
-  const [showKeyboard, setShowKeyboard] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(true);
   const [activeKey, setActiveKey] = useState('');
 
   const timerRef = useRef(null);
@@ -63,17 +80,16 @@ export default function MediumMode({
       return customContent.map(c => c.fullSentence || c.word).join(' ');
     }
 
-    // Shuffle and join 4 varied sentences
     const shuffled = [...intermediateSentences].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, 4).join(' ');
   }, [customContent]);
 
   // Reset or Start Sprint
-  const startNewSprint = useCallback(() => {
+  const startNewSprint = useCallback((overrideText = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (sampleIntervalRef.current) clearInterval(sampleIntervalRef.current);
 
-    const newText = generateSprintText();
+    const newText = typeof overrideText === 'string' ? overrideText : generateSprintText();
     setTargetText(newText);
     setInputCharIndex(0);
     setHistoryChars([]);
@@ -93,7 +109,6 @@ export default function MediumMode({
     setActiveKey('');
   }, [generateSprintText, sprintDuration]);
 
-  // Initial mount
   useEffect(() => {
     startNewSprint();
   }, [startNewSprint]);
@@ -106,11 +121,9 @@ export default function MediumMode({
     const errorCount = totalTyped - correctTyped;
 
     const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
-    // Standard WPM: (correct keystrokes / 5) / (elapsedMinutes)
     const netWpm = Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)));
     const rawWpm = Math.max(0, Math.round((totalTyped / 5) / (elapsedSeconds / 60)));
 
-    // Consistency formula based on timeline pace variation
     let consistency = 95;
     if (timelineData.length >= 3) {
       const wpms = timelineData.map(d => d.wpm);
@@ -138,6 +151,14 @@ export default function MediumMode({
     };
   }, [sprintDuration, timeLeft, historyChars, timelineData, errorKeysMap, maxComboAchieved]);
 
+  // Ghost Racer Progress Math
+  const ghostPacerWpm = activeUser?.ghostPacerWpm || 55;
+  const playerProgress = targetText.length > 0 ? (inputCharIndex / targetText.length) * 100 : 0;
+  const elapsedSec = sprintDuration - timeLeft;
+  const totalTargetWords = Math.max(1, targetText.split(/\s+/).length);
+  const ghostWordsTyped = (elapsedSec / 60) * ghostPacerWpm;
+  const ghostProgress = Math.min(100, (ghostWordsTyped / totalTargetWords) * 100);
+
   // Finish Sprint logic
   const handleFinishSprint = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -145,7 +166,6 @@ export default function MediumMode({
     setIsFinished(true);
     soundEngine.playSuccessFanfare();
 
-    // Record session into persistent storage
     recordSessionResult({
       mode: 'medium',
       netWpm: stats.netWpm,
@@ -172,7 +192,6 @@ export default function MediumMode({
       });
     }, 1000);
 
-    // Timeline telemetry sampling every second
     sampleIntervalRef.current = setInterval(() => {
       setTimelineData(prev => {
         const currentElapsed = sprintDuration - (timeLeft - 1);
@@ -212,7 +231,6 @@ export default function MediumMode({
 
     if (e.ctrlKey || e.altKey || e.metaKey) return;
 
-    // Handle Backspace
     if (e.key === 'Backspace') {
       e.preventDefault();
       if (inputCharIndex > 0) {
@@ -223,11 +241,9 @@ export default function MediumMode({
       return;
     }
 
-    // Only process single printable characters
     if (e.key.length !== 1) return;
     e.preventDefault();
 
-    // Start timer on very first keystroke
     if (!isStarted) {
       setIsStarted(true);
     }
@@ -241,16 +257,12 @@ export default function MediumMode({
     const isMatch = typedChar === expectedChar;
 
     if (isMatch) {
-      // Correct keystroke!
       soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal');
-
       setCurrentStreak(prev => prev + 1);
 
-      // Advance combo and momentum on spacebar / end of word
       if (typedChar === ' ' || inputCharIndex === targetText.length - 1) {
         setConsecutiveCleanWords(prevWords => {
           const nextCount = prevWords + 1;
-          // Momentum steps: 3 words -> 2x, 7 words -> 4x
           let newMultiplier = 1;
           let progress = 0;
 
@@ -281,10 +293,7 @@ export default function MediumMode({
         { char: typedChar, expected: expectedChar, isCorrect: true, timestamp: Date.now() }
       ]);
     } else {
-      // Mistake / Typo!
       soundEngine.playErrorThud();
-
-      // Trigger subtle screen shake & reset combo
       setScreenShake(true);
       setTimeout(() => setScreenShake(false), 300);
 
@@ -293,7 +302,6 @@ export default function MediumMode({
       setMomentumProgress(0);
       setCurrentStreak(0);
 
-      // Record problematic key
       setErrorKeysMap(prev => ({
         ...prev,
         [expectedChar.toLowerCase()]: (prev[expectedChar.toLowerCase()] || 0) + 1
@@ -308,7 +316,6 @@ export default function MediumMode({
     const nextIndex = inputCharIndex + 1;
     setInputCharIndex(nextIndex);
 
-    // Check if entire text completed
     if (nextIndex >= targetText.length) {
       handleFinishSprint();
     }
@@ -322,37 +329,53 @@ export default function MediumMode({
     handleFinishSprint
   ]);
 
-  // Window key listener
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  // Next expected char for virtual keyboard
   const nextChar = targetText[inputCharIndex] || '';
 
-  // Render Telemetry Dashboard if session finished
   if (isFinished) {
     return (
-      <TelemetryDashboard
-        stats={stats}
-        onRestart={startNewSprint}
-        onChangeMode={onChangeMode}
-        onOpenBadges={onOpenBadges}
-      />
+      <div className="w-full space-y-4">
+        <div className="flex items-center justify-end gap-2 max-w-4xl mx-auto">
+          <button
+            type="button"
+            onClick={() => setIsCertificateOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold text-xs shadow-sm active:scale-95 transition-all"
+          >
+            <Award className="w-4 h-4" />
+            <span>Generate Milestone Certificate</span>
+          </button>
+        </div>
+
+        <TelemetryDashboard
+          stats={stats}
+          onRestart={startNewSprint}
+          onChangeMode={onChangeMode}
+          onOpenBadges={onOpenBadges}
+        />
+
+        <CertificateModal
+          isOpen={isCertificateOpen}
+          onClose={() => setIsCertificateOpen(false)}
+          latestStats={stats}
+          activeMode="medium"
+        />
+      </div>
     );
   }
 
   return (
     <div
       ref={containerRef}
-      className={`w-full max-w-4xl mx-auto flex flex-col gap-6 transition-transform duration-75 ${
+      className={`w-full max-w-4xl mx-auto flex flex-col gap-5 transition-transform duration-75 ${
         screenShake ? 'animate-shake' : ''
       }`}
     >
       {/* Top Arcade HUD */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {/* Timer */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-400">
             <Timer className="w-5 h-5" />
@@ -367,7 +390,6 @@ export default function MediumMode({
           </div>
         </div>
 
-        {/* Live WPM */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
             <Gauge className="w-5 h-5" />
@@ -382,7 +404,6 @@ export default function MediumMode({
           </div>
         </div>
 
-        {/* Live Accuracy */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
             <Target className="w-5 h-5" />
@@ -397,7 +418,6 @@ export default function MediumMode({
           </div>
         </div>
 
-        {/* Combo Multiplier & Streak */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 relative overflow-hidden">
           <div className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${
             comboMultiplier >= 4
@@ -422,6 +442,16 @@ export default function MediumMode({
         </div>
       </div>
 
+      {/* Ghost Racer Interactive Duel Track */}
+      <GhostRacerTrack
+        playerProgress={playerProgress}
+        ghostProgress={ghostProgress}
+        playerWpm={stats.netWpm}
+        ghostWpm={ghostPacerWpm}
+        playerName={activeUser?.username || 'You'}
+        isStarted={isStarted}
+      />
+
       {/* Momentum Energy Bar */}
       <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
@@ -442,7 +472,6 @@ export default function MediumMode({
           </div>
         </div>
 
-        {/* Progress track */}
         <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
           <motion.div
             animate={{ width: `${momentumProgress}%` }}
@@ -458,12 +487,12 @@ export default function MediumMode({
         </div>
       </div>
 
-      {/* Text Sprint Stream Box */}
+      {/* Text Sprint Box */}
       <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm relative focus-within:ring-2 focus-within:ring-blue-500/20">
         {!isStarted && (
           <div className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
             <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-            <span>Type any key to begin 60s sprint</span>
+            <span>Type any key to begin 60s sprint against ghost racer</span>
           </div>
         )}
 
@@ -488,7 +517,6 @@ export default function MediumMode({
 
             return (
               <span key={index} className={`relative ${charColor} ${bgHighlight}`}>
-                {/* Smooth Animated Caret Indicator */}
                 {isCurrent && (
                   <span className="caret-smooth text-blue-600 dark:text-blue-400 -ml-0.5 mr-0.5" />
                 )}
@@ -499,25 +527,46 @@ export default function MediumMode({
         </div>
 
         {/* Controls footer */}
-        <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+        <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={startNewSprint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+              onClick={() => startNewSprint()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Sprint</span>
-              <kbd className="text-[10px] opacity-70 bg-black/5 dark:bg-white/10 px-1 rounded">Tab</kbd>
+              <span>Reset</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowKeyboard(!showKeyboard)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
             >
               <Keyboard className="w-3.5 h-3.5" />
-              <span>{showKeyboard ? 'Hide Keyboard' : 'Show Keyboard'}</span>
+              <span>{showKeyboard ? 'Hide Keys' : 'Show Keys'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowHeatmap(!showHeatmap)}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                showHeatmap
+                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 border border-rose-300'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>Heatmap</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDrillOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+            >
+              <Target className="w-3.5 h-3.5 text-amber-500" />
+              <span>Weak-Key Drill</span>
             </button>
           </div>
 
@@ -543,7 +592,7 @@ export default function MediumMode({
         </div>
       </div>
 
-      {/* Optional Virtual Keyboard for Finger Training */}
+      {/* Virtual Keyboard with Layout & Heatmap Integration */}
       {showKeyboard && (
         <VirtualKeyboard
           nextKey={nextChar}
@@ -554,8 +603,19 @@ export default function MediumMode({
           }}
           showFingerZones={true}
           isKidsMode={false}
+          layout={keyboardLayout}
+          onSelectLayout={(lay) => setKeyboardLayout(lay)}
+          showHeatmap={showHeatmap}
+          errorStats={getStoredStats().problematicKeys || {}}
         />
       )}
+
+      {/* Weak Key Drill Modal */}
+      <WeakKeyDrillModal
+        isOpen={isDrillOpen}
+        onClose={() => setIsDrillOpen(false)}
+        onLaunchDrill={(drillText) => startNewSprint(drillText)}
+      />
     </div>
   );
 }

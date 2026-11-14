@@ -7,12 +7,31 @@ import {
   Sun,
   Moon,
   Keyboard,
-  Sparkles,
   Zap,
   BookOpen,
   Terminal,
-  Layers
+  User,
+  Cat,
+  Dog,
+  Crown,
+  Bird,
+  Code,
+  Star,
+  Music
 } from 'lucide-react';
+import { userAuth } from '../utils/userAuth';
+import soundEngine from '../utils/soundEngine';
+
+const AVATAR_ICON_MAP = {
+  Cat,
+  Dog,
+  Crown,
+  Bird,
+  Zap,
+  Code,
+  Star,
+  Music,
+};
 
 export default function Navbar({
   currentMode = 'medium',
@@ -23,8 +42,14 @@ export default function Navbar({
   onToggleDarkMode = () => {},
   onOpenSandbox = () => {},
   onOpenTrophies = () => {},
+  onOpenProfile = () => {},
   unlockedBadgesCount = 1,
+  activeUser = null,
 }) {
+  const user = activeUser || userAuth.getActiveUser();
+  const avatarKey = user?.avatar ? user.avatar.charAt(0).toUpperCase() + user.avatar.slice(1) : 'Cat';
+  const AvatarIcon = AVATAR_ICON_MAP[avatarKey] || User;
+
   const modes = [
     {
       id: 'kids',
@@ -53,8 +78,8 @@ export default function Navbar({
   ];
 
   return (
-    <header className="w-full max-w-6xl mx-auto mb-6 px-4 pt-4 sm:pt-6">
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-3.5 sm:p-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
+    <header className="w-full max-w-6xl mx-auto mb-6 px-4 pt-4 sm:pt-6 select-none">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-3.5 sm:p-4 rounded-3xl bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
         {/* Brand & App Title */}
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
@@ -66,7 +91,7 @@ export default function Navbar({
                 KeyCraft Arena
               </h1>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                v2.0
+                v2.5 Pro
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -100,24 +125,38 @@ export default function Navbar({
           })}
         </div>
 
-        {/* Control Tools (Sound, Sandbox, Trophies, Dark Mode) */}
+        {/* Control Tools */}
         <div className="flex items-center gap-2">
+          {/* User Profile Pill */}
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
+            title="Open profile, theme editor & switch users"
+          >
+            <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
+              <AvatarIcon className="w-4 h-4" />
+            </div>
+            <span className="max-w-[100px] truncate hidden sm:inline">
+              {user?.username || 'Profile'}
+            </span>
+          </button>
+
           {/* Custom Sandbox */}
           <button
             type="button"
             onClick={onOpenSandbox}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
+            className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
             title="Paste custom text or vocabulary"
           >
             <FileEdit className="w-4 h-4 text-blue-500" />
-            <span className="hidden md:inline">Custom Sandbox</span>
           </button>
 
           {/* Trophy Cabinet */}
           <button
             type="button"
             onClick={onOpenTrophies}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
             title="View unlocked badges and high scores"
           >
             <Trophy className="w-4 h-4 text-amber-500" />
@@ -131,12 +170,12 @@ export default function Navbar({
           <button
             type="button"
             onClick={onToggleMute}
-            className={`p-2.5 rounded-xl border shadow-sm transition-all active:scale-95 ${
+            className={`p-2.5 rounded-2xl border shadow-sm transition-all active:scale-95 ${
               isMuted
                 ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
             }`}
-            title={isMuted ? 'Sound Muted' : 'Procedural Audio On'}
+            title={isMuted ? 'Sound Muted' : `Procedural Sound: ${soundEngine.getSwitchProfile()}`}
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-emerald-500" />}
           </button>
@@ -145,7 +184,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={onToggleDarkMode}
-            className="p-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 shadow-sm transition-all active:scale-95"
+            className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 shadow-sm transition-all active:scale-95"
             title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Focus Theme'}
           >
             {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}

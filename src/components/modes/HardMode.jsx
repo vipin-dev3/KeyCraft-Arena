@@ -14,41 +14,53 @@ import {
   Sun,
   Keyboard,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Award
 } from 'lucide-react';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
+import GhostRacerTrack from '../race/GhostRacerTrack';
+import CertificateModal from '../modals/CertificateModal';
+import WeakKeyDrillModal from '../telemetry/WeakKeyDrillModal';
 import soundEngine from '../../utils/soundEngine';
 import { hardProsePassages, hardCodeSnippets } from '../../data/typingContent';
-import { recordSessionResult } from '../../utils/storage';
+import { recordSessionResult, getStoredStats } from '../../utils/storage';
+import { userAuth } from '../../utils/userAuth';
 
 export default function HardMode({
   customContent = null,
   onOpenBadges = () => {},
   onChangeMode = () => {},
 }) {
+  const activeUser = userAuth.getActiveUser();
+
   // Sub-modes: 'timed', 'words', 'code'
   const [subMode, setSubMode] = useState('timed');
-  // Timed settings: 15, 30, 60
   const [timedDuration, setTimedDuration] = useState(30);
-  // Word count settings: 25, 50, 100
   const [wordCountGoal, setWordCountGoal] = useState(25);
-  // Selected code snippet index
   const [codeIndex, setCodeIndex] = useState(0);
 
-  // Hardcore / Sudden death toggle: Ends run or disables backspace on typo
+  // Hardcore / Sudden death toggle
   const [suddenDeath, setSuddenDeath] = useState(false);
   const [suddenDeathFailed, setSuddenDeathFailed] = useState(false);
+
+  // Layout & Heatmap
+  const [keyboardLayout, setKeyboardLayout] = useState(activeUser?.keyboardLayout || 'qwerty');
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(false);
+
+  // Modals
+  const [isCertificateOpen, setIsCertificateOpen] = useState(false);
+  const [isDrillOpen, setIsDrillOpen] = useState(false);
 
   // Runtime typing states
   const [targetText, setTargetText] = useState('');
   const [inputIndex, setInputIndex] = useState(0);
-  const [history, setHistory] = useState([]); // [{ char, expected, isCorrect, timestamp }]
+  const [history, setHistory] = useState([]);
   const [timeLeft, setTimeLeft] = useState(30);
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [activeKey, setActiveKey] = useState('');
-  const [showKeyboard, setShowKeyboard] = useState(false);
 
   // Telemetry metrics
   const [timelineData, setTimelineData] = useState([]);
@@ -71,23 +83,21 @@ export default function HardMode({
     }
 
     if (subMode === 'words') {
-      // Pick passages and slice word count
       const allWords = hardProsePassages.join(' ').split(/\s+/);
       const start = Math.floor(Math.random() * Math.max(1, allWords.length - wordCountGoal - 10));
       return allWords.slice(start, start + wordCountGoal).join(' ');
     }
 
-    // Default 'timed': Pick a challenging prose passage
     const randomIndex = Math.floor(Math.random() * hardProsePassages.length);
     return hardProsePassages[randomIndex];
   }, [customContent, subMode, codeIndex, wordCountGoal]);
 
   // Reset or Start Run
-  const restartRun = useCallback(() => {
+  const restartRun = useCallback((overrideText = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (sampleRef.current) clearInterval(sampleRef.current);
 
-    const text = generateTargetText();
+    const text = typeof overrideText === 'string' ? overrideText : generateTargetText();
     setTargetText(text);
     setInputIndex(0);
     setHistory([]);
@@ -148,6 +158,13 @@ export default function HardMode({
     };
   }, [startTime, history, timelineData, errorKeysMap, subMode, suddenDeath]);
 
+  // Ghost Racer Calculation
+  const ghostPacerWpm = activeUser?.ghostPacerWpm || 75;
+  const playerProgress = targetText.length > 0 ? (inputIndex / targetText.length) * 100 : 0;
+  const totalTargetWords = Math.max(1, targetText.split(/\s+/).length);
+  const ghostWordsTyped = (stats.durationSeconds / 60) * ghostPacerWpm;
+  const ghostProgress = isStarted ? Math.min(100, (ghostWordsTyped / totalTargetWords) * 100) : 0;
+
   // Complete Run
   const handleFinish = useCallback((isFailedSuddenDeath = false) => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -173,7 +190,7 @@ export default function HardMode({
     });
   }, [stats, errorKeysMap, subMode, suddenDeath]);
 
-  // Timer Tick (Only in timed submode)
+  // Timer Tick
   useEffect(() => {
     if (!isStarted || isFinished || subMode !== 'timed') return;
 
@@ -239,11 +256,9 @@ export default function HardMode({
 
     if (e.ctrlKey || e.altKey || e.metaKey) return;
 
-    // Handle Backspace
     if (e.key === 'Backspace') {
       e.preventDefault();
       if (suddenDeath) {
-        // Sudden death disables backspace!
         soundEngine.playErrorThud();
         return;
       }
@@ -255,13 +270,11 @@ export default function HardMode({
       return;
     }
 
-    // Handle Enter key for multiline code
     let typedChar = e.key;
     if (e.key === 'Enter') {
       typedChar = '\n';
     }
 
-    // Only process 1-character printable or newline
     if (typedChar.length !== 1) return;
     e.preventDefault();
 
@@ -277,7 +290,6 @@ export default function HardMode({
     const isMatch = typedChar === expectedChar;
 
     if (isMatch) {
-      // Correct keystroke
       if (typedChar === ' ') soundEngine.playKeyClick('space');
       else if (typedChar === '\n') soundEngine.playKeyClick('enter');
       else soundEngine.playKeyClick('normal');
@@ -287,10 +299,8 @@ export default function HardMode({
         { char: typedChar, expected: expectedChar, isCorrect: true, timestamp: Date.now() }
       ]);
     } else {
-      // Typo
       soundEngine.playErrorThud();
 
-      // Sudden death instant failure
       if (suddenDeath) {
         setHistory(prev => [
           ...prev,
@@ -314,7 +324,6 @@ export default function HardMode({
     const nextIdx = inputIndex + 1;
     setInputIndex(nextIdx);
 
-    // Check completion
     if (nextIdx >= targetText.length) {
       handleFinish(false);
     }
@@ -335,10 +344,20 @@ export default function HardMode({
 
   const nextChar = targetText[inputIndex] || '';
 
-  // Render Telemetry Dashboard on completion
   if (isFinished) {
     return (
-      <div className="w-full">
+      <div className="w-full space-y-4">
+        <div className="flex items-center justify-end gap-2 max-w-4xl mx-auto">
+          <button
+            type="button"
+            onClick={() => setIsCertificateOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold text-xs shadow-sm active:scale-95 transition-all"
+          >
+            <Award className="w-4 h-4" />
+            <span>Generate Milestone Certificate</span>
+          </button>
+        </div>
+
         {suddenDeathFailed && (
           <div className="max-w-4xl mx-auto mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -350,28 +369,35 @@ export default function HardMode({
             </div>
             <button
               type="button"
-              onClick={restartRun}
+              onClick={() => restartRun()}
               className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700"
             >
               Retry
             </button>
           </div>
         )}
+
         <TelemetryDashboard
           stats={stats}
-          onRestart={restartRun}
+          onRestart={() => restartRun()}
           onChangeMode={onChangeMode}
           onOpenBadges={onOpenBadges}
+        />
+
+        <CertificateModal
+          isOpen={isCertificateOpen}
+          onClose={() => setIsCertificateOpen(false)}
+          latestStats={stats}
+          activeMode="hard"
         />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 font-mono select-none">
-      {/* Editorial Submode Navigation Bar */}
+    <div className="w-full max-w-4xl mx-auto flex flex-col gap-5 font-mono select-none">
+      {/* Submode Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-        {/* Mode Selector */}
         <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
           <button
             type="button"
@@ -413,7 +439,6 @@ export default function HardMode({
           </button>
         </div>
 
-        {/* Submode Config Options */}
         <div className="flex items-center gap-3">
           {subMode === 'timed' && (
             <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -461,12 +486,12 @@ export default function HardMode({
                 onClick={() => setCodeIndex(prev => (prev + 1) % hardCodeSnippets.length)}
                 className="font-bold text-sky-600 dark:text-sky-400 hover:underline"
               >
-                {hardCodeSnippets[codeIndex % hardCodeSnippets.length].title} ({hardCodeSnippets[codeIndex % hardCodeSnippets.length].language})
+                {hardCodeSnippets[codeIndex % hardCodeSnippets.length].title}
               </button>
             </div>
           )}
 
-          {/* Sudden Death / Hardcore Mode Toggle */}
+          {/* Sudden Death */}
           <button
             type="button"
             onClick={() => setSuddenDeath(!suddenDeath)}
@@ -482,6 +507,16 @@ export default function HardMode({
           </button>
         </div>
       </div>
+
+      {/* Ghost Racer Duel Track */}
+      <GhostRacerTrack
+        playerProgress={playerProgress}
+        ghostProgress={ghostProgress}
+        playerWpm={stats.netWpm}
+        ghostWpm={ghostPacerWpm}
+        playerName={activeUser?.username || 'You'}
+        isStarted={isStarted}
+      />
 
       {/* Telemetry Live Bar */}
       <div className="flex items-center justify-between px-6 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
@@ -522,7 +557,23 @@ export default function HardMode({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={restartRun}
+            onClick={() => setIsDrillOpen(true)}
+            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+            title="Targeted Weak-Key Drill"
+          >
+            <Target className="w-4 h-4 text-amber-500" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowHeatmap(!showHeatmap)}
+            className={`p-1.5 rounded-lg ${showHeatmap ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/40' : 'text-slate-500'}`}
+            title="Toggle error heatmap on keyboard"
+          >
+            <Activity className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => restartRun()}
             className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
             title="Reset test (Tab or Esc)"
           >
@@ -571,18 +622,7 @@ export default function HardMode({
         })}
       </div>
 
-      {/* Bottom Shortcuts Legend */}
-      <div className="flex items-center justify-between text-[11px] text-slate-400 px-2">
-        <div className="flex items-center gap-3">
-          <span><kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Tab</kbd> restart</span>
-          <span><kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Esc</kbd> cancel</span>
-        </div>
-        <div>
-          <span>High-Contrast Focus Mode • Zero Clutter</span>
-        </div>
-      </div>
-
-      {/* Optional Virtual Keyboard */}
+      {/* Virtual Keyboard */}
       {showKeyboard && (
         <VirtualKeyboard
           nextKey={nextChar}
@@ -593,8 +633,19 @@ export default function HardMode({
           }}
           showFingerZones={true}
           isKidsMode={false}
+          layout={keyboardLayout}
+          onSelectLayout={(lay) => setKeyboardLayout(lay)}
+          showHeatmap={showHeatmap}
+          errorStats={getStoredStats().problematicKeys || {}}
         />
       )}
+
+      {/* Weak Key Drill Modal */}
+      <WeakKeyDrillModal
+        isOpen={isDrillOpen}
+        onClose={() => setIsDrillOpen(false)}
+        onLaunchDrill={(drillText) => restartRun(drillText)}
+      />
     </div>
   );
 }
