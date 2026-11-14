@@ -768,37 +768,67 @@ export const hardProsePassages = [
   "Resilience is not merely the absence of failure, but the systematic capacity to absorb volatile shocks, adapt internal parameters, and reconstitute equilibrium under extreme operational constraints. Whether navigating algorithmic market disruptions or architectural redesigns, stability emerges from modular decoupling and continuous feedback loops."
 ];
 
+export const PROGRAMMING_LANGUAGES = [
+  { id: 'all', name: 'All Languages' },
+  { id: 'typescript', name: 'TypeScript / React' },
+  { id: 'python', name: 'Python' },
+  { id: 'rust', name: 'Rust' },
+  { id: 'go', name: 'Go' },
+  { id: 'sql', name: 'SQL & Shell' },
+];
+
 export const hardCodeSnippets = [
+  // --- TYPESCRIPT & REACT ---
   {
-    language: "javascript",
+    language: "typescript",
+    langName: "TypeScript",
     title: "Async Event Dispatcher",
-    code: `class EventEmitter {
-  constructor() {
-    this.events = new Map();
+    code: `class EventEmitter<T extends Record<string, unknown[]>> {
+  private events = new Map<keyof T, Function[]>();
+
+  on<K extends keyof T>(event: K, listener: (...args: T[K]) => void): () => void {
+    const list = this.events.get(event) ?? [];
+    list.push(listener as Function);
+    this.events.set(event, list);
+    return () => this.off(event, listener as Function);
   }
-  on(event, listener) {
-    if (!this.events.has(event)) {
-      this.events.set(event, []);
-    }
-    this.events.get(event).push(listener);
-    return () => this.off(event, listener);
-  }
-  emit(event, ...args) {
-    const listeners = this.events.get(event) || [];
-    return Promise.all(listeners.map((fn) => fn(...args)));
+
+  emit<K extends keyof T>(event: K, ...args: T[K]): void {
+    const listeners = this.events.get(event) ?? [];
+    listeners.forEach((fn) => fn(...args));
   }
 }`
   },
   {
+    language: "typescript",
+    langName: "TypeScript / React",
+    title: "React Hook: useDebounce",
+    code: `import { useState, useEffect } from 'react';
+
+export function useDebounce<T>(value: T, delayMs: number = 300): T {
+  const [debounced, setDebounced] = useState<T>(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(handler);
+  }, [value, delayMs]);
+
+  return debounced;
+}`
+  },
+
+  // --- PYTHON ---
+  {
     language: "python",
+    langName: "Python",
     title: "Binary Search Tree Validator",
     code: `class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
+    def __init__(self, val: int = 0, left=None, right=None):
         self.val = val
         self.left = left
         self.right = right
 
-def is_valid_bst(root, min_val=float('-inf'), max_val=float('inf')):
+def is_valid_bst(root: TreeNode, min_val=float('-inf'), max_val=float('inf')) -> bool:
     if not root:
         return True
     if not (min_val < root.val < max_val):
@@ -807,63 +837,166 @@ def is_valid_bst(root, min_val=float('-inf'), max_val=float('inf')):
             is_valid_bst(root.right, root.val, max_val))`
   },
   {
-    language: "javascript",
-    title: "LRU Cache Implementation",
-    code: `class LRUCache {
-  constructor(capacity) {
-    this.capacity = capacity;
-    this.cache = new Map();
-  }
-  get(key) {
-    if (!this.cache.has(key)) return -1;
-    const value = this.cache.get(key);
-    this.cache.delete(key);
-    this.cache.set(key, value);
-    return value;
-  }
-  put(key, value) {
-    if (this.cache.has(key)) this.cache.delete(key);
-    else if (this.cache.size >= this.capacity) {
-      const oldestKey = this.cache.keys().next().value;
-      this.cache.delete(oldestKey);
-    }
-    this.cache.set(key, value);
-  }
-}`
-  },
-  {
     language: "python",
-    title: "Fibonacci Memoized Generator",
-    code: `def memoize(fn):
-    cache = {}
-    def wrapped(*args):
-        if args not in cache:
-            cache[args] = fn(*args)
-        return cache[args]
-    return wrapped
+    langName: "Python",
+    title: "DataClass with Field Validator",
+    code: `from dataclasses import dataclass, field
+from typing import List, Optional
 
-@memoize
-def fibonacci(n: int) -> int:
-    if n <= 1:
-        return n
-    return fibonacci(n - 1) + fibonacci(n - 2)`
+@dataclass(frozen=True)
+class EndpointConfig:
+    host: str
+    port: int = 8080
+    tags: List[str] = field(default_factory=list)
+    timeout_sec: Optional[float] = 30.0
+
+    def url(self) -> str:
+        protocol = "https" if self.port == 443 else "http"
+        return f"{protocol}://{self.host}:{self.port}"`
+  },
+
+  // --- RUST ---
+  {
+    language: "rust",
+    langName: "Rust",
+    title: "Result Pattern Matching & Option",
+    code: `pub fn parse_and_accumulate(inputs: &[&str]) -> Result<i64, ParseError> {
+    let mut total: i64 = 0;
+    for &entry in inputs {
+        let trimmed = entry.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        match trimmed.parse::<i64>() {
+            Ok(val) if val >= 0 => total += val,
+            Ok(_) => return Err(ParseError::NegativeValue),
+            Err(e) => return Err(ParseError::InvalidFormat(e)),
+        }
+    }
+    Ok(total)
+}`
   },
   {
-    language: "javascript",
-    title: "Debounce with Immediate Trigger",
-    code: `function debounce(fn, waitMs = 300, immediate = false) {
-  let timeoutId = null;
-  return function(...args) {
-    const callNow = immediate && !timeoutId;
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => {
-      timeoutId = null;
-      if (!immediate) fn.apply(this, args);
-    }, waitMs);
-    if (callNow) fn.apply(this, args);
-  };
+    language: "rust",
+    langName: "Rust",
+    title: "Thread-Safe Mutex Counter",
+    code: `use std::sync::{Arc, Mutex};
+use std::thread;
+
+fn parallel_accumulator(workers: usize, iterations: usize) -> usize {
+    let counter = Arc::new(Mutex::new(0));
+    let mut handles = vec![];
+
+    for _ in 0..workers {
+        let c = Arc::clone(&counter);
+        handles.push(thread::spawn(move || {
+            for _ in 0..iterations {
+                let mut num = c.lock().unwrap();
+                *num += 1;
+            }
+        }));
+    }
+    handles.into_iter().for_each(|h| h.join().unwrap());
+    *counter.lock().unwrap()
 }`
+  },
+
+  // --- GO ---
+  {
+    language: "go",
+    langName: "Go",
+    title: "Goroutine Worker Pool",
+    code: `package main
+
+import (
+	"context"
+	"sync"
+)
+
+type Job struct {
+	ID   int
+	Data string
+}
+
+func WorkerPool(ctx context.Context, workers int, jobs <-chan Job) <-chan int {
+	results := make(chan int)
+	var wg sync.WaitGroup
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for job := range jobs {
+				select {
+				case <-ctx.Done():
+					return
+				case results <- len(job.Data):
+				}
+			}
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	return results
+}`
+  },
+
+  // --- SQL & SHELL ---
+  {
+    language: "sql",
+    langName: "SQL",
+    title: "Window Function & CTE Query",
+    code: `WITH RankedMetrics AS (
+    SELECT
+        user_id,
+        net_wpm,
+        accuracy_percent,
+        ROW_NUMBER() OVER (
+            PARTITION BY user_id
+            ORDER BY net_wpm DESC, accuracy_percent DESC
+        ) AS rank_order
+    FROM session_telemetry
+    WHERE completed_at >= CURRENT_DATE - INTERVAL '30 days'
+)
+SELECT u.username, r.net_wpm, r.accuracy_percent
+FROM RankedMetrics r
+JOIN user_profiles u ON u.id = r.user_id
+WHERE r.rank_order = 1
+ORDER BY r.net_wpm DESC
+LIMIT 50;`
+  },
+  {
+    language: "sql",
+    langName: "Shell / Bash",
+    title: "Docker Build & Healthcheck Pipeline",
+    code: `#!/usr/bin/env bash
+set -euo pipefail
+
+IMAGE_NAME="keycraft-arena"
+PORT=8080
+
+echo "Building production image: \${IMAGE_NAME}..."
+docker build --no-cache -t "\${IMAGE_NAME}:latest" .
+
+CONTAINER_ID=$(docker run -d -p "\${PORT}:80" "\${IMAGE_NAME}:latest")
+trap 'docker rm -f "\${CONTAINER_ID}" >/dev/null 2>&1' EXIT
+
+curl --retry 5 --retry-delay 2 -fsSL "http://localhost:\${PORT}/healthz" || exit 1
+echo "Deployment verification successful on port \${PORT}."`
   }
+];
+
+export const DEVELOPER_SYMBOLS_DRILLS = [
+  "const sanitize = (raw: string | null): string => raw?.trim().replace(/[^a-zA-Z0-9_-]/g, '') ?? '';",
+  "if (user?.role === 'admin' && (flags & 0x04) !== 0) { dispatch({ type: 'AUTH_SUCCESS', payload: true }); }",
+  "const matrix: number[][] = Array.from({ length: 4 }, (_, i) => [i * 2, i * 3, i * 5]);",
+  "const match = text.match(/#([a-f0-9]{3}|[a-f0-9]{6})/gi); return match ? match.map(s => s.toLowerCase()) : [];",
+  "return { data: items.filter(x => x.score >= 90), count: items.length, ratio: (success / total) * 100 };",
+  "type DeepPartial<T> = { [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P]; };",
+  "curl -X POST 'https://api.domain.io/v1/auth' -H 'Content-Type: application/json' -d '{\"token\": \"$KEY\"}'",
+  "SELECT id, json_agg(json_build_object('key', k, 'val', v)) FROM meta WHERE active = true GROUP BY id;"
 ];
 
 // Badge & Trophy Catalog

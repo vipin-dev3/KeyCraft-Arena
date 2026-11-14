@@ -3,18 +3,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Flag, Zap, Trophy, User, ChevronDown, Sparkles } from 'lucide-react';
 
 export const RACER_AVATARS = [
+  { id: 'ninja', emoji: '🥷', label: 'Syntax Ninja' },
   { id: 'runner', emoji: '🏃', label: 'Sprinter' },
+  { id: 'hacker', emoji: '💻', label: 'Hacker Console' },
   { id: 'jet', emoji: '✈️', label: 'Cyber Jet' },
   { id: 'rocket', emoji: '🚀', label: 'Rocket' },
-  { id: 'cheetah', emoji: '🐆', label: 'Cheetah' },
   { id: 'falcon', emoji: '🦅', label: 'Falcon' },
+  { id: 'cheetah', emoji: '🐆', label: 'Cheetah' },
 ];
 
 export const GHOST_AVATARS = [
-  { id: 'ghost', emoji: '👻', label: 'Phantom Ghost' },
   { id: 'bot', emoji: '🤖', label: 'Cyber AI Bot' },
-  { id: 'racecar', emoji: '🏎️', label: 'Speedster' },
+  { id: 'ghost', emoji: '👻', label: 'Phantom Ghost' },
   { id: 'lightning', emoji: '⚡', label: 'Volt Spark' },
+  { id: 'alien', emoji: '👾', label: 'Bug Hunter' },
+  { id: 'racecar', emoji: '🏎️', label: 'Speedster' },
 ];
 
 export default function GhostRacerTrack({
@@ -30,22 +33,29 @@ export default function GhostRacerTrack({
   ghostAvatar = '👻',
   onChangePlayerAvatar = () => {},
   onChangeGhostAvatar = () => {},
+  speedPresets = null,
+  availablePlayerAvatars = null,
+  availableGhostAvatars = null,
 }) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const isPlayerLeading = playerProgress >= ghostProgress;
   const leadDiff = Math.abs(Math.round(playerProgress - ghostProgress));
 
-  const SPEED_PRESETS = [
+  const basePresets = speedPresets || [
     { label: 'Novice', wpm: 40 },
     { label: 'Inter', wpm: 60 },
     { label: 'Pro', wpm: 80 },
     { label: 'Elite', wpm: 100 },
   ];
 
-  if (personalBestWpm > 0) {
+  const SPEED_PRESETS = [...basePresets];
+  if (personalBestWpm > 0 && !SPEED_PRESETS.some(p => p.wpm === personalBestWpm)) {
     SPEED_PRESETS.push({ label: 'My Best', wpm: personalBestWpm, isPB: true });
   }
+
+  const activePlayerAvatars = availablePlayerAvatars || RACER_AVATARS;
+  const activeGhostAvatars = availableGhostAvatars || GHOST_AVATARS;
 
   return (
     <div className="w-full p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none">
@@ -109,7 +119,7 @@ export default function GhostRacerTrack({
             <div>
               <span className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Your Racer Icon:</span>
               <div className="flex gap-1">
-                {RACER_AVATARS.map((av) => (
+                {activePlayerAvatars.map((av) => (
                   <button
                     key={av.id}
                     type="button"
@@ -130,7 +140,7 @@ export default function GhostRacerTrack({
             <div>
               <span className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ghost Icon:</span>
               <div className="flex gap-1">
-                {GHOST_AVATARS.map((gav) => (
+                {activeGhostAvatars.map((gav) => (
                   <button
                     key={gav.id}
                     type="button"
