@@ -1,0 +1,272 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import confetti from 'canvas-confetti';
+import {
+  CheckCircle2,
+  RefreshCw,
+  Trophy,
+  Volume2,
+  HelpCircle,
+  ArrowRight,
+  Sparkles,
+  Sliders,
+  RotateCcw
+} from 'lucide-react';
+import { COUNTING_ITEM_TYPES } from '../../../data/kidsLearningContent';
+import NumberKeypad from './NumberKeypad';
+import soundEngine from '../../../utils/soundEngine';
+
+export default function CountingGame() {
+  // Difficulty range: '1-5' | '1-10' | '1-20'
+  const [rangeMode, setRangeMode] = useState('1-10');
+
+  // Current problem state
+  const [itemType, setItemType] = useState(COUNTING_ITEM_TYPES[0]);
+  const [targetCount, setTargetCount] = useState(5);
+  const [tappedIndices, setTappedIndices] = useState(new Set());
+  const [typedAnswer, setTypedAnswer] = useState('');
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isError, setIsError] = useState(false);
+  const [streak, setStreak] = useState(0);
+
+  // Generate new problem
+  const generateProblem = useCallback(() => {
+    const randomType = COUNTING_ITEM_TYPES[Math.floor(Math.random() * COUNTING_ITEM_TYPES.length)];
+    let min = 1;
+    let max = 10;
+    if (rangeMode === '1-5') {
+      min = 1;
+      max = 5;
+    } else if (rangeMode === '1-20') {
+      min = 6;
+      max = 20;
+    }
+
+    const count = Math.floor(Math.random() * (max - min + 1)) + min;
+    setItemType(randomType);
+    setTargetCount(count);
+    setTappedIndices(new Set());
+    setTypedAnswer('');
+    setIsSuccess(false);
+    setIsError(false);
+  }, [rangeMode]);
+
+  // Initial problem generation & range switch
+  useEffect(() => {
+    generateProblem();
+  }, [generateProblem]);
+
+  // Handle tapping an individual item to count out loud
+  const handleTapItem = (index) => {
+    soundEngine.playKeyClick('normal');
+    setTappedIndices((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+        const currentCount = next.size;
+        soundEngine.speakWord(`${currentCount}`);
+      }
+      return next;
+    });
+  };
+
+  // Handle digit input from Keypad or keyboard
+  const handleDigit = (digit) => {
+    if (typedAnswer.length >= 2) return;
+    setTypedAnswer((prev) => prev + digit);
+    setIsError(false);
+  };
+
+  const handleDeleteDigit = () => {
+    setTypedAnswer((prev) => prev.slice(0, -1));
+    setIsError(false);
+  };
+
+  // Check the answer
+  const handleSubmitAnswer = () => {
+    if (!typedAnswer) return;
+    const num = parseInt(typedAnswer, 10);
+
+    if (num === targetCount) {
+      soundEngine.playSuccessFanfare();
+      setIsSuccess(true);
+      setStreak((prev) => prev + 1);
+
+      confetti({
+        particleCount: 30,
+        spread: 60,
+        origin: { y: 0.6 },
+        colors: ['#F59E0B', '#10B981', '#3B82F6', '#EC4899'],
+      });
+
+      soundEngine.speakWord(`Great job! There are ${targetCount} ${itemType.label}!`);
+
+      setTimeout(() => {
+        generateProblem();
+      }, 2000);
+    } else {
+      soundEngine.playErrorThud();
+      setIsError(true);
+      soundEngine.speakWord(`Try again! Count carefully.`);
+    }
+  };
+
+  return (
+    <div className="w-full flex flex-col items-center justify-center p-2 sm:p-4 font-sans select-none max-w-4xl mx-auto">
+      {/* Top Header Controls */}
+      <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 px-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300">
+            Count the Items
+          </span>
+          {streak > 1 && (
+            <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 animate-bounce">
+              ★ Streak: {streak}
+            </span>
+          )}
+        </div>
+
+        {/* Range Selector & Action buttons */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center p-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
+            {[
+              { id: '1-5', label: '1 - 5' },
+              { id: '1-10', label: '1 - 10' },
+              { id: '1-20', label: '1 - 20' },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setRangeMode(r.id)}
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+                  rangeMode === r.id
+                    ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={generateProblem}
+            className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
+            title="New problem"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Question Card */}
+      <div className="w-full bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-xl p-5 sm:p-7 flex flex-col items-center text-center relative overflow-hidden">
+        {/* Question Title */}
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-1">
+          How many <span className={itemType.color}>{itemType.label}</span> are there?
+        </h2>
+        <p className="text-xs text-slate-400 mb-5">
+          Tap items to count them out loud, then type or enter your answer below!
+        </p>
+
+        {/* Countable Items Interactive Canvas Grid */}
+        <div className="w-full min-h-[160px] p-4 sm:p-6 rounded-3xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-6 shadow-inner">
+          {Array.from({ length: targetCount }).map((_, idx) => {
+            const isTapped = tappedIndices.has(idx);
+
+            return (
+              <motion.button
+                key={idx}
+                type="button"
+                whileHover={{ scale: 1.15 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => handleTapItem(idx)}
+                className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shadow-sm border transition-all ${
+                  isTapped
+                    ? 'bg-amber-100 dark:bg-amber-950 border-amber-400 ring-4 ring-amber-300/60 scale-105'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                }`}
+                title={`Tap to count this ${itemType.label.slice(0, -1)}`}
+              >
+                <span>{itemType.emoji}</span>
+
+                {/* Number Badge on tapped items */}
+                {isTapped && (
+                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-amber-500 text-white font-black text-xs flex items-center justify-center shadow-md animate-pulse">
+                    ✓
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Tapped Items Counter Info */}
+        <div className="flex items-center gap-2 mb-4 text-xs font-bold text-slate-500 dark:text-slate-400">
+          <span>You counted: <strong>{tappedIndices.size}</strong></span>
+          {tappedIndices.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setTappedIndices(new Set())}
+              className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 ml-2"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset Count</span>
+            </button>
+          )}
+        </div>
+
+        {/* Answer Display Field */}
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <span className="text-base font-extrabold text-slate-700 dark:text-slate-300">
+            Total Count =
+          </span>
+          <div
+            className={`w-24 h-14 rounded-2xl bg-white dark:bg-slate-800 border-2 flex items-center justify-center text-3xl font-black text-slate-900 dark:text-white shadow-inner transition-all ${
+              isError
+                ? 'border-rose-500 ring-4 ring-rose-200 text-rose-600 animate-shake'
+                : isSuccess
+                ? 'border-emerald-500 ring-4 ring-emerald-200 text-emerald-600'
+                : 'border-blue-500 ring-2 ring-blue-100'
+            }`}
+          >
+            {typedAnswer || <span className="text-slate-300 dark:text-slate-600">?</span>}
+          </div>
+        </div>
+
+        {/* Interactive Number Keypad */}
+        <div className="w-full max-w-xs">
+          <NumberKeypad
+            onDigit={handleDigit}
+            onDelete={handleDeleteDigit}
+            onSubmit={handleSubmitAnswer}
+            currentValue={typedAnswer}
+            maxDigits={2}
+          />
+        </div>
+
+        {/* Success Overlay */}
+        {isSuccess && (
+          <motion.div
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="absolute inset-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm flex flex-col items-center justify-center z-20 gap-3"
+          >
+            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 animate-bounce">
+              <CheckCircle2 className="w-10 h-10" />
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+              Spot On! There are {targetCount} {itemType.label}!
+            </h3>
+            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+              Loading next count challenge...
+            </p>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}

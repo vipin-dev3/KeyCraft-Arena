@@ -41,10 +41,18 @@ import {
   Eye,
   EyeOff,
   ToggleLeft,
-  ToggleRight
+  ToggleRight,
+  Calculator,
+  Hash,
+  Type,
+  Grid
 } from 'lucide-react';
 import VirtualKeyboard, { FINGER_ZONES } from '../keyboard/VirtualKeyboard';
 import StickerAlbumModal from '../kids/StickerAlbumModal';
+import AlphabetGame from '../kids/games/AlphabetGame';
+import CountingGame from '../kids/games/CountingGame';
+import MultiplicationGame from '../kids/games/MultiplicationGame';
+import PictureMathGame from '../kids/games/PictureMathGame';
 import soundEngine from '../../utils/soundEngine';
 import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
 import {
@@ -81,6 +89,9 @@ const ICON_COMPONENTS = {
 };
 
 export default function KidsMode({ customContent = null, onOpenBadges = () => {} }) {
+  // Kids Active Learning Activity: 'words' | 'alphabets' | 'counting' | 'multiplication' | 'math'
+  const [kidsActivity, setKidsActivity] = useState('words');
+
   // Current active difficulty level (1 to 4)
   const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [isLevelSelectorOpen, setIsLevelSelectorOpen] = useState(false);
@@ -280,6 +291,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   // Physical keyboard listener
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (kidsActivity !== 'words') return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.key === 'Tab') return;
 
@@ -314,9 +326,58 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   }, [processKey, nextMissingIndex, missingIndices, typedLetters, goToNextWord]);
 
   return (
-    <div className="w-full flex flex-col items-center gap-6 max-w-4xl mx-auto font-kids">
-      {/* Top Banner: Level Switcher, Sticker Book, Listen, and Learning Hints Mode Switch */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
+    <div className="w-full flex flex-col items-center gap-5 max-w-4xl mx-auto font-kids px-2 sm:px-0">
+      {/* 5-Activity Navigation Bar for Kids */}
+      <div className="w-full p-1.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-amber-200/90 dark:border-amber-900/60 shadow-sm flex items-center gap-1.5 overflow-x-auto select-none">
+        {[
+          { id: 'words', label: 'Word Builder', sub: 'Stories & Levels', icon: Layers, color: 'text-amber-600' },
+          { id: 'alphabets', label: 'Alphabets A-Z', sub: 'A for Apple', icon: Type, color: 'text-rose-600' },
+          { id: 'counting', label: 'Count Items', sub: 'How Many?', icon: Hash, color: 'text-blue-600' },
+          { id: 'multiplication', label: 'Times Tables', sub: '3 × 4 = ?', icon: Grid, color: 'text-indigo-600' },
+          { id: 'math', label: 'Picture Math', sub: 'Add & Subtract', icon: Calculator, color: 'text-emerald-600' },
+        ].map((act) => {
+          const Icon = act.icon;
+          const isActive = kidsActivity === act.id;
+
+          return (
+            <button
+              key={act.id}
+              type="button"
+              onClick={() => {
+                soundEngine.playKeyClick('enter');
+                setKidsActivity(act.id);
+              }}
+              className={`flex-1 min-w-[125px] sm:min-w-[140px] py-2 px-2.5 rounded-2xl transition-all flex items-center gap-2 text-left active:scale-95 ${
+                isActive
+                  ? 'bg-amber-400 text-slate-950 shadow-sm font-black scale-[1.02]'
+                  : 'hover:bg-amber-100/50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                isActive ? 'bg-white text-slate-900 shadow-xs' : 'bg-slate-100 dark:bg-slate-800 ' + act.color
+              }`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="overflow-hidden">
+                <div className="text-xs font-black truncate leading-tight">{act.label}</div>
+                <div className="text-[10px] opacity-75 font-bold truncate leading-tight">{act.sub}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Render Active Mini-Game */}
+      {kidsActivity === 'alphabets' && <AlphabetGame />}
+      {kidsActivity === 'counting' && <CountingGame />}
+      {kidsActivity === 'multiplication' && <MultiplicationGame />}
+      {kidsActivity === 'math' && <PictureMathGame />}
+
+      {/* Primary Word Builder & Island Levels Mode */}
+      {kidsActivity === 'words' && (
+        <>
+          {/* Top Banner: Level Switcher, Sticker Book, Listen, and Learning Hints Mode Switch */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
         {/* Level Switcher */}
         <div className="relative">
           <button
@@ -786,6 +847,8 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           showFingerZones={isHintVisible}
           isKidsMode={true}
         />
+      )}
+        </>
       )}
 
       {/* Collectible Sticker Album & Canvas Modal */}

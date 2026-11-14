@@ -174,7 +174,7 @@ export default function Navbar({
         </div>
 
         {/* Control Tools */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-end">
           {/* User Profile Pill & Quick Register */}
           <div className="flex items-center gap-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-0.5 shadow-sm">
             <button
