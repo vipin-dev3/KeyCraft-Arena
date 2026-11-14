@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   PLACED_STICKERS: 'keycraft_placed_stickers_v1',
   CUSTOM_SANDBOX: 'keycraft_custom_sandbox_v1',
   THEME_PREFERENCE: 'keycraft_theme_pref_v1',
+  KIDS_HINTS: 'keycraft_kids_hints_enabled_v1',
 };
 
 const DEFAULT_STATS = {
@@ -161,7 +162,7 @@ export const checkAndUnlockBadges = (stats, latestRun = {}) => {
 export const getUnlockedStickers = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.STICKERS);
-    if (!raw) return ['sticker-cat']; // starter companion sticker
+    if (!raw) return ['sticker-cat'];
     return JSON.parse(raw);
   } catch {
     return ['sticker-cat'];
@@ -176,7 +177,6 @@ export const unlockSticker = (stickerId) => {
       const updated = [...current, stickerId];
       localStorage.setItem(STORAGE_KEYS.STICKERS, JSON.stringify(updated));
 
-      // Check if sticker collector badge should unlock
       if (updated.length >= 5) {
         unlockBadge('sticker_collector');
       }
@@ -193,7 +193,6 @@ export const getPlacedStickers = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PLACED_STICKERS);
     if (!raw) {
-      // Default cute placement
       return [
         { id: 'placed-1', stickerId: 'sticker-cat', x: 25, y: 55, scale: 1 },
         { id: 'placed-2', stickerId: 'sticker-sun', x: 75, y: 20, scale: 1.1 }
@@ -208,6 +207,28 @@ export const getPlacedStickers = () => {
 export const savePlacedStickers = (placedList) => {
   try {
     localStorage.setItem(STORAGE_KEYS.PLACED_STICKERS, JSON.stringify(placedList));
+  } catch {
+    // ignore
+  }
+};
+
+// ==========================================
+// KIDS HINTS PREFERENCE
+// ==========================================
+
+export const getKidsHintsEnabled = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.KIDS_HINTS);
+    if (raw === null) return true; // Enabled by default for early learners
+    return JSON.parse(raw);
+  } catch {
+    return true;
+  }
+};
+
+export const saveKidsHintsEnabled = (enabled) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.KIDS_HINTS, JSON.stringify(enabled));
   } catch {
     // ignore
   }

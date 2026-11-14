@@ -37,13 +37,23 @@ import {
   Leaf,
   CloudSun,
   ChevronDown,
-  Speaker
+  Speaker,
+  Eye,
+  EyeOff,
+  ToggleLeft,
+  ToggleRight
 } from 'lucide-react';
 import VirtualKeyboard, { FINGER_ZONES } from '../keyboard/VirtualKeyboard';
 import StickerAlbumModal from '../kids/StickerAlbumModal';
 import soundEngine from '../../utils/soundEngine';
 import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
-import { recordSessionResult, unlockSticker, getUnlockedStickers } from '../../utils/storage';
+import {
+  recordSessionResult,
+  unlockSticker,
+  getUnlockedStickers,
+  getKidsHintsEnabled,
+  saveKidsHintsEnabled
+} from '../../utils/storage';
 
 const ICON_COMPONENTS = {
   Cat,
@@ -80,6 +90,10 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const [newlyUnlockedSticker, setNewlyUnlockedSticker] = useState(null);
   const [unlockedStickersCount, setUnlockedStickersCount] = useState(getUnlockedStickers().length);
 
+  // Learning Hints / Suggestions: Enable / Disable Mode
+  const [hintsEnabled, setHintsEnabled] = useState(getKidsHintsEnabled());
+  const [peekHint, setPeekHint] = useState(false); // Temporary 3.5s peek if hints are disabled
+
   // Filter content by selected level
   const levelFilteredContent = useMemo(() => {
     if (customContent && customContent.length > 0) {
@@ -93,12 +107,31 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const [typedLetters, setTypedLetters] = useState({});
   const [activeKey, setActiveKey] = useState('');
   const [completedWordsCount, setCompletedWordsCount] = useState(0);
-  const [showHint, setShowHint] = useState(true); // Suggestion enabled by default for beginner comfort
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [balloonAltitude, setBalloonAltitude] = useState(1);
   const [steppingStoneIndex, setSteppingStoneIndex] = useState(0);
   const [isSuccessAnimated, setIsSuccessAnimated] = useState(false);
   const [levelCleared, setLevelCleared] = useState(false);
+
+  // Toggle hints enable/disable mode
+  const handleToggleHints = () => {
+    const nextVal = !hintsEnabled;
+    setHintsEnabled(nextVal);
+    saveKidsHintsEnabled(nextVal);
+    soundEngine.playKeyClick('enter');
+  };
+
+  // Temporary peek helper when hints are disabled
+  const handleTriggerPeek = () => {
+    setPeekHint(true);
+    soundEngine.playKeyClick('normal');
+    setTimeout(() => {
+      setPeekHint(false);
+    }, 3500);
+  };
+
+  // Active hint visibility: either permanently enabled OR temporarily peeking
+  const isHintVisible = hintsEnabled || peekHint;
 
   // Sync index when level changes
   useEffect(() => {
@@ -106,6 +139,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
     setTypedLetters({});
     setIsSuccessAnimated(false);
     setLevelCleared(false);
+    setPeekHint(false);
   }, [selectedLevelId]);
 
   const currentItem = levelFilteredContent[currentIndex] || levelFilteredContent[0];
@@ -131,7 +165,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
     if (!expectedKey) return null;
     const lowerKey = expectedKey.toLowerCase();
     
-    // Look up finger zone in mapping
     if (['1','q','a','z'].includes(lowerKey)) return FINGER_ZONES.LEFT_PINKY;
     if (['2','w','s','x'].includes(lowerKey)) return FINGER_ZONES.LEFT_RING;
     if (['3','e','d','c'].includes(lowerKey)) return FINGER_ZONES.LEFT_MIDDLE;
@@ -164,6 +197,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
     setTypedLetters({});
     setIsSuccessAnimated(false);
     setNewlyUnlockedSticker(null);
+    setPeekHint(false);
 
     const nextIdx = currentIndex + 1;
     if (nextIdx >= levelFilteredContent.length) {
@@ -281,7 +315,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
 
   return (
     <div className="w-full flex flex-col items-center gap-6 max-w-4xl mx-auto font-kids">
-      {/* Top Banner: Level Switcher & Tools */}
+      {/* Top Banner: Level Switcher, Sticker Book, Listen, and Learning Hints Mode Switch */}
       <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
         {/* Level Switcher */}
         <div className="relative">
@@ -343,7 +377,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Sticker Album */}
           <button
             type="button"
@@ -351,11 +385,11 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
               soundEngine.playKeyClick('normal');
               setIsStickerAlbumOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 text-slate-900 border border-amber-400 shadow-sm hover:shadow transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 text-slate-900 border border-amber-400 shadow-sm hover:shadow transition-all active:scale-95"
             title="Open Kids Sticker Album & Canvas"
           >
             <Palette className="w-4 h-4 text-slate-900" />
-            <span>Sticker Book</span>
+            <span>Stickers</span>
             <span className="px-1.5 py-0.2 rounded-full bg-white/80 text-[10px] font-black text-amber-900">
               {unlockedStickersCount}
             </span>
@@ -366,7 +400,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             type="button"
             onClick={handleSpeakWord}
             disabled={isSpeaking}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
               isSpeaking
                 ? 'bg-sky-100 text-sky-700 border-sky-300 animate-pulse'
                 : 'bg-white text-slate-700 hover:bg-sky-50 border-slate-200'
@@ -377,20 +411,42 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             <span className="hidden sm:inline">Listen</span>
           </button>
 
-          {/* Suggestion / Hint Toggle */}
-          <button
-            type="button"
-            onClick={() => setShowHint(!showHint)}
-            className={`px-3 py-2 rounded-2xl text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
-              showHint
-                ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-inner'
-                : 'bg-white text-slate-700 hover:bg-amber-50 border-slate-200'
+          {/* Prominent Learning Hints Enable / Disable Toggle Switch */}
+          <div
+            onClick={handleToggleHints}
+            className={`cursor-pointer select-none flex items-center gap-2 px-3 py-1.5 rounded-2xl border transition-all shadow-sm active:scale-95 ${
+              hintsEnabled
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-white border-slate-200 text-slate-600'
             }`}
-            title="Toggle suggestion hint"
+            title={hintsEnabled ? 'Hints are ON: Click to disable hints' : 'Hints are OFF: Click to enable hints'}
           >
-            <HelpCircle className="w-4 h-4 text-amber-600" />
-            <span className="hidden sm:inline">Suggestion</span>
-          </button>
+            {hintsEnabled ? (
+              <Eye className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <EyeOff className="w-4 h-4 text-slate-400" />
+            )}
+
+            <div className="flex flex-col text-left">
+              <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 leading-none">
+                Hints
+              </span>
+              <span className={`text-xs font-black leading-tight ${hintsEnabled ? 'text-emerald-700' : 'text-slate-500'}`}>
+                {hintsEnabled ? 'Enabled' : 'Disabled'}
+              </span>
+            </div>
+
+            {/* Sliding Pill Toggle Switch */}
+            <div className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+              hintsEnabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+            }`}>
+              <motion.div
+                layout
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                className="w-4 h-4 rounded-full bg-white shadow-sm"
+              />
+            </div>
+          </div>
 
           {/* Trophies */}
           <button
@@ -548,7 +604,9 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                         ? isFilled
                           ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
                           : isNextTarget
-                          ? `${activeFingerZone?.color || 'bg-sky-50 border-sky-400 text-sky-800'} ring-4 ring-offset-2 ring-current animate-pulse`
+                          ? isHintVisible
+                            ? `${activeFingerZone?.color || 'bg-sky-50 border-sky-400 text-sky-800'} ring-4 ring-offset-2 ring-current animate-pulse`
+                            : 'bg-amber-50 border-amber-300 text-amber-700 ring-2 ring-amber-200'
                           : 'bg-amber-50 border-amber-300 text-amber-700'
                         : 'bg-white border-slate-200 text-slate-800'
                     }
@@ -557,12 +615,13 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                   {isMissingSlot ? (
                     isFilled ? (
                       typedLetters[charIdx]
-                    ) : showHint ? (
-                      /* Ghost letter suggestion when hint is active */
+                    ) : isHintVisible ? (
+                      /* Ghost letter suggestion when hints are active */
                       <span className="opacity-30 font-mono font-bold animate-pulse text-current">
                         {char}
                       </span>
                     ) : (
+                      /* Clean blank when hints are disabled */
                       <span className="text-slate-300 font-mono">_</span>
                     )
                   ) : (
@@ -582,9 +641,9 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             )}
           </div>
 
-          {/* Enhanced Interactive Suggestion / Tip Box */}
+          {/* Interactive Suggestion / Tip Box (Only when Hints are Enabled or Peeking) */}
           <AnimatePresence>
-            {showHint && nextMissingIndex !== -1 && (
+            {isHintVisible && nextMissingIndex !== -1 && (
               <motion.div
                 initial={{ opacity: 0, y: 6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -602,8 +661,13 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                     </span>
                   </div>
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">
-                      Suggestion & Helper
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-80 flex items-center gap-1.5">
+                      <span>Suggestion & Helper</span>
+                      {peekHint && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-black/10 text-[9px] font-bold">
+                          Peeking
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs sm:text-sm font-bold text-slate-900">
                       Press <strong className="uppercase underline decoration-2">{expectedKey}</strong> with your <span className="font-extrabold">{activeFingerZone?.name || 'finger'}</span>
@@ -624,6 +688,25 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Quick Peek Hint Banner when Hints are Disabled */}
+          {!hintsEnabled && !peekHint && nextMissingIndex !== -1 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="mb-5 flex items-center gap-2 text-xs text-slate-500"
+            >
+              <span>Hints are disabled (Challenge Mode).</span>
+              <button
+                type="button"
+                onClick={handleTriggerPeek}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold active:scale-95 transition-all"
+              >
+                <Eye className="w-3.5 h-3.5 text-amber-700" />
+                <span>Peek Hint (3s)</span>
+              </button>
+            </motion.div>
+          )}
 
           {/* Newly Unlocked Sticker Reward Alert */}
           <AnimatePresence>
@@ -678,6 +761,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                   setTypedLetters({});
                   setIsSuccessAnimated(false);
                   setNewlyUnlockedSticker(null);
+                  setPeekHint(false);
                 }}
                 className="p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600"
                 title="Replay word"
@@ -693,13 +777,13 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         </motion.div>
       )}
 
-      {/* Visual Keyboard with Highlighted Next Key & Color-Coded Finger Zones */}
+      {/* Visual Keyboard: Next-key and finger hints respect the enabled/disabled state */}
       {!levelCleared && (
         <VirtualKeyboard
-          nextKey={expectedKey}
+          nextKey={isHintVisible ? expectedKey : ''}
           activeKey={activeKey}
           onKeyPress={(key) => processKey(key)}
-          showFingerZones={true}
+          showFingerZones={isHintVisible}
           isKidsMode={true}
         />
       )}
