@@ -1,0 +1,243 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  X,
+  Trophy,
+  Award,
+  Flame,
+  Zap,
+  Gauge,
+  Wind,
+  Target,
+  Code,
+  ShieldAlert,
+  BookOpen,
+  Lock,
+  CheckCircle2,
+  RotateCcw,
+  BarChart2
+} from 'lucide-react';
+import { trophyCatalog } from '../../data/typingContent';
+import { getStoredStats, getUnlockedBadges, saveStats } from '../../utils/storage';
+
+const BADGE_ICONS = {
+  BookOpen,
+  Flame,
+  Zap,
+  Gauge,
+  Wind,
+  Trophy,
+  Target,
+  Code,
+  ShieldAlert,
+  Sparkle: Award, // Clean human award icon instead of sparkle cliché
+};
+
+export default function TrophyDrawer({ isOpen, onClose }) {
+  const [stats, setStats] = useState(getStoredStats());
+  const [unlockedBadges, setUnlockedBadges] = useState(getUnlockedBadges());
+  const [activeTab, setActiveTab] = useState('badges'); // 'badges' | 'records'
+
+  useEffect(() => {
+    if (isOpen) {
+      setStats(getStoredStats());
+      setUnlockedBadges(getUnlockedBadges());
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleResetStats = () => {
+    if (window.confirm("Are you sure you want to reset all lifetime typing statistics and unlocked badges?")) {
+      localStorage.removeItem('keycraft_stats_v1');
+      localStorage.removeItem('keycraft_unlocked_badges_v1');
+      setStats(getStoredStats());
+      setUnlockedBadges(getUnlockedBadges());
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/60 backdrop-blur-sm">
+        <motion.div
+          initial={{ opacity: 0, x: 100 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 100 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+          className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
+        >
+          {/* Top Bar */}
+          <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 border border-amber-200 dark:border-amber-800 flex items-center justify-center">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-slate-900 dark:text-white">
+                  Trophies & Records
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {unlockedBadges.length} of {trophyCatalog.length} Milestones Achieved
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Navigation Tabs */}
+          <div className="flex border-b border-slate-100 dark:border-slate-800 px-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab('badges')}
+              className={`py-3 px-4 font-bold text-xs border-b-2 transition-all flex items-center gap-2 ${
+                activeTab === 'badges'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              <span>Badges ({unlockedBadges.length}/{trophyCatalog.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('records')}
+              className={`py-3 px-4 font-bold text-xs border-b-2 transition-all flex items-center gap-2 ${
+                activeTab === 'records'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <BarChart2 className="w-4 h-4" />
+              <span>Career Records</span>
+            </button>
+          </div>
+
+          {/* Tab Content */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            {activeTab === 'badges' ? (
+              <div className="grid grid-cols-1 gap-3">
+                {trophyCatalog.map((badge) => {
+                  const isUnlocked = unlockedBadges.includes(badge.id);
+                  const IconComp = BADGE_ICONS[badge.icon] || Award;
+
+                  return (
+                    <div
+                      key={badge.id}
+                      className={`p-4 rounded-2xl border transition-all flex items-start gap-4 ${
+                        isUnlocked
+                          ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60 shadow-sm'
+                          : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 opacity-60'
+                      }`}
+                    >
+                      <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                        isUnlocked
+                          ? 'bg-amber-400 text-slate-900 shadow-md ring-4 ring-amber-100 dark:ring-amber-950'
+                          : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+                      }`}>
+                        {isUnlocked ? (
+                          <IconComp className="w-5 h-5" />
+                        ) : (
+                          <Lock className="w-4 h-4" />
+                        )}
+                      </div>
+
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                            {badge.name}
+                          </h4>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                            {badge.tier}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                          {badge.description}
+                        </p>
+                        {isUnlocked && (
+                          <div className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Unlocked & Recorded</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Career Telemetry Summary */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Top Net Speed</span>
+                    <strong className="text-2xl font-black text-blue-600 dark:text-blue-400">{stats.topNetWpm} WPM</strong>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Peak Raw Speed</span>
+                    <strong className="text-2xl font-black text-slate-800 dark:text-slate-200">{stats.topRawWpm} WPM</strong>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Completed Runs</span>
+                    <strong className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.completedSessions}</strong>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Kids Puzzles Solved</span>
+                    <strong className="text-2xl font-black text-amber-500">{stats.kidsWordsSolved}</strong>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Max Combo Multiplier</span>
+                    <strong className="text-2xl font-black text-indigo-500">{stats.maxCombo}x</strong>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase block">Total Words Typed</span>
+                    <strong className="text-2xl font-black text-slate-800 dark:text-slate-200">{stats.totalWordsTyped}</strong>
+                  </div>
+                </div>
+
+                {/* Problematic Keys History */}
+                <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
+                    Lifetime Problematic Keys
+                  </h4>
+                  {Object.keys(stats.problematicKeys || {}).length === 0 ? (
+                    <p className="text-xs text-slate-400">No recorded key errors yet.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {Object.entries(stats.problematicKeys)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 10)
+                        .map(([k, count]) => (
+                          <div key={k} className="px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 text-xs font-mono font-bold border border-rose-200 dark:border-rose-900">
+                            {k === ' ' ? 'Space' : k.toUpperCase()}: {count}
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Reset Action */}
+                <div className="pt-4">
+                  <button
+                    type="button"
+                    onClick={handleResetStats}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-rose-500 hover:text-rose-700 hover:underline"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset All Lifetime Data</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+}

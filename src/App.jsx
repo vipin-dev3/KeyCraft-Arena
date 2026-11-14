@@ -1,0 +1,151 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import Navbar from './components/Navbar';
+import KidsMode from './components/modes/KidsMode';
+import MediumMode from './components/modes/MediumMode';
+import HardMode from './components/modes/HardMode';
+import CustomSandboxModal from './components/modals/CustomSandboxModal';
+import TrophyDrawer from './components/modals/TrophyDrawer';
+import soundEngine from './utils/soundEngine';
+import { getUnlockedBadges, getStoredStats } from './utils/storage';
+
+export default function App() {
+  const [currentMode, setCurrentMode] = useState('medium'); // 'kids' | 'medium' | 'hard'
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isMuted, setIsMuted] = useState(soundEngine.isMuted);
+
+  // Modals
+  const [isSandboxOpen, setIsSandboxOpen] = useState(false);
+  const [isTrophiesOpen, setIsTrophiesOpen] = useState(false);
+
+  // Custom sandbox session content
+  const [customContentMap, setCustomContentMap] = useState({
+    kids: null,
+    medium: null,
+    hard: null,
+  });
+
+  // Track unlocked badges count for badge pill
+  const [unlockedBadgesCount, setUnlockedBadgesCount] = useState(getUnlockedBadges().length);
+
+  // Sound Engine sync
+  useEffect(() => {
+    const unsub = soundEngine.subscribe((muted) => {
+      setIsMuted(muted);
+    });
+    return unsub;
+  }, []);
+
+  // Update HTML class when dark mode changes
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  // Handle Mode switching with distinct theme styling
+  const handleSelectMode = (mode) => {
+    soundEngine.playKeyClick('enter');
+    setCurrentMode(mode);
+    setUnlockedBadgesCount(getUnlockedBadges().length);
+  };
+
+  // Custom content applicator
+  const handleApplyCustomContent = (content, targetMode) => {
+    setCustomContentMap(prev => ({
+      ...prev,
+      [targetMode]: content,
+    }));
+    setCurrentMode(targetMode);
+  };
+
+  // Theme-specific container classes
+  const getThemeWrapperClass = () => {
+    if (currentMode === 'kids') {
+      return 'bg-[#FFFDF5] text-slate-900 font-kids selection:bg-amber-200';
+    }
+    if (currentMode === 'medium') {
+      return 'bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-200 dark:selection:bg-blue-900';
+    }
+    // Hard mode: high contrast editorial focus mode
+    return isDarkMode
+      ? 'bg-[#0B0F19] text-slate-100 font-mono selection:bg-sky-900'
+      : 'bg-white text-slate-900 font-mono selection:bg-sky-200';
+  };
+
+  return (
+    <div className={`min-h-screen flex flex-col transition-colors duration-300 ${getThemeWrapperClass()}`}>
+      {/* Dynamic Background Accents */}
+      {currentMode === 'kids' && (
+        <div className="fixed inset-0 pointer-events-none opacity-40 overflow-hidden">
+          <div className="absolute top-10 left-10 w-96 h-96 bg-amber-200/50 rounded-full blur-3xl" />
+          <div className="absolute bottom-10 right-10 w-96 h-96 bg-sky-200/50 rounded-full blur-3xl" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-rose-200/30 rounded-full blur-3xl" />
+        </div>
+      )}
+
+      {currentMode === 'medium' && (
+        <div className="fixed inset-0 pointer-events-none opacity-30 dark:opacity-20 overflow-hidden">
+          <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-blue-400/20 dark:bg-blue-600/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-10 left-1/4 w-[500px] h-[500px] bg-emerald-400/20 dark:bg-emerald-600/10 rounded-full blur-3xl" />
+        </div>
+      )}
+
+      {/* Main Navigation Bar */}
+      <Navbar
+        currentMode={currentMode}
+        onSelectMode={handleSelectMode}
+        isMuted={isMuted}
+        onToggleMute={() => soundEngine.toggleMute()}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        onOpenSandbox={() => setIsSandboxOpen(true)}
+        onOpenTrophies={() => setIsTrophiesOpen(true)}
+        unlockedBadgesCount={unlockedBadgesCount}
+      />
+
+      {/* Main Interactive Gameplay Container */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-center relative z-10">
+        {currentMode === 'kids' && (
+          <KidsMode
+            customContent={customContentMap.kids}
+            onOpenBadges={() => setIsTrophiesOpen(true)}
+          />
+        )}
+
+        {currentMode === 'medium' && (
+          <MediumMode
+            customContent={customContentMap.medium}
+            onOpenBadges={() => setIsTrophiesOpen(true)}
+            onChangeMode={() => handleSelectMode('hard')}
+          />
+        )}
+
+        {currentMode === 'hard' && (
+          <HardMode
+            customContent={customContentMap.hard}
+            onOpenBadges={() => setIsTrophiesOpen(true)}
+            onChangeMode={() => handleSelectMode('medium')}
+          />
+        )}
+      </main>
+
+      {/* Modals */}
+      <CustomSandboxModal
+        isOpen={isSandboxOpen}
+        onClose={() => setIsSandboxOpen(false)}
+        onApplyCustomContent={handleApplyCustomContent}
+        activeMode={currentMode}
+      />
+
+      <TrophyDrawer
+        isOpen={isTrophiesOpen}
+        onClose={() => {
+          setIsTrophiesOpen(false);
+          setUnlockedBadgesCount(getUnlockedBadges().length);
+        }}
+      />
+    </div>
+  );
+}

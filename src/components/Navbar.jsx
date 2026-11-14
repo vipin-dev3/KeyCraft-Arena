@@ -1,0 +1,157 @@
+import React from 'react';
+import {
+  Volume2,
+  VolumeX,
+  Trophy,
+  FileEdit,
+  Sun,
+  Moon,
+  Keyboard,
+  Sparkles,
+  Zap,
+  BookOpen,
+  Terminal,
+  Layers
+} from 'lucide-react';
+
+export default function Navbar({
+  currentMode = 'medium',
+  onSelectMode = () => {},
+  isMuted = false,
+  onToggleMute = () => {},
+  isDarkMode = false,
+  onToggleDarkMode = () => {},
+  onOpenSandbox = () => {},
+  onOpenTrophies = () => {},
+  unlockedBadgesCount = 1,
+}) {
+  const modes = [
+    {
+      id: 'kids',
+      label: 'Kids Discovery',
+      badge: 'Easy',
+      desc: 'Fill-in-the-blanks & clues',
+      icon: BookOpen,
+      activeColor: 'bg-amber-400 text-slate-900 shadow-sm border-amber-500',
+    },
+    {
+      id: 'medium',
+      label: 'Arcade Flow',
+      badge: 'Medium',
+      desc: '60s combo sprints',
+      icon: Zap,
+      activeColor: 'bg-blue-600 text-white shadow-sm border-blue-700',
+    },
+    {
+      id: 'hard',
+      label: 'Precision Pro',
+      badge: 'Hard',
+      desc: 'Code syntax & sudden death',
+      icon: Terminal,
+      activeColor: 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm border-slate-950 dark:border-sky-400',
+    },
+  ];
+
+  return (
+    <header className="w-full max-w-6xl mx-auto mb-6 px-4 pt-4 sm:pt-6">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-3.5 sm:p-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
+        {/* Brand & App Title */}
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+            <Keyboard className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                KeyCraft Arena
+              </h1>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                v2.0
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              Multi-Tier Adaptive Typing Engine
+            </p>
+          </div>
+        </div>
+
+        {/* 3 Skill Mode Tabs */}
+        <div className="flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
+          {modes.map((mode) => {
+            const Icon = mode.icon;
+            const isActive = currentMode === mode.id;
+
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => onSelectMode(mode.id)}
+                className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  isActive
+                    ? mode.activeColor
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 flex-shrink-0" />
+                <span className="hidden sm:inline">{mode.label}</span>
+                <span className="sm:hidden">{mode.badge}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Control Tools (Sound, Sandbox, Trophies, Dark Mode) */}
+        <div className="flex items-center gap-2">
+          {/* Custom Sandbox */}
+          <button
+            type="button"
+            onClick={onOpenSandbox}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
+            title="Paste custom text or vocabulary"
+          >
+            <FileEdit className="w-4 h-4 text-blue-500" />
+            <span className="hidden md:inline">Custom Sandbox</span>
+          </button>
+
+          {/* Trophy Cabinet */}
+          <button
+            type="button"
+            onClick={onOpenTrophies}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
+            title="View unlocked badges and high scores"
+          >
+            <Trophy className="w-4 h-4 text-amber-500" />
+            <span className="hidden md:inline">Badges</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+              {unlockedBadgesCount}
+            </span>
+          </button>
+
+          {/* Sound Toggle */}
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className={`p-2.5 rounded-xl border shadow-sm transition-all active:scale-95 ${
+              isMuted
+                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+            }`}
+            title={isMuted ? 'Sound Muted' : 'Procedural Audio On'}
+          >
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-emerald-500" />}
+          </button>
+
+          {/* Dark / Focus Mode Toggle */}
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="p-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 shadow-sm transition-all active:scale-95"
+            title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Focus Theme'}
+          >
+            {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
