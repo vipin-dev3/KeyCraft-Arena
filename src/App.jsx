@@ -7,10 +7,12 @@ import HardMode from './components/modes/HardMode';
 import CustomSandboxModal from './components/modals/CustomSandboxModal';
 import TrophyDrawer from './components/modals/TrophyDrawer';
 import AuthProfileModal from './components/modals/AuthProfileModal';
+import LocalDuelModal from './components/modals/LocalDuelModal';
 import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges, getStoredStats } from './utils/storage';
+import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
 
 export default function App() {
   // Navigation view: 'home' | 'game'
@@ -30,6 +32,11 @@ export default function App() {
   const [isSandboxOpen, setIsSandboxOpen] = useState(false);
   const [isTrophiesOpen, setIsTrophiesOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isDuelOpen, setIsDuelOpen] = useState(false);
+
+  // Multilingual preference & PWA install prompt
+  const [selectedLanguage, setSelectedLanguage] = useState(getSavedLanguage());
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
 
   // Custom sandbox session content
   const [customContentMap, setCustomContentMap] = useState({
@@ -64,6 +71,35 @@ export default function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDarkMode]);
+
+  // Listen for PWA beforeinstallprompt event
+  useEffect(() => {
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+  }, []);
+
+  const handleInstallApp = async () => {
+    soundEngine.playKeyClick('enter');
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    } else {
+      alert("KeyCraft Arena is PWA Ready!\n\n• On Chrome/Edge: Click the install icon in your address bar.\n• On iOS Safari: Tap Share -> 'Add to Home Screen'.\n• On Android: Tap the menu (three dots) -> 'Install app'.");
+    }
+  };
+
+  const handleSelectLanguage = (langId) => {
+    setSelectedLanguage(langId);
+    saveLanguage(langId);
+    soundEngine.playKeyClick('enter');
+  };
 
   const handleSelectMode = (mode) => {
     soundEngine.playKeyClick('enter');
@@ -138,6 +174,10 @@ export default function App() {
           onOpenRegistration={() => setIsRegisteringNewUser(true)}
           onOpenSandbox={() => setIsSandboxOpen(true)}
           onOpenTrophies={() => setIsTrophiesOpen(true)}
+          onOpenDuel={() => setIsDuelOpen(true)}
+          selectedLanguage={selectedLanguage}
+          onSelectLanguage={handleSelectLanguage}
+          onInstallApp={handleInstallApp}
           unlockedBadgesCount={unlockedBadgesCount}
           isMuted={isMuted}
           onToggleMute={() => soundEngine.toggleMute()}
@@ -176,6 +216,10 @@ export default function App() {
             onOpenTrophies={() => setIsTrophiesOpen(true)}
             onOpenProfile={() => setIsProfileOpen(true)}
             onOpenRegistration={() => setIsRegisteringNewUser(true)}
+            onOpenDuel={() => setIsDuelOpen(true)}
+            selectedLanguage={selectedLanguage}
+            onSelectLanguage={handleSelectLanguage}
+            onInstallApp={handleInstallApp}
             unlockedBadgesCount={unlockedBadgesCount}
             activeUser={activeUser}
           />
@@ -186,6 +230,7 @@ export default function App() {
               <KidsMode
                 customContent={customContentMap.kids}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                selectedLanguage={selectedLanguage}
               />
             )}
 
@@ -238,6 +283,12 @@ export default function App() {
           setIsProfileOpen(false);
           setCurrentView('home');
         }}
+      />
+
+      <LocalDuelModal
+        isOpen={isDuelOpen}
+        onClose={() => setIsDuelOpen(false)}
+        activeUser={activeUser}
       />
     </div>
   );

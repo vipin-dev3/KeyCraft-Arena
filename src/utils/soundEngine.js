@@ -15,6 +15,7 @@ class SoundEngine {
   constructor() {
     this.audioCtx = null;
     this.isMuted = false;
+    this.volume = 0.8; // 0.0 to 1.0
     this.switchProfile = 'default';
     this.listeners = new Set();
 
@@ -22,10 +23,13 @@ class SoundEngine {
     try {
       const savedMute = localStorage.getItem('keycraft_sound_muted');
       if (savedMute !== null) this.isMuted = JSON.parse(savedMute);
+      const savedVol = localStorage.getItem('keycraft_sound_volume');
+      if (savedVol !== null) this.volume = parseFloat(savedVol);
       const savedProfile = localStorage.getItem('keycraft_switch_profile');
       if (savedProfile) this.switchProfile = savedProfile;
     } catch {
       this.isMuted = false;
+      this.volume = 0.8;
       this.switchProfile = 'default';
     }
   }
@@ -58,6 +62,21 @@ class SoundEngine {
     return this.isMuted;
   }
 
+  setVolume(volume) {
+    const clamped = Math.max(0, Math.min(1, parseFloat(volume) || 0));
+    this.volume = clamped;
+    try {
+      localStorage.setItem('keycraft_sound_volume', clamped.toString());
+    } catch {
+      // ignore
+    }
+    this.notify();
+  }
+
+  getVolume() {
+    return this.volume;
+  }
+
   setSwitchProfile(profileId) {
     this.switchProfile = profileId;
     try {
@@ -78,14 +97,16 @@ class SoundEngine {
   }
 
   notify() {
-    this.listeners.forEach((fn) => fn({ isMuted: this.isMuted, profile: this.switchProfile }));
+    this.listeners.forEach((fn) =>
+      fn({ isMuted: this.isMuted, volume: this.volume, profile: this.switchProfile })
+    );
   }
 
   /**
-   * Procedural Mechanical Keystroke Click with Profile Customization
+   * Procedural Mechanical Keystroke Click with Profile Customization & Dynamic Pitch Bending
    */
-  playKeyClick(keyType = 'normal') {
-    if (this.isMuted) return;
+  playKeyClick(keyType = 'normal', pitchMultiplier = 1) {
+    if (this.isMuted || this.volume <= 0) return;
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
@@ -99,28 +120,28 @@ class SoundEngine {
     }
 
     // Determine frequencies and envelope parameters per profile
-    let baseFreq = 780;
+    let baseFreq = 780 * (pitchMultiplier || 1);
     let duration = 0.038;
-    let volume = 0.14;
-    let filterFreq = 1400;
+    let volume = 0.14 * this.volume;
+    let filterFreq = 1400 * (pitchMultiplier || 1);
 
     if (profile === 'blue') {
       // High clicky transient
-      baseFreq = 1100;
+      baseFreq = 1100 * (pitchMultiplier || 1);
       duration = 0.028;
-      volume = 0.16;
+      volume = 0.16 * this.volume;
       filterFreq = 3200;
     } else if (profile === 'brown') {
       // Deep warm tactile thock
-      baseFreq = 420;
+      baseFreq = 420 * (pitchMultiplier || 1);
       duration = 0.05;
-      volume = 0.18;
+      volume = 0.18 * this.volume;
       filterFreq = 700;
     } else if (profile === 'typewriter') {
       // Heavy mechanical lever
-      baseFreq = 320;
+      baseFreq = 320 * (pitchMultiplier || 1);
       duration = 0.065;
-      volume = 0.22;
+      volume = 0.22 * this.volume;
       filterFreq = 1100;
     }
 
@@ -191,7 +212,7 @@ class SoundEngine {
     osc.frequency.setValueAtTime(2489.02, now); // D#7 high pure bell tone
 
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.25, now + 0.005);
+    gain.gain.linearRampToValueAtTime(0.25 * this.volume, now + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
 
     osc.connect(gain);
@@ -221,7 +242,7 @@ class SoundEngine {
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(260, now);
 
-    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.setValueAtTime(0.25 * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     osc.connect(filter);
@@ -259,7 +280,7 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, noteTime);
 
       gain.gain.setValueAtTime(0, noteTime);
-      gain.gain.linearRampToValueAtTime(0.18, noteTime + 0.015);
+      gain.gain.linearRampToValueAtTime(0.18 * this.volume, noteTime + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.35);
 
       osc.connect(gain);
@@ -290,7 +311,7 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, noteTime);
 
       gain.gain.setValueAtTime(0, noteTime);
-      gain.gain.linearRampToValueAtTime(0.2, noteTime + 0.02);
+      gain.gain.linearRampToValueAtTime(0.2 * this.volume, noteTime + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.45);
 
       osc.connect(gain);
@@ -302,11 +323,24 @@ class SoundEngine {
   }
 
   /**
-   * Web Speech API
+   * Web Speech API with Multilingual & Volume Support
    */
-  speakWord(text, onEnd) {
+  speakWord(text, lang = 'en-US', onEnd = null) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      if (onEnd) onEnd();
+      if (typeof onEnd === 'function') onEnd();
+      return;
+    }
+
+    // Support caller passing onEnd as second parameter
+    let targetLang = lang;
+    let callback = onEnd;
+    if (typeof lang === 'function') {
+      callback = lang;
+      targetLang = 'en-US';
+    }
+
+    if (this.isMuted || this.volume <= 0) {
+      if (typeof callback === 'function') callback();
       return;
     }
 
@@ -314,24 +348,30 @@ class SoundEngine {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.88;
-      utterance.pitch = 1.1;
-      utterance.volume = this.isMuted ? 0 : 1;
+      utterance.pitch = 1.05;
+      utterance.volume = this.volume;
+      utterance.lang = targetLang;
 
       const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('David')));
+      const prefix = targetLang.slice(0, 2).toLowerCase();
+      const preferred = voices.find(v => 
+        v.lang.toLowerCase().startsWith(prefix) && 
+        (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('David') || v.name.includes('Luciana') || v.name.includes('Thomas'))
+      ) || voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+
       if (preferred) {
         utterance.voice = preferred;
       }
 
-      if (onEnd) {
-        utterance.onend = onEnd;
-        utterance.onerror = onEnd;
+      if (callback) {
+        utterance.onend = callback;
+        utterance.onerror = callback;
       }
 
       window.speechSynthesis.speak(utterance);
     } catch (e) {
       console.warn('Speech synthesis error:', e);
-      if (onEnd) onEnd();
+      if (callback) callback();
     }
   }
 

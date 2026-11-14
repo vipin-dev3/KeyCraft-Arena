@@ -10,6 +10,7 @@ const STORAGE_KEYS = {
   CUSTOM_SANDBOX: 'keycraft_custom_sandbox_v1',
   THEME_PREFERENCE: 'keycraft_theme_pref_v1',
   KIDS_HINTS: 'keycraft_kids_hints_enabled_v1',
+  STREAK: 'keycraft_daily_streak_v1',
 };
 
 const DEFAULT_STATS = {
@@ -84,6 +85,7 @@ export const recordSessionResult = ({
 
   saveStats(updated);
   checkAndUnlockBadges(updated, { netWpm, accuracy, maxCombo, isCodeMode, isSuddenDeath });
+  recordDailyActivity();
   return updated;
 };
 
@@ -251,5 +253,130 @@ export const saveCustomSandboxContent = (text) => {
     localStorage.setItem(STORAGE_KEYS.CUSTOM_SANDBOX, text);
   } catch {
     // ignore
+  }
+};
+
+// ==========================================
+// DAILY STREAK CALENDAR & MILESTONES
+// ==========================================
+
+const formatDateKey = (d) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+export const getDailyStreakData = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
+    const datesSet = new Set(parsed.activeDates || []);
+
+    const today = new Date();
+    const todayStr = formatDateKey(today);
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = formatDateKey(yesterday);
+
+    const isTodayActive = datesSet.has(todayStr);
+
+    let streak = 0;
+    let checkDate = new Date(today);
+    if (!isTodayActive) {
+      if (datesSet.has(yesterdayStr)) {
+        checkDate = new Date(yesterday);
+      } else {
+        checkDate = null;
+      }
+    }
+
+    if (checkDate) {
+      while (datesSet.has(formatDateKey(checkDate))) {
+        streak += 1;
+        checkDate.setDate(checkDate.getDate() - 1);
+      }
+    }
+
+    // Current week (Mon - Sun)
+    const currentDayOfWeek = today.getDay(); // 0 is Sun, 1 is Mon...
+    const mondayOffset = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + mondayOffset);
+
+    const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const dStr = formatDateKey(d);
+      return {
+        day: name,
+        date: dStr,
+        active: datesSet.has(dStr),
+        isToday: dStr === todayStr,
+      };
+    });
+
+    return {
+      currentStreak: streak,
+      longestStreak: Math.max(parsed.longestStreak || 0, streak),
+      isTodayActive,
+      weekDays,
+      activeDates: Array.from(datesSet)
+    };
+  } catch (err) {
+    return {
+      currentStreak: 0,
+      longestStreak: 0,
+      isTodayActive: false,
+      weekDays: [],
+      activeDates: []
+    };
+  }
+};
+
+export const recordDailyActivity = () => {
+  try {
+    const todayStr = formatDateKey(new Date());
+    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
+    const datesSet = new Set(parsed.activeDates || []);
+
+    datesSet.add(todayStr);
+    const activeDates = Array.from(datesSet).sort();
+
+    const streakData = getDailyStreakData();
+    const updatedLongest = Math.max(parsed.longestStreak || 0, streakData.currentStreak);
+
+    localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify({
+      activeDates,
+      longestStreak: updatedLongest
+    }));
+
+    const newlyUnlocked = [];
+    if (streakData.currentStreak >= 3) {
+      if (unlockBadge('streak_3').newlyUnlocked) newlyUnlocked.push('streak_3');
+    }
+    if (streakData.currentStreak >= 7) {
+      if (unlockBadge('streak_7').newlyUnlocked) newlyUnlocked.push('streak_7');
+    }
+
+    const hasWeekend = activeDates.some(dStr => {
+      const d = new Date(dStr + 'T12:00:00');
+      if (d.getDay() === 6) { // Saturday
+        const sun = new Date(d);
+        sun.setDate(d.getDate() + 1);
+        return datesSet.has(formatDateKey(sun));
+      }
+      return false;
+    });
+
+    if (hasWeekend) {
+      if (unlockBadge('streak_weekend').newlyUnlocked) newlyUnlocked.push('streak_weekend');
+    }
+
+    return { ...streakData, newlyUnlocked };
+  } catch (e) {
+    console.error('Failed to record daily activity', e);
+    return getDailyStreakData();
   }
 };

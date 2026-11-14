@@ -902,5 +902,32 @@ export const trophyCatalog = [
     icon: "ShieldAlert",
     target: 1,
     type: "sudden_death_cleared"
+  },
+  {
+    id: "streak_3",
+    name: "3-Day Momentum",
+    description: "Build a daily practice streak by typing on 3 consecutive days.",
+    tier: "All Tiers",
+    icon: "Flame",
+    target: 3,
+    type: "daily_streak"
+  },
+  {
+    id: "streak_7",
+    name: "7-Day Perfect Week",
+    description: "Achieve a full 7-day daily typing streak without missing a day.",
+    tier: "All Tiers",
+    icon: "Trophy",
+    target: 7,
+    type: "daily_streak"
+  },
+  {
+    id: "streak_weekend",
+    name: "Weekend Warrior",
+    description: "Practice your typing on both Saturday and Sunday in the same weekend.",
+    tier: "All Tiers",
+    icon: "Target",
+    target: 2,
+    type: "weekend_streak"
   }
 ];

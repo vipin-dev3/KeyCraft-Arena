@@ -31,9 +31,13 @@ import {
   Database,
   Layers,
   ShieldCheck,
-  GitBranch
+  GitBranch,
+  Swords,
+  Download,
+  Globe
 } from 'lucide-react';
 import { userAuth, ALL_AVATARS } from '../utils/userAuth';
+import { SUPPORTED_LANGUAGES } from '../data/multilingualContent';
 import soundEngine from '../utils/soundEngine';
 
 const AVATAR_ICON_MAP = {
@@ -74,6 +78,10 @@ export default function Navbar({
   onOpenTrophies = () => {},
   onOpenProfile = () => {},
   onOpenRegistration = () => {},
+  onOpenDuel = () => {},
+  selectedLanguage = 'en',
+  onSelectLanguage = () => {},
+  onInstallApp = () => {},
   unlockedBadgesCount = 1,
   activeUser = null,
 }) {
@@ -223,6 +231,44 @@ export default function Navbar({
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
               {unlockedBadgesCount}
             </span>
+          </button>
+
+          {/* 2-Player Local Duel */}
+          <button
+            type="button"
+            onClick={onOpenDuel}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 shadow-sm transition-all active:scale-95"
+            title="Local 2-Player Duel: Pass the Keyboard"
+          >
+            <Swords className="w-4 h-4 text-rose-500" />
+            <span className="hidden sm:inline">2P Duel</span>
+          </button>
+
+          {/* Multilingual Selector */}
+          <div className="relative flex items-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-1 shadow-sm">
+            <Globe className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1" />
+            <select
+              value={selectedLanguage}
+              onChange={(e) => onSelectLanguage(e.target.value)}
+              className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none pr-1 cursor-pointer"
+              title="Select practice language"
+            >
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.id} value={lang.id} className="dark:bg-slate-800 text-slate-800 dark:text-white">
+                  {lang.flag} {lang.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Install PWA Button */}
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-sm transition-all active:scale-95"
+            title="Install KeyCraft Arena App (PWA)"
+          >
+            <Download className="w-4 h-4" />
           </button>
 
           {/* Sound Toggle */}

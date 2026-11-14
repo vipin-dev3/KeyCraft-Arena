@@ -1,0 +1,25 @@
+{
+  "name": "KeyCraft Arena - Multi-Tier Adaptive Typing",
+  "short_name": "KeyCraft",
+  "description": "Multi-tier typing game and adaptive trainer for Kids, Youth, and Adults with client-side privacy.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192' fill='%232563eb'><rect width='192' height='192' rx='36' fill='%232563eb'/><path d='M40 56h112a8 8 0 018 8v64a8 8 0 01-8 8H40a8 8 0 01-8-8V64a8 8 0 018-8zm24 24h.01M96 80h.01M128 80h.01M80 104h.01M112 104h.01M72 120h48' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%232563eb'><rect width='512' height='512' rx='96' fill='%232563eb'/><path d='M100 140h312a20 20 0 0120 20v192a20 20 0 01-20 20H100a20 20 0 01-20-20V160a20 20 0 0120-20zm64 64h.01M256 204h.01M348 204h.01M212 264h.01M300 264h.01M180 320h152' stroke='white' stroke-width='24' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

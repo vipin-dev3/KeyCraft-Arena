@@ -15,10 +15,11 @@ import {
   Lock,
   CheckCircle2,
   RotateCcw,
-  BarChart2
+  BarChart2,
+  Calendar
 } from 'lucide-react';
 import { trophyCatalog } from '../../data/typingContent';
-import { getStoredStats, getUnlockedBadges, saveStats } from '../../utils/storage';
+import { getStoredStats, getUnlockedBadges, getDailyStreakData } from '../../utils/storage';
 
 const BADGE_ICONS = {
   BookOpen,
@@ -36,12 +37,14 @@ const BADGE_ICONS = {
 export default function TrophyDrawer({ isOpen, onClose }) {
   const [stats, setStats] = useState(getStoredStats());
   const [unlockedBadges, setUnlockedBadges] = useState(getUnlockedBadges());
+  const [streakData, setStreakData] = useState(getDailyStreakData());
   const [activeTab, setActiveTab] = useState('badges'); // 'badges' | 'records'
 
   useEffect(() => {
     if (isOpen) {
       setStats(getStoredStats());
       setUnlockedBadges(getUnlockedBadges());
+      setStreakData(getDailyStreakData());
     }
   }, [isOpen]);
 
@@ -89,6 +92,57 @@ export default function TrophyDrawer({ isOpen, onClose }) {
             >
               <X className="w-5 h-5" />
             </button>
+          </div>
+
+          {/* 7-Day Streak Calendar Card */}
+          <div className="mx-6 mt-4 p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent border border-amber-200/80 dark:border-amber-900/50">
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                  <Flame className="w-5 h-5 fill-current" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <span>Daily Practice Streak</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    {streakData.currentStreak > 0
+                      ? `${streakData.currentStreak} Day${streakData.currentStreak > 1 ? 's' : ''} in a row!`
+                      : 'Practice today to ignite your streak!'}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] font-semibold text-slate-500">
+                  Best: <span className="font-bold text-amber-600 dark:text-amber-400 font-mono">{streakData.longestStreak}d</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 7 Days pills (Mon-Sun) */}
+            <div className="grid grid-cols-7 gap-1.5 pt-1">
+              {streakData.weekDays.map((d) => (
+                <div
+                  key={d.day}
+                  className={`flex flex-col items-center py-2 px-1 rounded-xl text-center transition-all ${
+                    d.active
+                      ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                      : d.isToday
+                      ? 'border-2 border-dashed border-amber-400 bg-amber-50/50 dark:bg-amber-950/20 text-slate-700 dark:text-slate-300 font-bold'
+                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400'
+                  }`}
+                >
+                  <span className="text-[10px] uppercase font-bold">{d.day}</span>
+                  <div className="mt-1 flex items-center justify-center">
+                    {d.active ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-700 block my-1" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Navigation Tabs */}

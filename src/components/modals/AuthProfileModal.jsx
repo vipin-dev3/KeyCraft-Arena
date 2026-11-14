@@ -93,6 +93,7 @@ export default function AuthProfileModal({
     activeUser?.role === 'pro' ? 'pro' : activeUser?.role === 'kids' ? 'kids' : 'medium'
   );
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(soundEngine.getVolume());
 
   // New Registration / Login form state
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
@@ -522,6 +523,45 @@ export default function AuthProfileModal({
             {/* TAB 3: SWITCHES, LAYOUTS & GHOST PACER */}
             {activeTab === 'settings' && (
               <div className="space-y-6">
+                {/* Master Sound Volume */}
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Master Keystroke & Voice Volume
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">
+                      {Math.round(soundVolume * 100)}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={soundVolume}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setSoundVolume(val);
+                        soundEngine.setVolume(val);
+                      }}
+                      className="flex-1 accent-blue-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-700 rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playKeyClick('enter');
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-xs transition-all active:scale-95"
+                    >
+                      Test Click
+                    </button>
+                  </div>
+                </div>
+
                 {/* Mechanical Switch Profiles */}
                 <div>
                   <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1">

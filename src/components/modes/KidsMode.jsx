@@ -53,6 +53,7 @@ import AlphabetGame from '../kids/games/AlphabetGame';
 import CountingGame from '../kids/games/CountingGame';
 import MultiplicationGame from '../kids/games/MultiplicationGame';
 import PictureMathGame from '../kids/games/PictureMathGame';
+import SpellingBeeGame from '../kids/games/SpellingBeeGame';
 import soundEngine from '../../utils/soundEngine';
 import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
 import {
@@ -88,9 +89,11 @@ const ICON_COMPONENTS = {
   CloudSun,
 };
 
-export default function KidsMode({ customContent = null, onOpenBadges = () => {} }) {
+export default function KidsMode({ customContent = null, onOpenBadges = () => {}, selectedLanguage = 'en' }) {
   // Kids Active Learning Activity: 'words' | 'alphabets' | 'counting' | 'multiplication' | 'math'
   const [kidsActivity, setKidsActivity] = useState('words');
+
+  const speechLocale = selectedLanguage === 'es' ? 'es-ES' : selectedLanguage === 'fr' ? 'fr-FR' : selectedLanguage === 'de' ? 'de-DE' : 'en-US';
 
   // Current active difficulty level (1 to 4)
   const [selectedLevelId, setSelectedLevelId] = useState(1);
@@ -191,10 +194,10 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const handleSpeakWord = useCallback(() => {
     if (isSpeaking || !currentItem) return;
     setIsSpeaking(true);
-    soundEngine.speakWord(currentItem.word, () => {
+    soundEngine.speakWord(currentItem.word, speechLocale, () => {
       setIsSpeaking(false);
     });
-  }, [currentItem, isSpeaking]);
+  }, [currentItem, isSpeaking, speechLocale]);
 
   // Pronounce single target letter
   const handleSpeakLetter = useCallback((e) => {
@@ -332,6 +335,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         {[
           { id: 'words', label: 'Word Builder', sub: 'Stories & Levels', icon: Layers, color: 'text-amber-600' },
           { id: 'alphabets', label: 'Alphabets A-Z', sub: 'A for Apple', icon: Type, color: 'text-rose-600' },
+          { id: 'spelling', label: 'Listen & Type', sub: 'Spelling Bee', icon: Volume2, color: 'text-purple-600' },
           { id: 'counting', label: 'Count Items', sub: 'How Many?', icon: Hash, color: 'text-blue-600' },
           { id: 'multiplication', label: 'Times Tables', sub: '3 × 4 = ?', icon: Grid, color: 'text-indigo-600' },
           { id: 'math', label: 'Picture Math', sub: 'Add & Subtract', icon: Calculator, color: 'text-emerald-600' },
@@ -369,6 +373,15 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
 
       {/* Render Active Mini-Game */}
       {kidsActivity === 'alphabets' && <AlphabetGame />}
+      {kidsActivity === 'spelling' && (
+        <SpellingBeeGame
+          selectedLanguage={selectedLanguage}
+          onUnlockedSticker={(stk) => {
+            setNewlyUnlockedSticker(stk);
+            setUnlockedStickersCount(getUnlockedStickers().length);
+          }}
+        />
+      )}
       {kidsActivity === 'counting' && <CountingGame />}
       {kidsActivity === 'multiplication' && <MultiplicationGame />}
       {kidsActivity === 'math' && <PictureMathGame />}

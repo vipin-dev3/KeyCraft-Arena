@@ -257,7 +257,8 @@ export default function MediumMode({
     const isMatch = typedChar === expectedChar;
 
     if (isMatch) {
-      soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal');
+      const pitchMultiplier = comboMultiplier === 4 ? 1.25 : comboMultiplier === 2 ? 1.12 : 1.0;
+      soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal', pitchMultiplier);
       setCurrentStreak(prev => prev + 1);
 
       if (typedChar === ' ' || inputCharIndex === targetText.length - 1) {

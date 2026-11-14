@@ -37,10 +37,14 @@ import {
   Binary,
   Database,
   Layers,
-  GitBranch
+  GitBranch,
+  Swords,
+  Download,
+  Globe
 } from 'lucide-react';
 import soundEngine from '../../utils/soundEngine';
 import { ALL_AVATARS } from '../../utils/userAuth';
+import { SUPPORTED_LANGUAGES } from '../../data/multilingualContent';
 
 const AVATAR_ICON_MAP = {
   Cat,
@@ -75,6 +79,10 @@ export default function HomePage({
   onOpenRegistration = () => {},
   onOpenSandbox = () => {},
   onOpenTrophies = () => {},
+  onOpenDuel = () => {},
+  selectedLanguage = 'en',
+  onSelectLanguage = () => {},
+  onInstallApp = () => {},
   unlockedBadgesCount = 1,
   isMuted = false,
   onToggleMute = () => {},
@@ -106,6 +114,7 @@ export default function HomePage({
       },
       features: [
         'A to Z Alphabets with illustrations & voice phonics (A for Apple)',
+        'Spelling Bee: Listen & Type audio phonics challenges with letter flip animations',
         'Number Counting minigames with interactive tap-to-count items',
         'Multiplication Tables (1-12) with visual array dot grids',
         'Picture Math: visual addition & subtraction challenges',
@@ -239,6 +248,44 @@ export default function HomePage({
                 <span>Register Typist Profile</span>
               </button>
             )}
+
+            {/* 2-Player Local Duel Shortcut */}
+            <button
+              type="button"
+              onClick={onOpenDuel}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold shadow-sm transition-all active:scale-95"
+              title="Pass-the-Keyboard 2-Player Race"
+            >
+              <Swords className="w-4 h-4 text-rose-500" />
+              <span className="hidden sm:inline">2P Duel</span>
+            </button>
+
+            {/* Multilingual Selector */}
+            <div className="relative flex items-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-1 shadow-sm">
+              <Globe className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1" />
+              <select
+                value={selectedLanguage}
+                onChange={(e) => onSelectLanguage(e.target.value)}
+                className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none pr-1 cursor-pointer"
+                title="Select practice language"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.id} value={lang.id} className="dark:bg-slate-800 text-slate-800 dark:text-white">
+                    {lang.flag} {lang.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Install PWA Button */}
+            <button
+              type="button"
+              onClick={onInstallApp}
+              className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-sm transition-all active:scale-95"
+              title="Install KeyCraft Arena (PWA)"
+            >
+              <Download className="w-4 h-4" />
+            </button>
 
             {/* Sandbox Modal Shortcut */}
             <button
@@ -440,6 +487,37 @@ export default function HomePage({
           })}
         </div>
       </main>
+
+      {/* Local 2-Player Duel Banner */}
+      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 mb-8">
+        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-rose-500/10 via-amber-500/5 to-blue-500/10 border border-rose-200/80 dark:border-rose-900/50 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
+          <div className="flex items-center gap-4 text-left">
+            <div className="w-14 h-14 rounded-3xl bg-rose-500 text-white flex items-center justify-center flex-shrink-0 shadow-lg shadow-rose-500/30">
+              <Swords className="w-7 h-7" />
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-black uppercase tracking-wider mb-1">
+                Pass-the-Keyboard Mode
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                Local 2-Player Typing Race
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mt-0.5">
+                Challenge a friend or classmate on the same keyboard! Each typist races the identical prompt turn-by-turn with side-by-side telemetry comparison.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenDuel}
+            className="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md shadow-rose-600/30 flex items-center gap-2 transition-transform active:scale-95 flex-shrink-0"
+          >
+            <Swords className="w-4 h-4" />
+            <span>Launch 2-Player Duel</span>
+          </button>
+        </div>
+      </section>
 
       {/* Feature Pillar Highlights Bar */}
       <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2">
