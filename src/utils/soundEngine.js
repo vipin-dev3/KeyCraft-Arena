@@ -17,6 +17,7 @@ class SoundEngine {
     this.isMuted = false;
     this.volume = 0.8; // 0.0 to 1.0
     this.switchProfile = 'default';
+    this.voiceGender = 'female'; // 'female' | 'male'
     this.listeners = new Set();
 
     // Load preferences
@@ -27,10 +28,31 @@ class SoundEngine {
       if (savedVol !== null) this.volume = parseFloat(savedVol);
       const savedProfile = localStorage.getItem('keycraft_switch_profile');
       if (savedProfile) this.switchProfile = savedProfile;
+      const savedGender = localStorage.getItem('keycraft_voice_gender');
+      if (savedGender) this.voiceGender = savedGender;
     } catch {
       this.isMuted = false;
       this.volume = 0.8;
       this.switchProfile = 'default';
+      this.voiceGender = 'female';
+    }
+
+    // Warm up speech synthesis voices
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            try {
+              window.speechSynthesis.getVoices();
+            } catch {
+              // ignore
+            }
+          };
+        }
+      } catch {
+        // ignore
+      }
     }
   }
 
@@ -77,6 +99,28 @@ class SoundEngine {
     return this.volume;
   }
 
+  setVoiceGender(gender) {
+    if (gender === 'female' || gender === 'male') {
+      this.voiceGender = gender;
+      try {
+        localStorage.setItem('keycraft_voice_gender', gender);
+      } catch {
+        // ignore
+      }
+      this.notify();
+    }
+  }
+
+  toggleVoiceGender() {
+    const nextGender = this.voiceGender === 'female' ? 'male' : 'female';
+    this.setVoiceGender(nextGender);
+    return nextGender;
+  }
+
+  getVoiceGender() {
+    return this.voiceGender || 'female';
+  }
+
   setSwitchProfile(profileId) {
     this.switchProfile = profileId;
     try {
@@ -98,7 +142,12 @@ class SoundEngine {
 
   notify() {
     this.listeners.forEach((fn) =>
-      fn({ isMuted: this.isMuted, volume: this.volume, profile: this.switchProfile })
+      fn({
+        isMuted: this.isMuted,
+        volume: this.volume,
+        profile: this.switchProfile,
+        voiceGender: this.voiceGender,
+      })
     );
   }
 
@@ -351,8 +400,9 @@ class SoundEngine {
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.88;
-      utterance.pitch = 1.05;
+      const isFemale = (this.voiceGender || 'female') === 'female';
+      utterance.rate = isFemale ? 0.88 : 0.86;
+      utterance.pitch = isFemale ? 1.12 : 0.95;
       utterance.volume = this.volume;
       utterance.lang = targetLang;
 
@@ -361,13 +411,53 @@ class SoundEngine {
 
       const voices = window.speechSynthesis.getVoices();
       const prefix = targetLang.slice(0, 2).toLowerCase();
-      const preferred = voices.find(v => 
-        v.lang.toLowerCase().startsWith(prefix) && 
-        (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('David') || v.name.includes('Luciana') || v.name.includes('Thomas'))
-      ) || voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+      const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
 
-      if (preferred) {
-        utterance.voice = preferred;
+      const femalePatterns = [
+        'zira', 'jenny', 'aria', 'samantha', 'victoria', 'karen', 'hazel',
+        'susan', 'mary', 'female', 'sonia', 'luciana', 'amelie', 'marlene',
+        'clara', 'anna', 'helena', 'eva', 'stephanie', 'cathy', 'laura',
+        'julie', 'marie', 'moira', 'tessa', 'fiona', 'veena', 'alice'
+      ];
+      const malePatterns = [
+        'david', 'mark', 'guy', 'alex', 'daniel', 'george', 'male',
+        'thomas', 'jorge', 'alain', 'stefan', 'martin', 'oliver', 'ryan'
+      ];
+
+      let selectedVoice = null;
+      if (isFemale) {
+        // 1. Look for known female voice matching language
+        selectedVoice = langVoices.find((v) =>
+          femalePatterns.some((pattern) => v.name.toLowerCase().includes(pattern))
+        );
+        // 2. Or standard Google / Natural matching language
+        if (!selectedVoice) {
+          selectedVoice = langVoices.find((v) =>
+            v.name.includes('Google') || v.name.includes('Natural')
+          );
+        }
+        // 3. Fallback to any voice in language
+        if (!selectedVoice) {
+          selectedVoice = langVoices[0];
+        }
+      } else {
+        // Look for male voice matching language
+        selectedVoice = langVoices.find((v) =>
+          malePatterns.some((pattern) => v.name.toLowerCase().includes(pattern))
+        );
+        if (!selectedVoice) {
+          selectedVoice = langVoices[0];
+        }
+      }
+
+      if (!selectedVoice && voices.length > 0) {
+        selectedVoice = isFemale
+          ? voices.find((v) => femalePatterns.some((p) => v.name.toLowerCase().includes(p))) || voices[0]
+          : voices.find((v) => malePatterns.some((p) => v.name.toLowerCase().includes(p))) || voices[0];
+      }
+
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
       }
 
       // Safety timeout in case browser TTS hangs without firing events

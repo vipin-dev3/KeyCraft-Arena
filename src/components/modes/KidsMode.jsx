@@ -108,6 +108,17 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   // Learning Hints / Suggestions: Enable / Disable Mode
   const [hintsEnabled, setHintsEnabled] = useState(getKidsHintsEnabled());
   const [peekHint, setPeekHint] = useState(false); // Temporary 3.5s peek if hints are disabled
+  const [voiceGender, setVoiceGender] = useState(soundEngine.getVoiceGender());
+
+  // Sync voiceGender from soundEngine
+  useEffect(() => {
+    const unsub = soundEngine.subscribe((data) => {
+      if (data?.voiceGender) {
+        setVoiceGender(data.voiceGender);
+      }
+    });
+    return unsub;
+  }, []);
 
   // Filter content by selected level
   const levelFilteredContent = useMemo(() => {
@@ -484,6 +495,27 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           >
             <Volume2 className="w-4 h-4 text-sky-500" />
             <span className="hidden sm:inline">Listen</span>
+          </button>
+
+          {/* Quick Spoken Voice Persona Switch */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = soundEngine.toggleVoiceGender();
+              setVoiceGender(next);
+              soundEngine.speakWord(
+                next === 'female' ? 'Female voice active' : 'Male voice active',
+                speechLocale
+              );
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
+              voiceGender === 'female'
+                ? 'bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-200'
+                : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200'
+            }`}
+            title="Toggle between Female and Male voice"
+          >
+            <span>{voiceGender === 'female' ? '👩 Voice' : '👨 Voice'}</span>
           </button>
 
           {/* Prominent Learning Hints Enable / Disable Toggle Switch */}

@@ -47,6 +47,26 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
   const [shakeError, setShakeError] = useState(false);
   const [solvedCount, setSolvedCount] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [voiceGender, setVoiceGender] = useState(soundEngine.getVoiceGender());
+
+  // Keep voiceGender synced with soundEngine updates
+  useEffect(() => {
+    const unsub = soundEngine.subscribe((data) => {
+      if (data?.voiceGender) {
+        setVoiceGender(data.voiceGender);
+      }
+    });
+    return unsub;
+  }, []);
+
+  const handleToggleVoice = () => {
+    const next = soundEngine.toggleVoiceGender();
+    setVoiceGender(next);
+    soundEngine.speakWord(
+      next === 'female' ? 'Female voice selected' : 'Male voice selected',
+      speechLocale
+    );
+  };
 
   // Compute active words based on selected language
   const activeWordsList = (selectedLanguage !== 'en' && MULTILINGUAL_DATA[selectedLanguage]?.words)
@@ -290,6 +310,20 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
             >
               <Music className="w-4 h-4 text-purple-600 dark:text-purple-400" />
               <span>Spell Aloud</span>
+            </button>
+
+            {/* Voice Switcher Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleVoice}
+              className={`px-3.5 py-2.5 rounded-2xl border font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 shadow-xs ${
+                voiceGender === 'female'
+                  ? 'bg-pink-50 dark:bg-pink-950/40 border-pink-300 dark:border-pink-800 text-pink-700 dark:text-pink-300 hover:bg-pink-100'
+                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100'
+              }`}
+              title="Toggle between Female and Male voice"
+            >
+              <span>{voiceGender === 'female' ? '👩 Female Voice' : '👨 Male Voice'}</span>
             </button>
           </div>
         </div>

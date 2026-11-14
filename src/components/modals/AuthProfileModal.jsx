@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -94,6 +94,15 @@ export default function AuthProfileModal({
   );
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [soundVolume, setSoundVolume] = useState(soundEngine.getVolume());
+  const [voiceGenderState, setVoiceGenderState] = useState(soundEngine.getVoiceGender());
+
+  useEffect(() => {
+    const unsub = soundEngine.subscribe(({ volume, voiceGender }) => {
+      if (volume !== undefined) setSoundVolume(volume);
+      if (voiceGender !== undefined) setVoiceGenderState(voiceGender);
+    });
+    return unsub;
+  }, []);
 
   // New Registration / Login form state
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
@@ -558,6 +567,74 @@ export default function AuthProfileModal({
                       className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-xs transition-all active:scale-95"
                     >
                       Test Click
+                    </button>
+                  </div>
+                </div>
+
+                {/* Spoken Voice Persona Selection */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Headphones className="w-4 h-4 text-pink-500" />
+                      Spoken Voice Persona
+                    </h4>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60 px-2 py-0.5 rounded-full border border-pink-200 dark:border-pink-800">
+                      Kids & Phonics Audio
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-3">
+                    Choose the voice for Kids Discovery phonics, Spelling Bee spoken words, and math tutorials
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.setVoiceGender('female');
+                        setVoiceGenderState('female');
+                        soundEngine.speakWord('Hello! I am your friendly female typing guide.');
+                      }}
+                      className={`p-3.5 rounded-2xl border text-left transition-all flex items-start justify-between ${
+                        voiceGenderState === 'female'
+                          ? 'border-pink-500 bg-pink-50/60 dark:bg-pink-950/40 ring-2 ring-pink-400 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <div>
+                        <strong className="block text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span>👩</span> Female Voice (Warm & Clear)
+                        </strong>
+                        <span className="text-[11px] text-slate-500 mt-0.5 block">
+                          Melodic, encouraging tone tailored for phonics & early learning
+                        </span>
+                      </div>
+                      {voiceGenderState === 'female' && (
+                        <CheckCircle2 className="w-4 h-4 text-pink-500 flex-shrink-0 mt-0.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.setVoiceGender('male');
+                        setVoiceGenderState('male');
+                        soundEngine.speakWord('Hello! I am your friendly male typing guide.');
+                      }}
+                      className={`p-3.5 rounded-2xl border text-left transition-all flex items-start justify-between ${
+                        voiceGenderState === 'male'
+                          ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-400 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <div>
+                        <strong className="block text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span>👨</span> Male Voice (Direct & Deep)
+                        </strong>
+                        <span className="text-[11px] text-slate-500 mt-0.5 block">
+                          Calm, articulate voice suited for spelling and speed drills
+                        </span>
+                      </div>
+                      {voiceGenderState === 'male' && (
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                      )}
                     </button>
                   </div>
                 </div>
