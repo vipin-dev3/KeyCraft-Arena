@@ -1,17 +1,27 @@
 # KeyCraft Arena ⌨️
 
-**KeyCraft Arena** is a responsive, multi-tier typing web application built with React, Vite, Tailwind CSS, and Framer Motion. It dynamically adapts its gameplay mechanics, visual theme, and audio-visual feedback across three distinct skill tiers: **Kids (Easy)**, **Youth/Intermediate (Medium)**, and **Adults (Hard)**.
+**KeyCraft Arena** is a responsive, multi-tier typing web application built with **React**, **Vite**, **Tailwind CSS**, and **Framer Motion**. It dynamically adapts its gameplay mechanics, visual theme, and audio-visual feedback across three distinct skill tiers: **Kids (Easy)**, **Youth/Intermediate (Medium)**, and **Adults (Hard)**.
 
 ---
 
 ## 🎮 Game Modes & Core Mechanics
 
-### 1. Kids Mode (Easy — Playful Discovery & Fill-in-the-Blanks)
+### 1. Kids Mode (Easy — Playful Discovery, Structured Levels & Sticker Album)
 - **Visual Theme:** Warm, bright editorial storybook palette (soft cream canvas `#FFFDF5`, sky blue, coral, and sunshine yellow accents) with large rounded typography.
-- **Gameplay Mechanic:** Fill-in-the-blank word builder displaying visual category icons and sentence clues (e.g., *"The _ _ T sat on the mat"* with missing letters highlighted).
+- **Structured Level Progression:**
+  - **Level 1: Sunny Meadow** (3-letter CVC starter words like CAT, SUN, DOG, OWL, CAR, BUG)
+  - **Level 2: Storybook Woods** (4-letter blends and friends like TREE, STAR, BOOK, MOON, FISH, BIRD, BOAT, LION, FROG, RAIN)
+  - **Level 3: Toy & Nature Kingdom** (5-letter adventures like TRAIN, MUSIC, BEAR, PLANT, CLOUD)
+  - **Level 4: Master Explorer** (6-letter challenges like CASTLE, FLOWER, MONKEY)
+- **Collectible Sticker Album & Picture Scene Canvas:**
+  - 24 collectible stickers across three categories:
+    - **Animals:** Clever Kitten, Loyal Pup, Wise Owl, Golden Koi, Sky Songbird, Brave Lion, Lilypad Frog, Cozy Bear, Playful Monkey.
+    - **Toys:** Steam Express Train, Speedy Roadster, Toy Sailboat, Magical Storybook, Melody Box, Toy Fortress Castle.
+    - **Nature:** Warm Sunshine, Crescent Moon, Twinkle Star, Evergreen Oak, Spring Blossom, Fresh Leaf, Cotton Cloud, Raindrop, Spotted Ladybug.
+  - Interactive **Sticker Scene Canvas**: Kids can stick, drag, rearrange, and create custom story scenes with their unlocked stickers.
 - **Interactive Helpers:**
-  - On-screen visual keyboard with color-coded finger zones (pinkies, ring, middle, index, thumbs) highlighting the exact next key to press.
-  - Optional **"Listen"** speech button powered by Browser Web Speech API (`window.speechSynthesis`) to pronounce words aloud for early readers.
+  - On-screen visual keyboard with color-coded finger zones highlighting the exact next key to press.
+  - Optional **"Listen"** speech button powered by Browser Web Speech API (`window.speechSynthesis`).
 - **Animated Feedback:** Every completed word triggers a Framer Motion spring celebration, advancing the hot-air balloon altitude and stepping stones across islands. Zero countdown timer pressure.
 
 ### 2. Medium Mode (Youth / Intermediate — Arcade Flow & Combo Builder)
@@ -35,7 +45,7 @@
 
 ## 🛠️ Cross-Platform Features
 - **Custom Text Sandbox Modal:** Allows users, parents, or teachers to paste custom vocabulary lists, spelling words, or paragraphs to instantly generate a playable session in any difficulty tier.
-- **Trophy & Badge Drawer:** Unlockable milestones stored in `localStorage` (*First Keystrokes*, *Storybook Hero*, *50+ WPM Club*, *Momentum Maker*, *Century Speedster*, *Syntax Samurai*, *Iron Nerve*).
+- **Trophy & Badge Drawer:** Unlockable milestones stored in `localStorage` (*First Keystrokes*, *Storybook Hero*, *Sticker Collector*, *50+ WPM Club*, *Momentum Maker*, *Century Speedster*, *Syntax Samurai*, *Iron Nerve*).
 - **Web Audio Sound Engine:** Procedural mechanical switch clicks, combo chords, error thuds, and fanfare generated via the Web Audio API without external audio file dependencies.
 - **Human-Centric UI:** Strictly avoids generic AI symbols (no sparkles, robots, or rockets in UI headings) and hollow marketing copy; uses crisp Lucide React icons.
 
@@ -48,21 +58,23 @@ src/
 ├── components/
 │   ├── keyboard/
 │   │   └── VirtualKeyboard.jsx       # Interactive visual keyboard with finger zones
+│   ├── kids/
+│   │   └── StickerAlbumModal.jsx     # Collectible sticker book & interactive canvas
 │   ├── modals/
 │   │   ├── CustomSandboxModal.jsx    # Custom vocabulary & paragraph injector
 │   │   └── TrophyDrawer.jsx          # Unlockable badges & career records
 │   ├── modes/
-│   │   ├── KidsMode.jsx              # Storybook fill-in-the-blank discovery mode
+│   │   ├── KidsMode.jsx              # Storybook discovery with 4 levels & sticker rewards
 │   │   ├── MediumMode.jsx            # Arcade 60s sprint with combo multiplier
 │   │   └── HardMode.jsx              # Monospace code syntax & precision mode
 │   ├── telemetry/
 │   │   └── TelemetryDashboard.jsx    # WPM line chart, error heatmap & stats
 │   └── Navbar.jsx                    # Mode switcher, sound toggle & dark mode
 ├── data/
-│   └── typingContent.js              # Decoupled word banks, sentences & code
+│   └── typingContent.js              # Decoupled word banks, 4 levels, stickers, and code
 ├── utils/
 │   ├── soundEngine.js                # Procedural Web Audio API & Web Speech engine
-│   └── storage.js                    # LocalStorage persistence & telemetry stats
+│   └── storage.js                    # LocalStorage persistence, stickers & telemetry
 ├── App.jsx                           # Dynamic theme orchestrator
 ├── index.css                         # Tailwind directives & caret animations
 └── main.jsx                          # React application entry point

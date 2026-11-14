@@ -5,6 +5,8 @@
 const STORAGE_KEYS = {
   STATS: 'keycraft_stats_v1',
   BADGES: 'keycraft_unlocked_badges_v1',
+  STICKERS: 'keycraft_unlocked_stickers_v1',
+  PLACED_STICKERS: 'keycraft_placed_stickers_v1',
   CUSTOM_SANDBOX: 'keycraft_custom_sandbox_v1',
   THEME_PREFERENCE: 'keycraft_theme_pref_v1',
 };
@@ -84,10 +86,14 @@ export const recordSessionResult = ({
   return updated;
 };
 
+// ==========================================
+// BADGES & TROPHIES
+// ==========================================
+
 export const getUnlockedBadges = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.BADGES);
-    if (!raw) return ['first_word']; // grant friendly beginner badge or empty
+    if (!raw) return ['first_word'];
     return JSON.parse(raw);
   } catch {
     return ['first_word'];
@@ -117,6 +123,9 @@ export const checkAndUnlockBadges = (stats, latestRun = {}) => {
   if (stats.kidsWordsSolved >= 10) {
     if (unlockBadge('kids_master').newlyUnlocked) newlyUnlocked.push('kids_master');
   }
+  if (getUnlockedStickers().length >= 5) {
+    if (unlockBadge('sticker_collector').newlyUnlocked) newlyUnlocked.push('sticker_collector');
+  }
   if (latestRun.maxCombo >= 2 || stats.maxCombo >= 2) {
     if (unlockBadge('combo_builder').newlyUnlocked) newlyUnlocked.push('combo_builder');
   }
@@ -144,6 +153,69 @@ export const checkAndUnlockBadges = (stats, latestRun = {}) => {
 
   return newlyUnlocked;
 };
+
+// ==========================================
+// KIDS COLLECTIBLE STICKERS
+// ==========================================
+
+export const getUnlockedStickers = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.STICKERS);
+    if (!raw) return ['sticker-cat']; // starter companion sticker
+    return JSON.parse(raw);
+  } catch {
+    return ['sticker-cat'];
+  }
+};
+
+export const unlockSticker = (stickerId) => {
+  if (!stickerId) return { newlyUnlocked: false };
+  try {
+    const current = getUnlockedStickers();
+    if (!current.includes(stickerId)) {
+      const updated = [...current, stickerId];
+      localStorage.setItem(STORAGE_KEYS.STICKERS, JSON.stringify(updated));
+
+      // Check if sticker collector badge should unlock
+      if (updated.length >= 5) {
+        unlockBadge('sticker_collector');
+      }
+
+      return { newlyUnlocked: true, stickerId };
+    }
+  } catch {
+    // ignore
+  }
+  return { newlyUnlocked: false, stickerId };
+};
+
+export const getPlacedStickers = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PLACED_STICKERS);
+    if (!raw) {
+      // Default cute placement
+      return [
+        { id: 'placed-1', stickerId: 'sticker-cat', x: 25, y: 55, scale: 1 },
+        { id: 'placed-2', stickerId: 'sticker-sun', x: 75, y: 20, scale: 1.1 }
+      ];
+    }
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+};
+
+export const savePlacedStickers = (placedList) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PLACED_STICKERS, JSON.stringify(placedList));
+  } catch {
+    // ignore
+  }
+};
+
+// ==========================================
+// CUSTOM SANDBOX
+// ==========================================
 
 export const getCustomSandboxContent = () => {
   try {

@@ -25,14 +25,25 @@ import {
   Circle,
   CloudRain,
   Flame,
-  Award
+  Award,
+  Palette,
+  Layers,
+  Sparkles,
+  Heart,
+  Train,
+  Car,
+  Music,
+  Flower2,
+  Leaf,
+  CloudSun,
+  ChevronDown
 } from 'lucide-react';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
+import StickerAlbumModal from '../kids/StickerAlbumModal';
 import soundEngine from '../../utils/soundEngine';
-import { kidsContent } from '../../data/typingContent';
-import { recordSessionResult } from '../../utils/storage';
+import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
+import { recordSessionResult, unlockSticker, getUnlockedStickers } from '../../utils/storage';
 
-// Icon dictionary mapped cleanly to Kids Mode content
 const ICON_COMPONENTS = {
   Cat,
   Sun,
@@ -49,15 +60,33 @@ const ICON_COMPONENTS = {
   Bug,
   Circle,
   CloudRain,
+  Heart,
+  Train,
+  Car,
+  Music,
+  Flower2,
+  Leaf,
+  CloudSun,
 };
 
 export default function KidsMode({ customContent = null, onOpenBadges = () => {} }) {
-  const contentList = useMemo(() => {
+  // Current active difficulty level (1 to 4)
+  const [selectedLevelId, setSelectedLevelId] = useState(1);
+  const [isLevelSelectorOpen, setIsLevelSelectorOpen] = useState(false);
+
+  // Sticker Album Modal state
+  const [isStickerAlbumOpen, setIsStickerAlbumOpen] = useState(false);
+  const [newlyUnlockedSticker, setNewlyUnlockedSticker] = useState(null);
+  const [unlockedStickersCount, setUnlockedStickersCount] = useState(getUnlockedStickers().length);
+
+  // Filter content by selected level (or use custom content if supplied)
+  const levelFilteredContent = useMemo(() => {
     if (customContent && customContent.length > 0) {
       return customContent;
     }
-    return kidsContent;
-  }, [customContent]);
+    const filtered = kidsContent.filter(item => item.level === selectedLevelId);
+    return filtered.length > 0 ? filtered : kidsContent;
+  }, [customContent, selectedLevelId]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [typedLetters, setTypedLetters] = useState({});
@@ -68,43 +97,73 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const [balloonAltitude, setBalloonAltitude] = useState(1);
   const [steppingStoneIndex, setSteppingStoneIndex] = useState(0);
   const [isSuccessAnimated, setIsSuccessAnimated] = useState(false);
+  const [levelCleared, setLevelCleared] = useState(false);
 
-  const currentItem = contentList[currentIndex] || contentList[0];
-  const targetWord = currentItem.word.toUpperCase();
-  const missingIndices = currentItem.missingIndices || [0];
+  // Sync index when level changes
+  useEffect(() => {
+    setCurrentIndex(0);
+    setTypedLetters({});
+    setShowHint(false);
+    setIsSuccessAnimated(false);
+    setLevelCleared(false);
+  }, [selectedLevelId]);
 
-  // Identify next missing letter index that needs to be typed
+  const currentItem = levelFilteredContent[currentIndex] || levelFilteredContent[0];
+  const targetWord = currentItem ? currentItem.word.toUpperCase() : "CAT";
+  const missingIndices = currentItem?.missingIndices || [0];
+
+  // Identify next missing letter index
   const nextMissingIndex = useMemo(() => {
     for (const idx of missingIndices) {
       if (!typedLetters[idx]) {
         return idx;
       }
     }
-    return -1; // all missing letters typed
+    return -1;
   }, [missingIndices, typedLetters]);
 
   const expectedKey = nextMissingIndex !== -1 ? targetWord[nextMissingIndex] : '';
-
-  // Icon component lookup
-  const CurrentIcon = ICON_COMPONENTS[currentItem.iconName] || Star;
+  const CurrentIcon = ICON_COMPONENTS[currentItem?.iconName] || Star;
+  const currentLevelInfo = kidsLevels.find(l => l.id === selectedLevelId) || kidsLevels[0];
 
   // Pronounce word using Web Speech API
   const handleSpeakWord = useCallback(() => {
-    if (isSpeaking) return;
+    if (isSpeaking || !currentItem) return;
     setIsSpeaking(true);
     soundEngine.speakWord(currentItem.word, () => {
       setIsSpeaking(false);
     });
-  }, [currentItem.word, isSpeaking]);
+  }, [currentItem, isSpeaking]);
 
-  // Handle keystroke input (from physical keyboard or virtual keyboard)
+  // Navigate to next puzzle
+  const goToNextWord = useCallback(() => {
+    setTypedLetters({});
+    setShowHint(false);
+    setIsSuccessAnimated(false);
+    setNewlyUnlockedSticker(null);
+
+    const nextIdx = currentIndex + 1;
+    if (nextIdx >= levelFilteredContent.length) {
+      // Completed all words in current level!
+      setLevelCleared(true);
+      confetti({
+        particleCount: 70,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ['#F59E0B', '#10B981', '#3B82F6', '#EC4899'],
+      });
+    } else {
+      setCurrentIndex(nextIdx);
+    }
+  }, [currentIndex, levelFilteredContent.length]);
+
+  // Process key input
   const processKey = useCallback((pressedChar) => {
-    if (!pressedChar) return;
+    if (!pressedChar || !currentItem) return;
     const char = pressedChar.toUpperCase();
     setActiveKey(char);
     setTimeout(() => setActiveKey(''), 180);
 
-    // If word is already completed, allow enter or space to advance
     if (nextMissingIndex === -1) {
       if (char === 'ENTER' || char === ' ' || pressedChar === 'Enter') {
         goToNextWord();
@@ -120,7 +179,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
       const updatedTyped = { ...typedLetters, [nextMissingIndex]: char };
       setTypedLetters(updatedTyped);
 
-      // Check if all missing letters are now filled
       const stillMissing = missingIndices.some(idx => !updatedTyped[idx]);
 
       if (!stillMissing) {
@@ -129,10 +187,20 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         soundEngine.playSuccessFanfare();
         soundEngine.speakWord(currentItem.word);
 
-        // Advance visual stepping stone / hot-air balloon
-        setBalloonAltitude(prev => Math.min(10, prev + 1));
+        // Advance progress
+        setBalloonAltitude(prev => Math.min(20, prev + 1));
         setSteppingStoneIndex(prev => (prev + 1) % 6);
         setCompletedWordsCount(prev => prev + 1);
+
+        // Check for sticker reward
+        if (currentItem.stickerReward) {
+          const { newlyUnlocked } = unlockSticker(currentItem.stickerReward);
+          if (newlyUnlocked) {
+            const stickerData = kidsStickersCatalog.find(s => s.id === currentItem.stickerReward);
+            setNewlyUnlockedSticker(stickerData || null);
+            setUnlockedStickersCount(getUnlockedStickers().length);
+          }
+        }
 
         // Record in statistics
         recordSessionResult({
@@ -143,21 +211,20 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           rawWpm: 15,
         });
 
-        // Trigger celebratory confetti
+        // Confetti burst
         confetti({
-          particleCount: 40,
+          particleCount: 45,
           spread: 60,
           origin: { y: 0.7 },
           colors: ['#38BDF8', '#FB7185', '#FBBF24', '#34D399'],
         });
       }
     } else {
-      // Incorrect letter
       soundEngine.playErrorThud();
     }
-  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem.word]);
+  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord]);
 
-  // Physical keyboard event listener
+  // Keyboard event listener
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -166,7 +233,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
       if (e.key === 'Backspace') {
         e.preventDefault();
         soundEngine.playKeyClick('backspace');
-        // Clear last filled missing letter
         const filledIndices = missingIndices.filter(idx => typedLetters[idx]);
         if (filledIndices.length > 0) {
           const lastIdx = filledIndices[filledIndices.length - 1];
@@ -174,6 +240,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           delete updated[lastIdx];
           setTypedLetters(updated);
           setIsSuccessAnimated(false);
+          setNewlyUnlockedSticker(null);
         }
         return;
       }
@@ -191,50 +258,96 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [processKey, nextMissingIndex, missingIndices, typedLetters]);
-
-  // Navigate to next puzzle
-  const goToNextWord = () => {
-    setTypedLetters({});
-    setShowHint(false);
-    setIsSuccessAnimated(false);
-    setCurrentIndex(prev => (prev + 1) % contentList.length);
-  };
-
-  // Reset current word
-  const handleResetWord = () => {
-    setTypedLetters({});
-    setShowHint(false);
-    setIsSuccessAnimated(false);
-  };
+  }, [processKey, nextMissingIndex, missingIndices, typedLetters, goToNextWord]);
 
   return (
     <div className="w-full flex flex-col items-center gap-6 max-w-4xl mx-auto font-kids">
-      {/* Top Banner: Progress Stepper & Gentle Helpers */}
-      <div className="w-full flex items-center justify-between px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-2xl shadow-sm text-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300 flex items-center justify-center text-amber-700">
-            <CurrentIcon className="w-6 h-6 animate-bounce-short" />
-          </div>
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-700">
-              Kids Discovery • Puzzle {currentIndex + 1} of {contentList.length}
+      {/* Top Banner: Level Navigator & Sticker Collection Access */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
+        {/* Level Switcher Pill */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setIsLevelSelectorOpen(!isLevelSelectorOpen)}
+            className="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-white hover:bg-amber-100/60 border border-amber-200 shadow-sm transition-all text-left"
+          >
+            <div className="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300 flex items-center justify-center text-amber-700">
+              <Layers className="w-4 h-4" />
             </div>
-            <div className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-              <span>Category: <strong>{currentItem.category}</strong></span>
-              <span>•</span>
-              <span className="text-amber-800 font-bold">{completedWordsCount} Solved</span>
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                {currentLevelInfo.title}
+              </div>
+              <div className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                <span>{currentLevelInfo.subtitle}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </div>
             </div>
-          </div>
+          </button>
+
+          {/* Level Dropdown Menu */}
+          <AnimatePresence>
+            {isLevelSelectorOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                className="absolute top-full left-0 mt-2 w-72 bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-2 z-30 space-y-1"
+              >
+                {kidsLevels.map((lvl) => (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLevelId(lvl.id);
+                      setIsLevelSelectorOpen(false);
+                      soundEngine.playKeyClick('enter');
+                    }}
+                    className={`w-full p-2.5 rounded-2xl text-left transition-all flex items-center justify-between ${
+                      selectedLevelId === lvl.id
+                        ? 'bg-amber-100/80 border border-amber-300 text-amber-900 font-bold'
+                        : 'hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-xs font-bold">{lvl.title}</div>
+                      <div className="text-[11px] text-slate-500">{lvl.subtitle}</div>
+                    </div>
+                    {selectedLevelId === lvl.id && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
+        {/* Action Controls: Stickers, Audio, Hint, Trophies */}
         <div className="flex items-center gap-2">
-          {/* Audio Pronunciation Button */}
+          {/* Sticker Album Button */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playKeyClick('normal');
+              setIsStickerAlbumOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 text-slate-900 border border-amber-400 shadow-sm hover:shadow transition-all active:scale-95"
+            title="Open Kids Sticker Album & Canvas"
+          >
+            <Palette className="w-4 h-4 text-slate-900" />
+            <span>Sticker Book</span>
+            <span className="px-1.5 py-0.2 rounded-full bg-white/80 text-[10px] font-black text-amber-900">
+              {unlockedStickersCount}
+            </span>
+          </button>
+
+          {/* Audio Pronunciation */}
           <button
             type="button"
             onClick={handleSpeakWord}
             disabled={isSpeaking}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
               isSpeaking
                 ? 'bg-sky-100 text-sky-700 border-sky-300 animate-pulse'
                 : 'bg-white text-slate-700 hover:bg-sky-50 border-slate-200'
@@ -245,21 +358,21 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             <span className="hidden sm:inline">Listen</span>
           </button>
 
-          {/* Hint Button */}
+          {/* Hint */}
           <button
             type="button"
             onClick={() => setShowHint(!showHint)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-amber-100/50 text-slate-700 border border-slate-200 transition-all active:scale-95"
+            className="p-2 sm:px-3 sm:py-2 rounded-2xl text-xs font-bold bg-white hover:bg-amber-100/50 text-slate-700 border border-slate-200 transition-all active:scale-95 flex items-center gap-1"
           >
             <HelpCircle className="w-4 h-4 text-amber-500" />
             <span className="hidden sm:inline">Hint</span>
           </button>
 
-          {/* Trophy Drawer Link */}
+          {/* Trophies */}
           <button
             type="button"
             onClick={onOpenBadges}
-            className="p-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-amber-600 transition-all active:scale-95"
+            className="p-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-amber-600 transition-all active:scale-95"
             title="Trophy Cabinet"
           >
             <Trophy className="w-4 h-4" />
@@ -267,14 +380,17 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         </div>
       </div>
 
-      {/* Stepping Stones / Adventure Progress Visualizer */}
+      {/* Stepping Stones Adventure Progress Visualizer */}
       <div className="w-full bg-white/90 border border-amber-100 rounded-3xl p-5 shadow-sm overflow-hidden relative">
         <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-3 px-2">
-          <span>Adventure Journey</span>
-          <span className="text-sky-600 font-bold">Altitude: {balloonAltitude * 100} meters</span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+            <span>Island Trail: Puzzle {currentIndex + 1} of {levelFilteredContent.length}</span>
+          </span>
+          <span className="text-sky-600 font-bold">Altitude: {balloonAltitude * 100}m</span>
         </div>
 
-        {/* Stepping Stones Interactive Track */}
+        {/* Stepping Stones Row */}
         <div className="flex items-center justify-between relative px-4 py-3 bg-amber-50/50 rounded-2xl border border-amber-100">
           {[0, 1, 2, 3, 4, 5].map((stoneIdx) => {
             const isCurrent = steppingStoneIndex === stoneIdx;
@@ -302,139 +418,244 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             );
           })}
 
-          {/* Connection line between stones */}
           <div className="absolute top-[34px] left-8 right-8 h-1 bg-amber-200/80 -z-0 rounded-full" />
         </div>
       </div>
 
-      {/* Main Storybook Puzzle Canvas */}
-      <motion.div
-        layout
-        className="w-full bg-gradient-to-b from-amber-50/80 via-white to-sky-50/50 border-2 border-amber-200/70 rounded-3xl p-6 sm:p-10 shadow-md flex flex-col items-center text-center relative overflow-hidden"
-      >
-        {/* Animated Flying Balloon / Stepping mascot */}
+      {/* Level Completion Screen (when all words in level are cleared) */}
+      {levelCleared ? (
         <motion.div
-          animate={{
-            y: [-4, 4, -4],
-            rotate: [-1, 1, -1]
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 3,
-            ease: "easeInOut"
-          }}
-          className="mb-4 inline-flex p-4 rounded-3xl bg-white shadow-md border border-amber-100 text-sky-500"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full bg-gradient-to-b from-amber-100 via-white to-sky-100 border-2 border-amber-300 rounded-3xl p-8 sm:p-12 shadow-lg flex flex-col items-center text-center"
         >
-          <CurrentIcon className="w-14 h-14 text-sky-500 animate-pulse-fast" />
-        </motion.div>
-
-        {/* Word Clue Banner */}
-        <div className="max-w-lg mb-6">
-          <p className="text-base sm:text-lg text-slate-600 font-medium">
-            "{currentItem.clue}"
-          </p>
-        </div>
-
-        {/* Fill-In-The-Blank Word Tiles */}
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6">
-          {targetWord.split('').map((char, charIdx) => {
-            const isMissingSlot = missingIndices.includes(charIdx);
-            const isFilled = typedLetters[charIdx];
-            const isNextTarget = charIdx === nextMissingIndex;
-
-            return (
-              <motion.div
-                key={charIdx}
-                animate={isFilled ? { scale: [1, 1.15, 1], rotate: [0, -3, 0] } : {}}
-                transition={{ duration: 0.3 }}
-                className={`
-                  w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all
-                  ${
-                    isMissingSlot
-                      ? isFilled
-                        ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
-                        : isNextTarget
-                        ? 'bg-sky-50 border-sky-400 text-sky-800 ring-4 ring-sky-200 animate-pulse'
-                        : 'bg-amber-50 border-amber-300 text-amber-700'
-                      : 'bg-white border-slate-200 text-slate-800'
-                  }
-                `}
-              >
-                {isMissingSlot ? (
-                  isFilled ? (
-                    typedLetters[charIdx]
-                  ) : (
-                    <span className="text-slate-300 font-mono">_</span>
-                  )
-                ) : (
-                  char
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Sentence Context Clue */}
-        <div className="text-base sm:text-xl font-semibold text-slate-700 mb-6 bg-white/80 px-6 py-3 rounded-2xl border border-amber-100 shadow-sm">
-          {isSuccessAnimated ? (
-            <span className="text-emerald-700 font-bold">{currentItem.fullSentence}</span>
-          ) : (
-            <span>{currentItem.displaySentence}</span>
-          )}
-        </div>
-
-        {/* Hint Disclosure */}
-        <AnimatePresence>
-          {showHint && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-6 p-4 rounded-2xl bg-amber-100/70 border border-amber-300 text-amber-900 text-sm font-semibold max-w-md"
-            >
-              Tip: Press the letter <strong className="text-sky-700 font-mono text-base uppercase">"{expectedKey}"</strong> to complete the word!
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Success Action or Word Feedback */}
-        {isSuccessAnimated ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center gap-3"
-          >
-            <button
-              type="button"
-              onClick={goToNextWord}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md active:scale-95 transition-all text-base"
-            >
-              <span>Awesome! Next Word</span>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleResetWord}
-              className="p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600"
-              title="Replay word"
-            >
-              <RotateCcw className="w-5 h-5" />
-            </button>
-          </motion.div>
-        ) : (
-          <div className="text-xs text-slate-500 flex items-center gap-1.5 font-sans">
-            <span>Type on your physical keyboard or tap the keys below</span>
+          <div className="w-20 h-20 rounded-3xl bg-amber-400 text-slate-900 flex items-center justify-center shadow-lg mb-4 ring-8 ring-amber-100">
+            <Crown className="w-10 h-10 animate-bounce" />
           </div>
-        )}
-      </motion.div>
+
+          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+            {currentLevelInfo.title} Conquered!
+          </h3>
+          <p className="text-slate-600 max-w-md text-sm sm:text-base mb-6">
+            Fantastic typing! You solved all words in this island and earned new stickers for your collection!
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {selectedLevelId < kidsLevels.length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLevelId(prev => prev + 1);
+                  soundEngine.playSuccessFanfare();
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-md active:scale-95 transition-all text-base"
+              >
+                <span>Advance to Level {selectedLevelId + 1}</span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLevelId(1);
+                  soundEngine.playSuccessFanfare();
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md active:scale-95 transition-all text-base"
+              >
+                <span>Play From Level 1</span>
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsStickerAlbumOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-sm active:scale-95 transition-all text-base"
+            >
+              <Palette className="w-5 h-5" />
+              <span>View Sticker Album</span>
+            </button>
+          </div>
+        </motion.div>
+      ) : (
+        /* Main Storybook Puzzle Canvas */
+        <motion.div
+          layout
+          className="w-full bg-gradient-to-b from-amber-50/80 via-white to-sky-50/50 border-2 border-amber-200/70 rounded-3xl p-6 sm:p-10 shadow-md flex flex-col items-center text-center relative overflow-hidden"
+        >
+          {/* Animated Mascot / Icon */}
+          <motion.div
+            animate={{
+              y: [-4, 4, -4],
+              rotate: [-1, 1, -1]
+            }}
+            transition={{
+              repeat: Infinity,
+              duration: 3,
+              ease: "easeInOut"
+            }}
+            className="mb-4 inline-flex p-4 rounded-3xl bg-white shadow-md border border-amber-100 text-sky-500"
+          >
+            <CurrentIcon className="w-14 h-14 text-sky-500" />
+          </motion.div>
+
+          {/* Word Clue */}
+          <div className="max-w-lg mb-6">
+            <p className="text-base sm:text-lg text-slate-600 font-medium">
+              "{currentItem?.clue}"
+            </p>
+          </div>
+
+          {/* Fill-In-The-Blank Word Tiles */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6">
+            {targetWord.split('').map((char, charIdx) => {
+              const isMissingSlot = missingIndices.includes(charIdx);
+              const isFilled = typedLetters[charIdx];
+              const isNextTarget = charIdx === nextMissingIndex;
+
+              return (
+                <motion.div
+                  key={charIdx}
+                  animate={isFilled ? { scale: [1, 1.15, 1], rotate: [0, -3, 0] } : {}}
+                  transition={{ duration: 0.3 }}
+                  className={`
+                    w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all
+                    ${
+                      isMissingSlot
+                        ? isFilled
+                          ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+                          : isNextTarget
+                          ? 'bg-sky-50 border-sky-400 text-sky-800 ring-4 ring-sky-200 animate-pulse'
+                          : 'bg-amber-50 border-amber-300 text-amber-700'
+                        : 'bg-white border-slate-200 text-slate-800'
+                    }
+                  `}
+                >
+                  {isMissingSlot ? (
+                    isFilled ? (
+                      typedLetters[charIdx]
+                    ) : (
+                      <span className="text-slate-300 font-mono">_</span>
+                    )
+                  ) : (
+                    char
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Sentence Context Clue */}
+          <div className="text-base sm:text-xl font-semibold text-slate-700 mb-6 bg-white/80 px-6 py-3 rounded-2xl border border-amber-100 shadow-sm">
+            {isSuccessAnimated ? (
+              <span className="text-emerald-700 font-bold">{currentItem?.fullSentence}</span>
+            ) : (
+              <span>{currentItem?.displaySentence}</span>
+            )}
+          </div>
+
+          {/* Newly Unlocked Sticker Reward Alert */}
+          <AnimatePresence>
+            {newlyUnlockedSticker && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="mb-6 p-4 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center gap-3 shadow-md max-w-md"
+              >
+                <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                  <Palette className="w-6 h-6 text-amber-600 animate-bounce" />
+                </div>
+                <div className="text-left flex-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">
+                    Sticker Unlocked!
+                  </span>
+                  <strong className="text-sm font-black text-slate-900 block">
+                    {newlyUnlockedSticker.name} ({newlyUnlockedSticker.category})
+                  </strong>
+                  <span className="text-xs text-slate-600">"{newlyUnlockedSticker.quote}"</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsStickerAlbumOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 font-bold text-xs text-slate-900 shadow-sm"
+                >
+                  View
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Hint Disclosure */}
+          <AnimatePresence>
+            {showHint && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mb-6 p-4 rounded-2xl bg-amber-100/70 border border-amber-300 text-amber-900 text-sm font-semibold max-w-md"
+              >
+                Tip: Press the letter <strong className="text-sky-700 font-mono text-base uppercase">"{expectedKey}"</strong> to complete the word!
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Success or Typing Callout */}
+          {isSuccessAnimated ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center gap-3"
+            >
+              <button
+                type="button"
+                onClick={goToNextWord}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md active:scale-95 transition-all text-base"
+              >
+                <span>Awesome! Next Word</span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTypedLetters({});
+                  setShowHint(false);
+                  setIsSuccessAnimated(false);
+                  setNewlyUnlockedSticker(null);
+                }}
+                className="p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600"
+                title="Replay word"
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            </motion.div>
+          ) : (
+            <div className="text-xs text-slate-500 flex items-center gap-1.5 font-sans">
+              <span>Type on your physical keyboard or tap the keys below</span>
+            </div>
+          )}
+        </motion.div>
+      )}
 
       {/* Visual Keyboard with Highlighted Next Key & Color-Coded Finger Zones */}
-      <VirtualKeyboard
-        nextKey={expectedKey}
-        activeKey={activeKey}
-        onKeyPress={(key) => processKey(key)}
-        showFingerZones={true}
-        isKidsMode={true}
+      {!levelCleared && (
+        <VirtualKeyboard
+          nextKey={expectedKey}
+          activeKey={activeKey}
+          onKeyPress={(key) => processKey(key)}
+          showFingerZones={true}
+          isKidsMode={true}
+        />
+      )}
+
+      {/* Collectible Sticker Album & Canvas Modal */}
+      <StickerAlbumModal
+        isOpen={isStickerAlbumOpen}
+        onClose={() => {
+          setIsStickerAlbumOpen(false);
+          setUnlockedStickersCount(getUnlockedStickers().length);
+        }}
+        newlyUnlockedSticker={newlyUnlockedSticker}
       />
     </div>
   );
