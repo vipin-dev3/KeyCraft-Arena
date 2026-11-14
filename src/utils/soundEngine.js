@@ -345,12 +345,19 @@ class SoundEngine {
     }
 
     try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.cancel();
+
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.88;
       utterance.pitch = 1.05;
       utterance.volume = this.volume;
       utterance.lang = targetLang;
+
+      // Retain utterance on instance to prevent Chromium garbage collection bug
+      this.activeUtterance = utterance;
 
       const voices = window.speechSynthesis.getVoices();
       const prefix = targetLang.slice(0, 2).toLowerCase();
@@ -363,15 +370,31 @@ class SoundEngine {
         utterance.voice = preferred;
       }
 
-      if (callback) {
-        utterance.onend = callback;
-        utterance.onerror = callback;
-      }
+      // Safety timeout in case browser TTS hangs without firing events
+      const safetyTimer = setTimeout(() => {
+        if (this.activeUtterance === utterance) {
+          this.activeUtterance = null;
+          if (typeof callback === 'function') callback();
+        }
+      }, 4000);
+
+      utterance.onend = () => {
+        clearTimeout(safetyTimer);
+        this.activeUtterance = null;
+        if (typeof callback === 'function') callback();
+      };
+
+      utterance.onerror = (e) => {
+        clearTimeout(safetyTimer);
+        this.activeUtterance = null;
+        if (typeof callback === 'function') callback();
+      };
 
       window.speechSynthesis.speak(utterance);
     } catch (e) {
       console.warn('Speech synthesis error:', e);
-      if (callback) callback();
+      this.activeUtterance = null;
+      if (typeof callback === 'function') callback();
     }
   }
 
