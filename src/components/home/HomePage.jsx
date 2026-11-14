@@ -1,0 +1,452 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import {
+  Keyboard,
+  BookOpen,
+  Zap,
+  Terminal,
+  ArrowRight,
+  UserPlus,
+  User,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Sun,
+  Moon,
+  ShieldCheck,
+  Flame,
+  Award,
+  Sparkles as UnusedSparkles, // avoid using
+  CheckCircle2,
+  Sliders,
+  Play,
+  RotateCcw,
+  FileEdit,
+  Cat,
+  Dog,
+  Crown,
+  Bird,
+  Code,
+  Star,
+  Music
+} from 'lucide-react';
+import soundEngine from '../../utils/soundEngine';
+import { AVATAR_OPTIONS } from '../../utils/userAuth';
+
+const AVATAR_ICON_MAP = {
+  Cat,
+  Dog,
+  Crown,
+  Bird,
+  Zap,
+  Code,
+  Star,
+  Music,
+};
+
+export default function HomePage({
+  onSelectTier = () => {},
+  activeUser = null,
+  onOpenProfile = () => {},
+  onOpenRegistration = () => {},
+  onOpenSandbox = () => {},
+  onOpenTrophies = () => {},
+  unlockedBadgesCount = 1,
+  isMuted = false,
+  onToggleMute = () => {},
+  isDarkMode = false,
+  onToggleDarkMode = () => {},
+}) {
+  const avatarKey = activeUser?.avatar
+    ? activeUser.avatar.charAt(0).toUpperCase() + activeUser.avatar.slice(1)
+    : 'Cat';
+  const AvatarIcon = AVATAR_ICON_MAP[avatarKey] || User;
+
+  // 3 Primary Skill Tiers
+  const tiers = [
+    {
+      id: 'kids',
+      modeKey: 'kids',
+      title: 'Kids Discovery',
+      badge: 'Easy • Ages 4–9',
+      tagline: 'Playful phonics, storybook fill-in-the-blanks & sticker rewards',
+      accentColor: 'from-amber-400 to-orange-400',
+      borderHover: 'hover:border-amber-400 dark:hover:border-amber-500',
+      badgeStyle: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300',
+      buttonStyle: 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-black shadow-amber-500/25',
+      icon: BookOpen,
+      iconBg: 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400',
+      preview: {
+        type: 'word',
+        clue: 'A furry pet that purrs and loves mice',
+        letters: ['C', 'A', 'T'],
+        blankIndex: 0,
+      },
+      features: [
+        'Interactive fill-in-the-blank word builder',
+        'Color-coded finger zones with visual hands guide',
+        'Voice pronunciation audio using Web Speech API',
+        '24 collectible stickers (Animals, Toys, Nature) with album canvas',
+        'Relaxed pace with zero countdown timer pressure',
+      ],
+      recommendedFor: 'Preschoolers, early readers, and first-time keyboard learners',
+    },
+    {
+      id: 'medium',
+      modeKey: 'medium',
+      title: 'Youth & Intermediate',
+      badge: 'Medium • Arcade Flow',
+      tagline: '60s timed sprints, dynamic momentum bars & combo multipliers',
+      accentColor: 'from-blue-600 to-cyan-500',
+      borderHover: 'hover:border-blue-500 dark:hover:border-blue-400',
+      badgeStyle: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300',
+      buttonStyle: 'bg-blue-600 hover:bg-blue-700 text-white font-black shadow-blue-500/30',
+      icon: Zap,
+      iconBg: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
+      preview: {
+        type: 'combo',
+        wpm: 68,
+        multiplier: '4x',
+        streak: 24,
+      },
+      features: [
+        'Timed 60-second sentence and punctuation sprints',
+        'Dynamic combo multipliers (1x, 2x, 4x) & screen shake on typo',
+        'Live Ghost Racer track duel against custom target WPM pace',
+        'Instant weak-key drill generator for highest-error characters',
+        'Procedural mechanical switch sounds (Blue, Brown, Typewriter)',
+      ],
+      recommendedFor: 'Students, casual gamers, and typists leveling up their speed',
+    },
+    {
+      id: 'pro',
+      modeKey: 'hard',
+      title: 'Adults & Pro Precision',
+      badge: 'Hard • Focus & Code',
+      tagline: 'JavaScript/Python syntax, sudden death hardcore & telemetry heatmap',
+      accentColor: 'from-slate-900 to-slate-700 dark:from-sky-500 dark:to-indigo-500',
+      borderHover: 'hover:border-slate-800 dark:hover:border-sky-400',
+      badgeStyle: 'bg-slate-200 text-slate-800 dark:bg-sky-950/80 dark:text-sky-300 border-slate-300 dark:border-sky-800',
+      buttonStyle: 'bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 font-black shadow-slate-900/25',
+      icon: Terminal,
+      iconBg: 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-sky-400',
+      preview: {
+        type: 'code',
+        snippet: 'const wpm = (chars / 5) / (seconds / 60);',
+      },
+      features: [
+        'Real programming code syntax in JavaScript & Python',
+        'Sudden Death mode: zero typos allowed, backspace disabled',
+        'High-contrast minimalist monospace editorial interface',
+        'Deep telemetry: Net/Raw WPM, accuracy %, consistency %, key heatmap',
+        'Milestone Certificates of Excellence (print-ready) & CSV telemetry export',
+      ],
+      recommendedFor: 'Software developers, professional writers, and speed test veterans',
+    },
+  ];
+
+  const handleSelect = (tierKey) => {
+    soundEngine.playKeyClick('enter');
+    onSelectTier(tierKey);
+  };
+
+  return (
+    <div className="min-h-screen w-full flex flex-col font-sans select-none bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      {/* Top Header / Bar */}
+      <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          {/* Logo & Brand */}
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
+              <Keyboard className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                  KeyCraft Arena
+                </span>
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                  Adaptive Engine
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Multi-Tier Interactive Typing Platform
+              </p>
+            </div>
+          </div>
+
+          {/* User Status Pill & Utilities */}
+          <div className="flex items-center flex-wrap gap-2">
+            {activeUser ? (
+              <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="flex items-center gap-2 px-2.5 py-1 rounded-xl text-xs font-bold hover:bg-white dark:hover:bg-slate-750 transition-all text-slate-800 dark:text-slate-200"
+                  title="Edit profile & theme studio"
+                >
+                  <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
+                    <AvatarIcon className="w-4 h-4" />
+                  </div>
+                  <div className="text-left">
+                    <span className="block text-xs font-black truncate max-w-[90px]">
+                      {activeUser.username}
+                    </span>
+                    <span className="block text-[9px] uppercase text-slate-400 font-semibold leading-none">
+                      {activeUser.role} Tier
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenRegistration}
+                  className="p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-750 text-blue-600 dark:text-blue-400 transition-all"
+                  title="Register new typist account"
+                >
+                  <UserPlus className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenRegistration}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-500/20 transition-all active:scale-95"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Register Typist Profile</span>
+              </button>
+            )}
+
+            {/* Sandbox Modal Shortcut */}
+            <button
+              type="button"
+              onClick={onOpenSandbox}
+              className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
+              title="Custom Vocabulary Sandbox"
+            >
+              <FileEdit className="w-4 h-4 text-blue-500" />
+            </button>
+
+            {/* Trophy Cabinet Shortcut */}
+            <button
+              type="button"
+              onClick={onOpenTrophies}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all"
+              title="Trophies & Badges"
+            >
+              <Trophy className="w-4 h-4 text-amber-500" />
+              <span className="hidden sm:inline">Badges</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                {unlockedBadgesCount}
+              </span>
+            </button>
+
+            {/* Sound Toggle */}
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className={`p-2.5 rounded-2xl border shadow-sm transition-all ${
+                isMuted
+                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
+                  : 'bg-white dark:bg-slate-800 text-emerald-600 border-slate-200 dark:border-slate-700'
+              }`}
+              title={isMuted ? 'Unmute Sound' : 'Mute Mechanical Switch Audio'}
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+
+            {/* Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
+              title="Toggle Dark / Focus Mode"
+            >
+              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Welcome Banner */}
+      <section className="w-full max-w-5xl mx-auto px-4 pt-6 pb-6 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="space-y-3"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-extrabold shadow-sm">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <span>Select Your Skill Tier to Enter KeyCraft Arena</span>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white max-w-3xl mx-auto">
+            Choose How You Want to Type Today
+          </h1>
+
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
+            Dynamic gameplay mechanics, color-coded virtual keyboards, procedural switch acoustics, and telemetry dashboards fine-tuned for every experience level.
+          </p>
+        </motion.div>
+      </section>
+
+      {/* Main 3 Tier Cards Grid */}
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-12 flex-1 flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+          {tiers.map((tier, idx) => {
+            const TierIcon = tier.icon;
+
+            return (
+              <motion.div
+                key={tier.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.1 }}
+                whileHover={{ y: -6 }}
+                className={`rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 ${tier.borderHover} shadow-xl hover:shadow-2xl transition-all flex flex-col justify-between overflow-hidden relative group`}
+              >
+                {/* Top Ambient Accent Bar */}
+                <div className={`h-2.5 w-full bg-gradient-to-r ${tier.accentColor}`} />
+
+                {/* Card Body */}
+                <div className="p-6 sm:p-7 flex flex-col flex-1">
+                  {/* Tier Badge & Icon */}
+                  <div className="flex items-center justify-between mb-4">
+                    <div className={`w-12 h-12 rounded-2xl ${tier.iconBg} flex items-center justify-center shadow-inner`}>
+                      <TierIcon className="w-6 h-6" />
+                    </div>
+
+                    <span className={`text-[11px] font-black uppercase px-3 py-1 rounded-full border ${tier.badgeStyle}`}>
+                      {tier.badge}
+                    </span>
+                  </div>
+
+                  {/* Title & Tagline */}
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-1.5 tracking-tight">
+                    {tier.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-5 leading-relaxed">
+                    {tier.tagline}
+                  </p>
+
+                  {/* Interactive Preview Widget */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 mb-5">
+                    {tier.preview.type === 'word' && (
+                      <div className="flex flex-col items-center gap-2">
+                        <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 italic">
+                          "{tier.preview.clue}"
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-10 h-11 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center font-black text-lg text-amber-600 animate-pulse">
+                            _
+                          </div>
+                          <div className="w-10 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center font-black text-lg text-slate-700 dark:text-slate-200 shadow-sm">
+                            A
+                          </div>
+                          <div className="w-10 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center font-black text-lg text-slate-700 dark:text-slate-200 shadow-sm">
+                            T
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {tier.preview.type === 'combo' && (
+                      <div className="flex items-center justify-around text-center">
+                        <div>
+                          <span className="block text-[10px] font-extrabold text-slate-400 uppercase">Live Speed</span>
+                          <strong className="text-xl font-black text-blue-600 dark:text-blue-400 font-mono">
+                            {tier.preview.wpm} <span className="text-xs font-normal">WPM</span>
+                          </strong>
+                        </div>
+                        <div className="w-px h-8 bg-slate-200 dark:bg-slate-700" />
+                        <div>
+                          <span className="block text-[10px] font-extrabold text-slate-400 uppercase">Combo Multiplier</span>
+                          <strong className="text-xl font-black text-emerald-600 dark:text-emerald-400">
+                            {tier.preview.multiplier}
+                          </strong>
+                        </div>
+                        <div className="w-px h-8 bg-slate-200 dark:bg-slate-700" />
+                        <div>
+                          <span className="block text-[10px] font-extrabold text-slate-400 uppercase">Streak</span>
+                          <strong className="text-xl font-black text-amber-500 font-mono">
+                            {tier.preview.streak}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+
+                    {tier.preview.type === 'code' && (
+                      <div className="font-mono text-xs text-left bg-slate-900 text-sky-300 p-2.5 rounded-xl overflow-x-auto shadow-inner">
+                        <span className="text-slate-500 select-none mr-2">1</span>
+                        <span>{tier.preview.snippet}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Feature Checklist */}
+                  <div className="space-y-2 mb-6 flex-1">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
+                      Included Mechanics
+                    </span>
+                    {tier.features.map((feat, fidx) => (
+                      <div key={fidx} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5" />
+                        <span>{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Recommended Note */}
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 italic mb-5">
+                    Recommended for: {tier.recommendedFor}
+                  </p>
+
+                  {/* Select & Launch Tier Button */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(tier.modeKey)}
+                    className={`w-full py-4 rounded-2xl ${tier.buttonStyle} text-sm flex items-center justify-center gap-2 shadow-lg active:scale-98 transition-all group-hover:shadow-xl`}
+                  >
+                    <span>Launch {tier.title.split(' ')[0]} Mode</span>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </main>
+
+      {/* Feature Pillar Highlights Bar */}
+      <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 sm:p-5 rounded-3xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-center">
+          <div className="flex flex-col items-center p-2">
+            <Volume2 className="w-5 h-5 text-blue-600 mb-1" />
+            <strong className="text-xs font-black text-slate-900 dark:text-white">Web Audio Synthesizer</strong>
+            <span className="text-[11px] text-slate-500">Mechanical switches & chime cues</span>
+          </div>
+
+          <div className="flex flex-col items-center p-2">
+            <FileEdit className="w-5 h-5 text-amber-500 mb-1" />
+            <strong className="text-xs font-black text-slate-900 dark:text-white">Custom Text Sandbox</strong>
+            <span className="text-[11px] text-slate-500">Paste your own articles or vocabulary</span>
+          </div>
+
+          <div className="flex flex-col items-center p-2">
+            <Keyboard className="w-5 h-5 text-emerald-500 mb-1" />
+            <strong className="text-xs font-black text-slate-900 dark:text-white">Ergonomic Layouts</strong>
+            <span className="text-[11px] text-slate-500">QWERTY, Dvorak & Colemak support</span>
+          </div>
+
+          <div className="flex flex-col items-center p-2">
+            <Award className="w-5 h-5 text-purple-500 mb-1" />
+            <strong className="text-xs font-black text-slate-900 dark:text-white">Telemetry & Certificates</strong>
+            <span className="text-[11px] text-slate-500">Printable diplomas & CSV export</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
