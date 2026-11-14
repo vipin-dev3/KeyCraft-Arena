@@ -36,9 +36,10 @@ import {
   Flower2,
   Leaf,
   CloudSun,
-  ChevronDown
+  ChevronDown,
+  Speaker
 } from 'lucide-react';
-import VirtualKeyboard from '../keyboard/VirtualKeyboard';
+import VirtualKeyboard, { FINGER_ZONES } from '../keyboard/VirtualKeyboard';
 import StickerAlbumModal from '../kids/StickerAlbumModal';
 import soundEngine from '../../utils/soundEngine';
 import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
@@ -79,7 +80,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const [newlyUnlockedSticker, setNewlyUnlockedSticker] = useState(null);
   const [unlockedStickersCount, setUnlockedStickersCount] = useState(getUnlockedStickers().length);
 
-  // Filter content by selected level (or use custom content if supplied)
+  // Filter content by selected level
   const levelFilteredContent = useMemo(() => {
     if (customContent && customContent.length > 0) {
       return customContent;
@@ -92,7 +93,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const [typedLetters, setTypedLetters] = useState({});
   const [activeKey, setActiveKey] = useState('');
   const [completedWordsCount, setCompletedWordsCount] = useState(0);
-  const [showHint, setShowHint] = useState(false);
+  const [showHint, setShowHint] = useState(true); // Suggestion enabled by default for beginner comfort
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [balloonAltitude, setBalloonAltitude] = useState(1);
   const [steppingStoneIndex, setSteppingStoneIndex] = useState(0);
@@ -103,7 +104,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   useEffect(() => {
     setCurrentIndex(0);
     setTypedLetters({});
-    setShowHint(false);
     setIsSuccessAnimated(false);
     setLevelCleared(false);
   }, [selectedLevelId]);
@@ -126,6 +126,23 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   const CurrentIcon = ICON_COMPONENTS[currentItem?.iconName] || Star;
   const currentLevelInfo = kidsLevels.find(l => l.id === selectedLevelId) || kidsLevels[0];
 
+  // Determine finger information for the expected key
+  const activeFingerZone = useMemo(() => {
+    if (!expectedKey) return null;
+    const lowerKey = expectedKey.toLowerCase();
+    
+    // Look up finger zone in mapping
+    if (['1','q','a','z'].includes(lowerKey)) return FINGER_ZONES.LEFT_PINKY;
+    if (['2','w','s','x'].includes(lowerKey)) return FINGER_ZONES.LEFT_RING;
+    if (['3','e','d','c'].includes(lowerKey)) return FINGER_ZONES.LEFT_MIDDLE;
+    if (['4','5','r','t','f','g','v','b'].includes(lowerKey)) return FINGER_ZONES.LEFT_INDEX;
+    if (['6','7','y','u','h','j','n','m'].includes(lowerKey)) return FINGER_ZONES.RIGHT_INDEX;
+    if (['8','i','k',','].includes(lowerKey)) return FINGER_ZONES.RIGHT_MIDDLE;
+    if (['9','o','l','.'].includes(lowerKey)) return FINGER_ZONES.RIGHT_RING;
+    if (['0','p','-','=','[',']',';',"'",'/', 'enter', 'backspace'].includes(lowerKey)) return FINGER_ZONES.RIGHT_PINKY;
+    return FINGER_ZONES.THUMBS;
+  }, [expectedKey]);
+
   // Pronounce word using Web Speech API
   const handleSpeakWord = useCallback(() => {
     if (isSpeaking || !currentItem) return;
@@ -135,16 +152,21 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
     });
   }, [currentItem, isSpeaking]);
 
+  // Pronounce single target letter
+  const handleSpeakLetter = useCallback((e) => {
+    e?.stopPropagation();
+    if (!expectedKey) return;
+    soundEngine.speakWord(`Letter ${expectedKey}`);
+  }, [expectedKey]);
+
   // Navigate to next puzzle
   const goToNextWord = useCallback(() => {
     setTypedLetters({});
-    setShowHint(false);
     setIsSuccessAnimated(false);
     setNewlyUnlockedSticker(null);
 
     const nextIdx = currentIndex + 1;
     if (nextIdx >= levelFilteredContent.length) {
-      // Completed all words in current level!
       setLevelCleared(true);
       confetti({
         particleCount: 70,
@@ -187,7 +209,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         soundEngine.playSuccessFanfare();
         soundEngine.speakWord(currentItem.word);
 
-        // Advance progress
         setBalloonAltitude(prev => Math.min(20, prev + 1));
         setSteppingStoneIndex(prev => (prev + 1) % 6);
         setCompletedWordsCount(prev => prev + 1);
@@ -202,7 +223,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           }
         }
 
-        // Record in statistics
         recordSessionResult({
           mode: 'kids',
           wordsCount: 1,
@@ -211,7 +231,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           rawWpm: 15,
         });
 
-        // Confetti burst
         confetti({
           particleCount: 45,
           spread: 60,
@@ -224,7 +243,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
     }
   }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord]);
 
-  // Keyboard event listener
+  // Physical keyboard listener
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -262,9 +281,9 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
 
   return (
     <div className="w-full flex flex-col items-center gap-6 max-w-4xl mx-auto font-kids">
-      {/* Top Banner: Level Navigator & Sticker Collection Access */}
+      {/* Top Banner: Level Switcher & Tools */}
       <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
-        {/* Level Switcher Pill */}
+        {/* Level Switcher */}
         <div className="relative">
           <button
             type="button"
@@ -323,9 +342,9 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           </AnimatePresence>
         </div>
 
-        {/* Action Controls: Stickers, Audio, Hint, Trophies */}
+        {/* Action Controls */}
         <div className="flex items-center gap-2">
-          {/* Sticker Album Button */}
+          {/* Sticker Album */}
           <button
             type="button"
             onClick={() => {
@@ -358,14 +377,19 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             <span className="hidden sm:inline">Listen</span>
           </button>
 
-          {/* Hint */}
+          {/* Suggestion / Hint Toggle */}
           <button
             type="button"
             onClick={() => setShowHint(!showHint)}
-            className="p-2 sm:px-3 sm:py-2 rounded-2xl text-xs font-bold bg-white hover:bg-amber-100/50 text-slate-700 border border-slate-200 transition-all active:scale-95 flex items-center gap-1"
+            className={`px-3 py-2 rounded-2xl text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+              showHint
+                ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-inner'
+                : 'bg-white text-slate-700 hover:bg-amber-50 border-slate-200'
+            }`}
+            title="Toggle suggestion hint"
           >
-            <HelpCircle className="w-4 h-4 text-amber-500" />
-            <span className="hidden sm:inline">Hint</span>
+            <HelpCircle className="w-4 h-4 text-amber-600" />
+            <span className="hidden sm:inline">Suggestion</span>
           </button>
 
           {/* Trophies */}
@@ -380,7 +404,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         </div>
       </div>
 
-      {/* Stepping Stones Adventure Progress Visualizer */}
+      {/* Stepping Stones Adventure Progress */}
       <div className="w-full bg-white/90 border border-amber-100 rounded-3xl p-5 shadow-sm overflow-hidden relative">
         <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-3 px-2">
           <span className="flex items-center gap-1.5">
@@ -390,7 +414,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           <span className="text-sky-600 font-bold">Altitude: {balloonAltitude * 100}m</span>
         </div>
 
-        {/* Stepping Stones Row */}
         <div className="flex items-center justify-between relative px-4 py-3 bg-amber-50/50 rounded-2xl border border-amber-100">
           {[0, 1, 2, 3, 4, 5].map((stoneIdx) => {
             const isCurrent = steppingStoneIndex === stoneIdx;
@@ -422,7 +445,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
         </div>
       </div>
 
-      {/* Level Completion Screen (when all words in level are cleared) */}
+      {/* Level Cleared Screen */}
       {levelCleared ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -519,13 +542,13 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                   animate={isFilled ? { scale: [1, 1.15, 1], rotate: [0, -3, 0] } : {}}
                   transition={{ duration: 0.3 }}
                   className={`
-                    w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all
+                    w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all relative
                     ${
                       isMissingSlot
                         ? isFilled
                           ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
                           : isNextTarget
-                          ? 'bg-sky-50 border-sky-400 text-sky-800 ring-4 ring-sky-200 animate-pulse'
+                          ? `${activeFingerZone?.color || 'bg-sky-50 border-sky-400 text-sky-800'} ring-4 ring-offset-2 ring-current animate-pulse`
                           : 'bg-amber-50 border-amber-300 text-amber-700'
                         : 'bg-white border-slate-200 text-slate-800'
                     }
@@ -534,6 +557,11 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                   {isMissingSlot ? (
                     isFilled ? (
                       typedLetters[charIdx]
+                    ) : showHint ? (
+                      /* Ghost letter suggestion when hint is active */
+                      <span className="opacity-30 font-mono font-bold animate-pulse text-current">
+                        {char}
+                      </span>
                     ) : (
                       <span className="text-slate-300 font-mono">_</span>
                     )
@@ -546,13 +574,56 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
           </div>
 
           {/* Sentence Context Clue */}
-          <div className="text-base sm:text-xl font-semibold text-slate-700 mb-6 bg-white/80 px-6 py-3 rounded-2xl border border-amber-100 shadow-sm">
+          <div className="text-base sm:text-xl font-semibold text-slate-700 mb-5 bg-white/80 px-6 py-3 rounded-2xl border border-amber-100 shadow-sm">
             {isSuccessAnimated ? (
               <span className="text-emerald-700 font-bold">{currentItem?.fullSentence}</span>
             ) : (
               <span>{currentItem?.displaySentence}</span>
             )}
           </div>
+
+          {/* Enhanced Interactive Suggestion / Tip Box */}
+          <AnimatePresence>
+            {showHint && nextMissingIndex !== -1 && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                className={`mb-6 p-4 rounded-3xl border-2 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg w-full transition-all ${
+                  activeFingerZone
+                    ? `${activeFingerZone.color} border-current/30`
+                    : 'bg-amber-100/80 border-amber-300 text-amber-900'
+                }`}
+              >
+                <div className="flex items-center gap-3 text-left">
+                  <div className="w-10 h-10 rounded-2xl bg-white/90 shadow-sm flex items-center justify-center flex-shrink-0">
+                    <span className="text-xl font-black font-mono uppercase text-slate-900">
+                      {expectedKey}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">
+                      Suggestion & Helper
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold text-slate-900">
+                      Press <strong className="uppercase underline decoration-2">{expectedKey}</strong> with your <span className="font-extrabold">{activeFingerZone?.name || 'finger'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Speak Letter Button */}
+                <button
+                  type="button"
+                  onClick={handleSpeakLetter}
+                  className="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 font-extrabold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all flex-shrink-0"
+                  title="Hear how this letter sounds"
+                >
+                  <Speaker className="w-3.5 h-3.5 text-blue-500" />
+                  <span>Hear "{expectedKey}"</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Newly Unlocked Sticker Reward Alert */}
           <AnimatePresence>
@@ -561,24 +632,24 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                 initial={{ opacity: 0, scale: 0.9, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                className="mb-6 p-4 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center gap-3 shadow-md max-w-md"
+                className="mb-6 p-4 rounded-3xl bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-200 border-2 border-amber-400 flex items-center gap-3 shadow-md max-w-md w-full"
               >
-                <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm">
                   <Palette className="w-6 h-6 text-amber-600 animate-bounce" />
                 </div>
                 <div className="text-left flex-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 block">
                     Sticker Unlocked!
                   </span>
                   <strong className="text-sm font-black text-slate-900 block">
                     {newlyUnlockedSticker.name} ({newlyUnlockedSticker.category})
                   </strong>
-                  <span className="text-xs text-slate-600">"{newlyUnlockedSticker.quote}"</span>
+                  <span className="text-xs text-slate-700">"{newlyUnlockedSticker.quote}"</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsStickerAlbumOpen(true)}
-                  className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 font-bold text-xs text-slate-900 shadow-sm"
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 font-black text-xs text-white shadow-sm"
                 >
                   View
                 </button>
@@ -586,21 +657,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             )}
           </AnimatePresence>
 
-          {/* Hint Disclosure */}
-          <AnimatePresence>
-            {showHint && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mb-6 p-4 rounded-2xl bg-amber-100/70 border border-amber-300 text-amber-900 text-sm font-semibold max-w-md"
-              >
-                Tip: Press the letter <strong className="text-sky-700 font-mono text-base uppercase">"{expectedKey}"</strong> to complete the word!
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Success or Typing Callout */}
+          {/* Success or Callout Footer */}
           {isSuccessAnimated ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -619,7 +676,6 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
                 type="button"
                 onClick={() => {
                   setTypedLetters({});
-                  setShowHint(false);
                   setIsSuccessAnimated(false);
                   setNewlyUnlockedSticker(null);
                 }}
