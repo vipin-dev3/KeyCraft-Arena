@@ -242,6 +242,27 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
   // Process key input
   const processKey = useCallback((pressedChar) => {
     if (!pressedChar || !currentItem) return;
+
+    // Handle Backspace / Delete from on-screen or physical keyboard
+    if (
+      pressedChar === 'Backspace' ||
+      pressedChar === 'Delete' ||
+      pressedChar === 'Bksp' ||
+      pressedChar === '⌫'
+    ) {
+      soundEngine.playKeyClick('backspace');
+      const filledIndices = missingIndices.filter(idx => typedLetters[idx]);
+      if (filledIndices.length > 0) {
+        const lastIdx = filledIndices[filledIndices.length - 1];
+        const updated = { ...typedLetters };
+        delete updated[lastIdx];
+        setTypedLetters(updated);
+        setIsSuccessAnimated(false);
+        setNewlyUnlockedSticker(null);
+      }
+      return;
+    }
+
     const char = pressedChar.toUpperCase();
     setActiveKey(char);
     setTimeout(() => setActiveKey(''), 180);
@@ -889,7 +910,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
             </motion.div>
           ) : (
             <div className="text-xs text-slate-500 flex items-center gap-1.5 font-sans">
-              <span>Type on your physical keyboard or tap the keys below</span>
+              <span>Tap the big keys below or type on your keyboard</span>
             </div>
           )}
         </motion.div>
@@ -898,7 +919,7 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
       {/* Visual Keyboard: Next-key and finger hints respect the enabled/disabled state */}
       {!levelCleared && (
         <VirtualKeyboard
-          nextKey={isHintVisible ? expectedKey : ''}
+          nextKey={isHintVisible ? expectedKey : (nextMissingIndex === -1 ? 'Enter' : '')}
           activeKey={activeKey}
           onKeyPress={(key) => processKey(key)}
           showFingerZones={isHintVisible}
