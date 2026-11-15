@@ -67,11 +67,11 @@ export default function MediumMode({
     }
   });
 
-  // Sprint duration: 15s | 30s | 60s (default) | 120s
+  // Sprint duration: 15s | 30s | 60s (default) | 120s | 0 (No Timer)
   const [sprintDuration, setSprintDuration] = useState(() => {
     try {
       const saved = localStorage.getItem('keycraft_medium_duration');
-      return saved ? Number(saved) : 60;
+      return saved !== null ? Number(saved) : 60;
     } catch {
       return 60;
     }
@@ -80,6 +80,10 @@ export default function MediumMode({
   const [timeLeft, setTimeLeft] = useState(sprintDuration);
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
+  const [startTime, setStartTime] = useState(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  const startTimeRef = useRef(null);
 
   // Layout & Heatmap state
   const [keyboardLayout, setKeyboardLayout] = useState(activeUser?.keyboardLayout || 'qwerty');
@@ -140,12 +144,11 @@ export default function MediumMode({
   });
 
   const timerRef = useRef(null);
-  const sampleIntervalRef = useRef(null);
   const containerRef = useRef(null);
   const hiddenInputRef = useRef(null);
 
   // Initialize randomized sentence corpus
-  const generateSprintText = useCallback((category = contentCategory, customKeys = null) => {
+  const generateSprintText = useCallback((category = contentCategory, customKeys = null, dur = sprintDuration) => {
     if (customContent && customContent.length > 0) {
       if (typeof customContent[0] === 'string') {
         return customContent.join(' ');
@@ -153,21 +156,23 @@ export default function MediumMode({
       return customContent.map(c => c.fullSentence || c.word).join(' ');
     }
 
+    const isUntimed = dur === 0;
+
     if (category === 'top200') {
       const shuffled = [...TOP_200_WORDS].sort(() => 0.5 - Math.random());
-      const count = sprintDuration <= 15 ? 12 : sprintDuration <= 30 ? 22 : sprintDuration === 120 ? 60 : 36;
+      const count = isUntimed ? 32 : dur <= 15 ? 12 : dur <= 30 ? 22 : dur === 120 ? 60 : 36;
       return shuffled.slice(0, count).join(' ');
     }
 
     if (category === 'quotes') {
       const shuffled = [...INTERMEDIATE_QUOTES].sort(() => 0.5 - Math.random());
-      const count = sprintDuration <= 30 ? 2 : sprintDuration === 120 ? 6 : 3;
+      const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 6 : 3;
       return shuffled.slice(0, count).join(' ');
     }
 
     if (category === 'punctuation') {
       const shuffled = [...PUNCTUATION_DRILLS].sort(() => 0.5 - Math.random());
-      const count = sprintDuration <= 30 ? 2 : sprintDuration === 120 ? 5 : 3;
+      const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 5 : 3;
       return shuffled.slice(0, count).join(' ');
     }
 
@@ -178,25 +183,28 @@ export default function MediumMode({
 
     // Default 'standard'
     const shuffled = [...intermediateSentences].sort(() => 0.5 - Math.random());
-    const count = sprintDuration <= 15 ? 2 : sprintDuration <= 30 ? 3 : sprintDuration === 120 ? 7 : 4;
+    const count = isUntimed ? 4 : dur <= 15 ? 2 : dur <= 30 ? 3 : dur === 120 ? 7 : 4;
     return shuffled.slice(0, count).join(' ');
   }, [customContent, contentCategory, sprintDuration, recentWeakKeys]);
 
   // Reset or Start Sprint
-  const startNewSprint = useCallback((overrideText = null, newCategory = null) => {
+  const startNewSprint = useCallback((overrideText = null, newCategory = null, overrideDuration = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (sampleIntervalRef.current) clearInterval(sampleIntervalRef.current);
 
     const activeCat = newCategory || contentCategory;
+    const activeDur = overrideDuration !== null ? overrideDuration : sprintDuration;
     const newText = typeof overrideText === 'string' && overrideText.trim()
       ? overrideText.trim()
-      : generateSprintText(activeCat);
+      : generateSprintText(activeCat, null, activeDur);
 
     setTargetText(newText);
     setLastTargetText(newText);
     setInputCharIndex(0);
     setHistoryChars([]);
-    setTimeLeft(sprintDuration);
+    setTimeLeft(activeDur);
+    setElapsedSeconds(0);
+    setStartTime(null);
+    startTimeRef.current = null;
     setIsStarted(false);
     setIsFinished(false);
 
@@ -230,6 +238,7 @@ export default function MediumMode({
     } catch {
       // ignore
     }
+    startNewSprint(null, null, seconds);
   };
 
   // Handle changing category
@@ -275,14 +284,26 @@ export default function MediumMode({
 
   // Live real-time stats calculation
   const stats = useMemo(() => {
-    const elapsedSeconds = Math.max(1, sprintDuration - timeLeft);
+    let currentElapsed = 1;
+    if (startTime) {
+      currentElapsed = Math.max(0.5, (Date.now() - startTime) / 1000);
+    } else if (elapsedSeconds > 0) {
+      currentElapsed = elapsedSeconds;
+    }
+
     const totalTyped = historyChars.length;
     const correctTyped = historyChars.filter(c => c.isCorrect).length;
     const errorCount = totalTyped - correctTyped;
 
     const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
-    const netWpm = Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)));
-    const rawWpm = Math.max(0, Math.round((totalTyped / 5) / (elapsedSeconds / 60)));
+    const minutes = Math.max(0.016, currentElapsed / 60);
+
+    const netWpm = totalTyped > 0
+      ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / minutes)))
+      : 0;
+    const rawWpm = totalTyped > 0
+      ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / minutes)))
+      : 0;
 
     let consistency = 95;
     if (timelineData.length >= 3) {
@@ -300,7 +321,7 @@ export default function MediumMode({
       rawWpm,
       accuracy,
       consistency,
-      durationSeconds: elapsedSeconds,
+      durationSeconds: Math.round(currentElapsed),
       totalKeystrokes: totalTyped,
       correctKeystrokes: correctTyped,
       errorKeystrokes: errorCount,
@@ -309,21 +330,37 @@ export default function MediumMode({
       maxCombo: maxComboAchieved,
       mode: 'medium',
     };
-  }, [sprintDuration, timeLeft, historyChars, timelineData, errorKeysMap, maxComboAchieved]);
+  }, [startTime, elapsedSeconds, historyChars, timelineData, errorKeysMap, maxComboAchieved]);
 
   // Ghost Racer Progress Math
   const playerProgress = targetText.length > 0 ? (inputCharIndex / targetText.length) * 100 : 0;
-  const elapsedSec = sprintDuration - timeLeft;
+  const currentElapsedSec = startTime
+    ? Math.max(0, (Date.now() - startTime) / 1000)
+    : (sprintDuration > 0 ? (sprintDuration - timeLeft) : elapsedSeconds);
   const totalTargetWords = Math.max(1, targetText.split(/\s+/).length);
-  const ghostWordsTyped = (elapsedSec / 60) * ghostPacerWpm;
+  const ghostWordsTyped = (currentElapsedSec / 60) * ghostPacerWpm;
   const ghostProgress = Math.min(100, (ghostWordsTyped / totalTargetWords) * 100);
 
   // Finish Sprint logic
   const handleFinishSprint = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (sampleIntervalRef.current) clearInterval(sampleIntervalRef.current);
     setIsFinished(true);
     soundEngine.playSuccessFanfare();
+
+    const finishTime = Date.now();
+    const totalDurationSec = startTimeRef.current
+      ? Math.max(1, (finishTime - startTimeRef.current) / 1000)
+      : (sprintDuration > 0 ? Math.max(1, sprintDuration - timeLeft) : 1);
+
+    const totalTyped = historyChars.length;
+    const correctTyped = historyChars.filter(c => c.isCorrect).length;
+    const finalAccuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
+    const finalNetWpm = totalTyped > 0
+      ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (totalDurationSec / 60))))
+      : 0;
+    const finalRawWpm = totalTyped > 0
+      ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / (totalDurationSec / 60))))
+      : 0;
 
     // Cache problematic keys for weak-key drill shortcut
     const errorList = Object.keys(errorKeysMap);
@@ -333,51 +370,63 @@ export default function MediumMode({
 
     recordSessionResult({
       mode: 'medium',
-      netWpm: stats.netWpm,
-      rawWpm: stats.rawWpm,
-      accuracy: stats.accuracy,
+      netWpm: finalNetWpm,
+      rawWpm: finalRawWpm,
+      accuracy: finalAccuracy,
       maxCombo: maxComboAchieved,
       errorKeys: errorKeysMap,
-      wordsCount: Math.round(stats.correctKeystrokes / 5),
+      wordsCount: Math.round(correctTyped / 5),
       userId: activeUser?.id,
     });
-  }, [stats, maxComboAchieved, errorKeysMap, activeUser]);
+  }, [historyChars, sprintDuration, timeLeft, maxComboAchieved, errorKeysMap, activeUser]);
 
-  // Timer Tick
+  // Keep refs for interval callbacks to avoid teardown on every keystroke
+  const handleFinishRef = useRef(handleFinishSprint);
+  handleFinishRef.current = handleFinishSprint;
+
+  const statsRef = useRef(stats);
+  statsRef.current = stats;
+
+  // Timer Tick & Timeline Sampling (Never interrupted by keystrokes)
   useEffect(() => {
     if (!isStarted || isFinished) return;
 
     timerRef.current = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          handleFinishSprint();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      const now = Date.now();
+      const elapsed = startTimeRef.current
+        ? Math.max(1, Math.round((now - startTimeRef.current) / 1000))
+        : 1;
 
-    sampleIntervalRef.current = setInterval(() => {
-      setTimelineData(prev => {
-        const currentElapsed = sprintDuration - (timeLeft - 1);
-        return [
-          ...prev,
-          {
-            second: Math.max(1, currentElapsed),
-            wpm: stats.netWpm,
-            rawWpm: stats.rawWpm,
-            errors: stats.errorKeystrokes,
+      setElapsedSeconds(elapsed);
+
+      // If timed sprint, decrement countdown
+      if (sprintDuration > 0) {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            clearInterval(timerRef.current);
+            handleFinishRef.current?.();
+            return 0;
           }
-        ];
-      });
+          return prev - 1;
+        });
+      }
+
+      // Sample timeline data for telemetry graph
+      setTimelineData(prev => [
+        ...prev,
+        {
+          second: elapsed,
+          wpm: statsRef.current.netWpm,
+          rawWpm: statsRef.current.rawWpm,
+          errors: statsRef.current.errorKeystrokes,
+        }
+      ]);
     }, 1000);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      if (sampleIntervalRef.current) clearInterval(sampleIntervalRef.current);
     };
-  }, [isStarted, isFinished, sprintDuration, timeLeft, stats.netWpm, stats.rawWpm, stats.errorKeystrokes, handleFinishSprint]);
+  }, [isStarted, isFinished, sprintDuration]);
 
   // Keystroke Processor
   const handleKeyDown = useCallback((e) => {
@@ -411,6 +460,9 @@ export default function MediumMode({
     e.preventDefault();
 
     if (!isStarted) {
+      const now = Date.now();
+      startTimeRef.current = now;
+      setStartTime(now);
       setIsStarted(true);
     }
 
@@ -602,7 +654,7 @@ export default function MediumMode({
             <span className="hidden md:inline">Cadence</span>
           </button>
 
-          {/* Duration Chips */}
+          {/* Duration Chips & No Timer Option */}
           <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
             {[15, 30, 60, 120].map((sec) => (
               <button
@@ -619,6 +671,19 @@ export default function MediumMode({
                 {sec}s
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => handleChangeDuration(0)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                sprintDuration === 0
+                  ? 'bg-emerald-500 text-white shadow-xs font-extrabold'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+              title="No timer: practice at your own pace without countdown"
+            >
+              <span>∞</span>
+              <span>No Timer</span>
+            </button>
           </div>
         </div>
       </div>
@@ -646,15 +711,19 @@ export default function MediumMode({
       {/* Top Arcade HUD */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-400">
+          <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${
+            sprintDuration === 0
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-900 text-emerald-600 dark:text-emerald-400'
+              : 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400'
+          }`}>
             <Timer className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Time Left
+              {sprintDuration === 0 ? 'Elapsed Time' : 'Time Left'}
             </div>
             <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
-              {timeLeft}s
+              {sprintDuration === 0 ? `${elapsedSeconds}s` : `${timeLeft}s`}
             </div>
           </div>
         </div>
@@ -792,7 +861,11 @@ export default function MediumMode({
         {!isStarted && (
           <div className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
             <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-            <span>Type any key to begin {sprintDuration}s sprint against {ghostPacerWpm} WPM pacer</span>
+            <span>
+              {sprintDuration === 0
+                ? 'Type any key to begin untimed session at your own pace'
+                : `Type any key to begin ${sprintDuration}s sprint against ${ghostPacerWpm} WPM pacer`}
+            </span>
           </div>
         )}
 
@@ -829,6 +902,18 @@ export default function MediumMode({
         {/* Controls footer */}
         <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
+            {sprintDuration === 0 && isStarted && (
+              <button
+                type="button"
+                onClick={handleFinishSprint}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all active:scale-95 shadow-sm"
+                title="Finish untimed session and view telemetry"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Finish Run</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => startNewSprint()}

@@ -91,7 +91,31 @@ export const getStoredStats = (targetUserId = null) => {
     const key = getScopedKey('keycraft_stats_v3', uid);
     const raw = localStorage.getItem(key);
     if (!raw) return { ...DEFAULT_STATS };
-    return { ...DEFAULT_STATS, ...JSON.parse(raw) };
+    const parsed = { ...DEFAULT_STATS, ...JSON.parse(raw) };
+
+    // Auto-sanitize corrupted or impossible stats (e.g. glitch > 260 WPM)
+    let needsCorrection = false;
+    if (parsed.topNetWpm > 260) {
+      const validSpeeds = (parsed.speedHistory || []).filter(s => s > 0 && s <= 260);
+      parsed.topNetWpm = validSpeeds.length > 0 ? Math.max(...validSpeeds) : 0;
+      needsCorrection = true;
+    }
+    if (parsed.topRawWpm > 260) {
+      parsed.topRawWpm = parsed.topNetWpm;
+      needsCorrection = true;
+    }
+    if (Array.isArray(parsed.speedHistory) && parsed.speedHistory.some(s => s > 260)) {
+      parsed.speedHistory = parsed.speedHistory.filter(s => s <= 260);
+      needsCorrection = true;
+    }
+
+    if (needsCorrection) {
+      try {
+        localStorage.setItem(key, JSON.stringify(parsed));
+      } catch {}
+    }
+
+    return parsed;
   } catch {
     return { ...DEFAULT_STATS };
   }
@@ -132,14 +156,19 @@ export const recordSessionResult = ({
     newProblemKeys[key] = (newProblemKeys[key] || 0) + count;
   });
 
-  const speedHistory = [...(current.speedHistory || []), Math.round(netWpm)].slice(-20);
-  const accuracyHistory = [...(current.accuracyHistory || []), Math.round(accuracy)].slice(-20);
+  // Clamp speed to realistic human typing ceiling (260 WPM)
+  const safeNetWpm = Math.min(260, Math.max(0, Math.round(netWpm)));
+  const safeRawWpm = Math.min(260, Math.max(0, Math.round(rawWpm)));
+  const safeAccuracy = Math.min(100, Math.max(0, Math.round(accuracy)));
+
+  const speedHistory = [...(current.speedHistory || []), safeNetWpm].slice(-20);
+  const accuracyHistory = [...(current.accuracyHistory || []), safeAccuracy].slice(-20);
 
   const updated = {
     ...current,
     completedSessions: current.completedSessions + 1,
-    topNetWpm: Math.max(current.topNetWpm, Math.round(netWpm)),
-    topRawWpm: Math.max(current.topRawWpm, Math.round(rawWpm)),
+    topNetWpm: Math.max(current.topNetWpm, safeNetWpm),
+    topRawWpm: Math.max(current.topRawWpm, safeRawWpm),
     maxCombo: Math.max(current.maxCombo, maxCombo),
     totalWordsTyped: current.totalWordsTyped + wordsCount,
     kidsWordsSolved: mode === 'kids' ? current.kidsWordsSolved + wordsCount : current.kidsWordsSolved,
@@ -152,7 +181,7 @@ export const recordSessionResult = ({
   };
 
   saveStats(updated, uid);
-  const newlyUnlocked = checkAndUnlockBadges(updated, { netWpm, accuracy, maxCombo, isCodeMode, isSuddenDeath }, uid);
+  const newlyUnlocked = checkAndUnlockBadges(updated, { netWpm: safeNetWpm, accuracy: safeAccuracy, maxCombo, isCodeMode, isSuddenDeath }, uid);
   recordDailyActivity(uid);
   notifyStorage();
   return { updatedStats: updated, newlyUnlocked };

@@ -408,8 +408,8 @@ export default function HardMode({
     const errorCount = totalTyped - correctTyped;
 
     const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
-    const netWpm = Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)));
-    const rawWpm = Math.max(0, Math.round((totalTyped / 5) / (elapsedSeconds / 60)));
+    const netWpm = totalTyped > 0 ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)))) : 0;
+    const rawWpm = totalTyped > 0 ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / (elapsedSeconds / 60)))) : 0;
 
     let consistency = 96;
     if (timelineData.length >= 3) {
