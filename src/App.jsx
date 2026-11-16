@@ -352,6 +352,49 @@ export default function App() {
     setCurrentView('game');
   };
 
+  // Listen for PWA beforeinstallprompt event
+  useEffect(() => {
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+  }, []);
+
+  // Sync dark mode class to root document element
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  const handleInstallApp = async () => {
+    soundEngine.playKeyClick('enter');
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    } else {
+      alert("KeyCraft Arena is PWA Ready!\n\n• On Chrome/Edge/Brave: Click the install icon in your address bar.\n• On iOS Safari: Tap Share -> 'Add to Home Screen'.\n• On Android: Tap the menu (three dots) -> 'Install app'.");
+    }
+  };
+
+  const handleSelectLanguage = (langId) => {
+    setSelectedLanguage(langId);
+    saveLanguage(langId);
+    soundEngine.playKeyClick('enter');
+  };
+
+  const handleToggleMute = () => {
+    const next = soundEngine.toggleMute();
+    setIsMuted(next);
+  };
+
   // Determine dynamic theme styling from active user's customized themes
   const getThemeWrapperClass = () => {
     const userThemes = activeUser?.themes || { kids: 'sunshine', medium: 'cobalt', hard: 'monolith' };
@@ -403,7 +446,7 @@ export default function App() {
           onInstallApp={handleInstallApp}
           unlockedBadgesCount={unlockedBadgesCount}
           isMuted={isMuted}
-          onToggleMute={() => soundEngine.toggleMute()}
+          onToggleMute={handleToggleMute}
           isDarkMode={isDarkMode}
           onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
         />
@@ -432,7 +475,7 @@ export default function App() {
             onSelectMode={handleSelectMode}
             onNavigateHome={handleNavigateHome}
             isMuted={isMuted}
-            onToggleMute={() => soundEngine.toggleMute()}
+            onToggleMute={handleToggleMute}
             isDarkMode={isDarkMode}
             onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
             onOpenSandbox={() => openModalWithHistory('sandbox', () => setIsSandboxOpen(true))}
