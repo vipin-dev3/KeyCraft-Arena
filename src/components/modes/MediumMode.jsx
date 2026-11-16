@@ -517,13 +517,6 @@ export default function MediumMode({
       return;
     }
 
-    // Allow Enter key to finish run and generate statistics report immediately
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleFinishSprint();
-      return;
-    }
-
     if (e.ctrlKey || e.altKey || e.metaKey) return;
 
     if (e.key === 'Backspace') {
@@ -536,7 +529,20 @@ export default function MediumMode({
       return;
     }
 
-    if (e.key.length !== 1) return;
+    let typedChar = e.key;
+    const expectedChar = targetText[inputCharIndex];
+
+    // If expected char is newline, accept Enter key, otherwise ignore Enter during prose typing
+    if (e.key === 'Enter') {
+      if (expectedChar === '\n') {
+        typedChar = '\n';
+      } else {
+        e.preventDefault();
+        return;
+      }
+    }
+
+    if (typedChar.length !== 1) return;
     e.preventDefault();
 
     if (!isStarted) {
@@ -546,10 +552,7 @@ export default function MediumMode({
       setIsStarted(true);
     }
 
-    const typedChar = e.key;
-    const expectedChar = targetText[inputCharIndex];
-
-    setActiveKey(typedChar);
+    setActiveKey(typedChar === '\n' ? 'Enter' : typedChar);
     setTimeout(() => setActiveKey(''), 150);
 
     const isMatch = typedChar === expectedChar;
@@ -571,7 +574,7 @@ export default function MediumMode({
         handleFinishSprint(nextHistory);
       }
     } else {
-      // Mistake made: immediately finish sprint and display performance diagnostics report!
+      // Typo made: play error feedback, record typo, reset streak, and advance without restarting
       soundEngine.playErrorThud();
       setScreenShake(true);
       setTimeout(() => setScreenShake(false), 300);
@@ -589,10 +592,20 @@ export default function MediumMode({
         { char: typedChar, expected: expectedChar, isCorrect: false, timestamp: Date.now() }
       ];
       setHistoryChars(newHistory);
-      setLastTypo({ typed: typedChar, expected: expectedChar, index: inputCharIndex });
 
-      // Instantly generate the report on mistake!
-      handleFinishSprint(newHistory, updatedErrors);
+      // Only abort run if user explicitly enabled "Stop on Typo" modifier
+      if (stopOnMistake) {
+        handleFinishSprint(newHistory, updatedErrors);
+        return;
+      }
+
+      // Normal typing: advance character so the typo shows in red, and continue typing smoothly
+      const nextIndex = inputCharIndex + 1;
+      setInputCharIndex(nextIndex);
+
+      if (nextIndex >= targetText.length) {
+        handleFinishSprint(newHistory, updatedErrors);
+      }
     }
   }, [
     isFinished,
@@ -601,6 +614,7 @@ export default function MediumMode({
     targetText,
     historyChars,
     errorKeysMap,
+    stopOnMistake,
     startNewSprint,
     handleFinishSprint
   ]);
@@ -957,36 +971,6 @@ export default function MediumMode({
           })}
         </div>
 
-        {/* Instant typo alert banner for mistake report generation */}
-        {lastTypo && isStarted && !isFinished && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>
-                Typo on <span className="font-mono font-bold uppercase underline">'{lastTypo.expected}'</span> (you typed <span className="font-mono font-bold">'{lastTypo.typed}'</span>).
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleFinishSprint()}
-                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
-              >
-                <BarChart2 className="w-3.5 h-3.5" />
-                <span>Generate Statistics Report (Enter)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLastTypo(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
-                title="Dismiss alert"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Controls footer */}
         <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
@@ -995,10 +979,10 @@ export default function MediumMode({
                 type="button"
                 onClick={() => handleFinishSprint()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all active:scale-95 shadow-sm"
-                title="Finish session and view full statistics report (Press Enter)"
+                title="Finish session and view full statistics report"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Finish Run (Enter)</span>
+                <span>Finish Run</span>
               </button>
             )}
 
