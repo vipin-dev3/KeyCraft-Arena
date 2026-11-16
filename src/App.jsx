@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { Component, useState, useEffect, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import HomePage from './components/home/HomePage';
 import KidsMode from './components/modes/KidsMode';
@@ -17,7 +17,7 @@ import { getUnlockedBadges, getStoredStats, subscribeStorage } from './utils/sto
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
 
 // Robust Error Boundary to prevent full screen whiteouts
-class ErrorBoundary extends React.Component {
+export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
