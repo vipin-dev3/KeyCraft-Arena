@@ -43,14 +43,15 @@ export default function GhostRacerTrack({
   const leadDiff = Math.abs(Math.round(playerProgress - ghostProgress));
 
   const basePresets = speedPresets || [
-    { label: 'Novice', wpm: 40 },
-    { label: 'Inter', wpm: 60 },
-    { label: 'Pro', wpm: 80 },
-    { label: 'Elite', wpm: 100 },
+    { label: 'Min', wpm: 10 },
+    { label: 'Novice', wpm: 25 },
+    { label: 'Inter', wpm: 50 },
+    { label: 'Pro', wpm: 75 },
+    { label: 'Max', wpm: 100 },
   ];
 
   const SPEED_PRESETS = [...basePresets];
-  if (personalBestWpm > 0 && !SPEED_PRESETS.some(p => p.wpm === personalBestWpm)) {
+  if (personalBestWpm >= 10 && personalBestWpm <= 100 && !SPEED_PRESETS.some(p => p.wpm === personalBestWpm)) {
     SPEED_PRESETS.push({ label: 'My Best', wpm: personalBestWpm, isPB: true });
   }
 
@@ -75,6 +76,32 @@ export default function GhostRacerTrack({
         {/* Speed presets chips */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[10px] uppercase font-bold text-slate-400 mr-1 hidden sm:inline">Pacer:</span>
+
+          {/* Stepper for fine-tuning target WPM between 10 and 100 */}
+          <div className="flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => onSelectGhostWpm(Math.max(10, ghostWpm - 5))}
+              disabled={ghostWpm <= 10}
+              className="px-1.5 py-0.5 text-[10px] font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded disabled:opacity-30 transition-all cursor-pointer"
+              title="Decrease target WPM (Min 10)"
+            >
+              -
+            </button>
+            <span className="px-1.5 text-[10px] font-mono font-bold text-slate-800 dark:text-slate-200">
+              {ghostWpm}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectGhostWpm(Math.min(100, ghostWpm + 5))}
+              disabled={ghostWpm >= 100}
+              className="px-1.5 py-0.5 text-[10px] font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded disabled:opacity-30 transition-all cursor-pointer"
+              title="Increase target WPM (Max 100)"
+            >
+              +
+            </button>
+          </div>
+
           {SPEED_PRESETS.map((preset) => {
             const isSelected = ghostWpm === preset.wpm;
             return (

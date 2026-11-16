@@ -137,10 +137,8 @@ export default function MediumMode({
     });
   };
 
-  // Ghost Racer & Cadence Metronome settings
-  const [ghostPacerWpm, setGhostPacerWpm] = useState(() => {
-    return activeUser?.ghostPacerWpm || 60;
-  });
+  // Ghost Racer & Cadence Metronome settings (Starts at min 10 WPM up to max 100 WPM)
+  const [ghostPacerWpm, setGhostPacerWpm] = useState(10);
 
   const [playerAvatar, setPlayerAvatar] = useState(() => {
     try {
@@ -868,8 +866,11 @@ export default function MediumMode({
         ghostWpm={ghostPacerWpm}
         playerName={activeUser?.username || 'You'}
         isStarted={isStarted}
-        personalBestWpm={personalBestWpm}
-        onSelectGhostWpm={(wpm) => setGhostPacerWpm(wpm)}
+        personalBestWpm={personalBestWpm <= 100 ? personalBestWpm : 0}
+        onSelectGhostWpm={(wpm) => {
+          const clamped = Math.min(100, Math.max(10, wpm));
+          setGhostPacerWpm(clamped);
+        }}
         playerAvatar={playerAvatar}
         ghostAvatar={ghostAvatar}
         onChangePlayerAvatar={(av) => {
