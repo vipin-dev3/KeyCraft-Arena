@@ -390,10 +390,9 @@ export default function AuthProfileModal({
           </div>
 
           {/* Nav Tabs */}
-          <div className="flex border-b border-slate-100 dark:border-slate-800 px-6 bg-white dark:bg-slate-900 gap-2 overflow-x-auto">
+          <div className="flex border-b border-slate-100 dark:border-slate-800 px-6 bg-white dark:bg-slate-900 gap-2">
             {[
               { id: 'profile', label: 'My Profile', icon: Edit2 },
-              { id: 'stats_report', label: 'Statistics Report', icon: BarChart2 },
               { id: 'themes', label: 'Theme Studio', icon: Palette },
               { id: 'settings', label: 'Switches & Layouts', icon: Keyboard },
               { id: 'switch', label: 'Switch Account', icon: Users },
@@ -710,18 +709,6 @@ export default function AuthProfileModal({
                     </form>
                   </>
                 )}
-              </div>
-            )}
-
-            {/* TAB: COMPREHENSIVE STATISTICS REPORT */}
-            {activeTab === 'stats_report' && (
-              <div className="space-y-6">
-                <StatisticsReport
-                  activeUser={activeUser}
-                  onOpenDrill={(keys) => {
-                    onClose();
-                  }}
-                />
               </div>
             )}
 

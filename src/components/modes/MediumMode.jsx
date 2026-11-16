@@ -702,93 +702,124 @@ export default function MediumMode({
         screenShake ? 'animate-shake' : ''
       }`}
     >
-      {/* Top Arcade Mode Toolbar: Categories, Durations & Metronome */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-          {CONTENT_CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isSelected = contentCategory === cat.id;
+      {/* Top Arcade Mode Toolbar: Professionally Ordered 2-Tier Configuration Dock */}
+      <div className="flex flex-col gap-2.5 p-3 sm:p-3.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        {/* Tier 1: Practice Material Selector */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full">
+            {CONTENT_CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const isSelected = contentCategory === cat.id;
 
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleChangeCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all active:scale-95 whitespace-nowrap ${
-                  isSelected
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                }`}
-                title={cat.desc}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{cat.label}</span>
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleChangeCategory(cat.id)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all active:scale-95 whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                  title={cat.desc}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Sprint Durations & Metronome */}
-        <div className="flex items-center gap-2 ml-auto">
-          {/* Cadence Metronome Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleMetronome}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
-              cadenceMetronomeEnabled
-                ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50'
-            }`}
-            title={cadenceMetronomeEnabled ? 'Cadence Metronome: ON (Click to disable)' : 'Cadence Metronome: OFF (Click to enable rhythmic audio clicks)'}
-          >
-            <Music className="w-3.5 h-3.5 text-indigo-500" />
-            <span className="hidden md:inline">Cadence</span>
-          </button>
+        {/* Crisp subtle separator */}
+        <div className="h-px w-full bg-slate-100 dark:bg-slate-800/80" />
 
-          {/* Duration Chips & No Timer Option */}
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
-            {[15, 30, 60, 120].map((sec) => (
+        {/* Tier 2: Timing, Pace & Modifiers */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          {/* Left: Duration Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+              <Timer className="w-3.5 h-3.5 text-slate-400" />
+              <span>Sprint Time</span>
+            </span>
+
+            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+              {[15, 30, 60, 120].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => handleChangeDuration(sec)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                    sprintDuration === sec
+                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                  title={`Set sprint to ${sec} seconds`}
+                >
+                  {sec}s
+                </button>
+              ))}
+
               <button
-                key={sec}
                 type="button"
-                onClick={() => handleChangeDuration(sec)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                  sprintDuration === sec
-                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                onClick={() => handleChangeDuration(0)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                  sprintDuration === 0
+                    ? 'bg-emerald-500 text-white shadow-xs font-extrabold'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
-                title={`Set sprint to ${sec} seconds`}
+                title="No timer: practice at your own pace without countdown"
               >
-                {sec}s
+                <span>∞</span>
+                <span>No Timer</span>
               </button>
-            ))}
+            </div>
+          </div>
+
+          {/* Right: Modifiers (Metronome & Stop on Typo) */}
+          <div className="flex items-center gap-2 ml-auto flex-wrap">
+            {/* Cadence Metronome Toggle */}
             <button
               type="button"
-              onClick={() => handleChangeDuration(0)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                sprintDuration === 0
-                  ? 'bg-emerald-500 text-white shadow-xs font-extrabold'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              onClick={handleToggleMetronome}
+              className={`px-3 py-1.5 rounded-xl font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+                cadenceMetronomeEnabled
+                  ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-750'
               }`}
-              title="No timer: practice at your own pace without countdown"
+              title={cadenceMetronomeEnabled ? 'Cadence Metronome: ON (Click to disable)' : 'Cadence Metronome: OFF (Click to enable rhythmic audio clicks)'}
             >
-              <span>∞</span>
-              <span>No Timer</span>
+              <Music className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Cadence</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono uppercase ${
+                cadenceMetronomeEnabled
+                  ? 'bg-indigo-200 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'
+                  : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+              }`}>
+                {cadenceMetronomeEnabled ? 'ON' : 'OFF'}
+              </span>
             </button>
 
+            {/* Stop on Typo Toggle */}
             <button
               type="button"
               onClick={toggleStopOnMistake}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-xl font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
                 stopOnMistake
-                  ? 'bg-rose-500 text-white shadow-xs font-extrabold ring-1 ring-rose-400'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 shadow-xs'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-750'
               }`}
               title="Stop immediately on error and generate statistics report"
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Stop on Typo: {stopOnMistake ? 'ON' : 'OFF'}</span>
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
+              <span>Stop on Typo</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono uppercase ${
+                stopOnMistake
+                  ? 'bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200'
+                  : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+              }`}>
+                {stopOnMistake ? 'ON' : 'OFF'}
+              </span>
             </button>
           </div>
         </div>
