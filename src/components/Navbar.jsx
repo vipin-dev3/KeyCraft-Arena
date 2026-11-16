@@ -3,6 +3,7 @@ import {
   Volume2,
   VolumeX,
   Trophy,
+  BarChart2,
   FileEdit,
   Sun,
   Moon,
@@ -77,6 +78,7 @@ export default function Navbar({
   onToggleDarkMode = () => {},
   onOpenSandbox = () => {},
   onOpenTrophies = () => {},
+  onOpenStats = () => {},
   onOpenProfile = () => {},
   onOpenRegistration = () => {},
   onOpenDuel = () => {},
@@ -227,6 +229,17 @@ export default function Navbar({
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
               {unlockedBadgesCount}
             </span>
+          </button>
+
+          {/* Statistics Dashboard Shortcut */}
+          <button
+            type="button"
+            onClick={onOpenStats}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-2xs transition-all active:scale-95"
+            title="View complete typing statistics and accuracy streaks dashboard"
+          >
+            <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
+            <span className="hidden sm:inline">Dashboard</span>
           </button>
 
           {/* Custom Sandbox (Pro only) */}

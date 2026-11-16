@@ -56,6 +56,7 @@ export default function MediumMode({
   customContent = null,
   onOpenBadges = () => {},
   onChangeMode = () => {},
+  onOpenStats = null,
 }) {
   const activeUser = userAuth.getActiveUser();
   const profileStats = getStoredStats(activeUser?.id);
@@ -395,21 +396,20 @@ export default function MediumMode({
   const ghostProgress = Math.min(100, (ghostWordsTyped / totalTargetWords) * 100);
 
   // Finish Sprint logic
-  const handleFinishSprint = useCallback((overrideHistory = null) => {
+  const handleFinishSprint = useCallback((overrideHistory = null, overrideErrors = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
     setIsFinished(true);
     soundEngine.playSuccessFanfare();
 
     const finishTime = Date.now();
-    const totalDurationSec = startTimeRef.current
-      ? Math.max(1, (finishTime - startTimeRef.current) / 1000)
-      : (sprintDuration > 0 ? Math.max(1, sprintDuration - timeLeft) : 1);
+    const startT = startTimeRef.current || (finishTime - 1000);
+    const totalDurationSec = Math.max(1, (finishTime - startT) / 1000);
 
     const activeHistory = overrideHistory || historyChars;
     const totalTyped = activeHistory.length;
     const correctTyped = activeHistory.filter(c => c.isCorrect).length;
     const errorCount = totalTyped - correctTyped;
-    const finalAccuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
+    const finalAccuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 0;
     const finalNetWpm = totalTyped > 0
       ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (totalDurationSec / 60))))
       : 0;
@@ -417,8 +417,8 @@ export default function MediumMode({
       ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / (totalDurationSec / 60))))
       : 0;
 
-    // Cache problematic keys for weak-key drill shortcut
-    const errorList = Object.keys(errorKeysMap);
+    const activeErrors = overrideErrors || errorKeysMap;
+    const errorList = Object.keys(activeErrors);
     if (errorList.length > 0) {
       setRecentWeakKeys(errorList);
     }
@@ -427,14 +427,14 @@ export default function MediumMode({
       netWpm: finalNetWpm,
       rawWpm: finalRawWpm,
       accuracy: finalAccuracy,
-      consistency: stats.consistency || 95,
+      consistency: stats?.consistency || 90,
       durationSeconds: Math.max(1, Math.round(totalDurationSec)),
       totalKeystrokes: totalTyped,
       correctKeystrokes: correctTyped,
       errorKeystrokes: errorCount,
       timelineData: timelineData.length > 0 ? timelineData : [{ second: 1, wpm: finalNetWpm, rawWpm: finalRawWpm, errors: errorCount }],
-      errorKeys: errorKeysMap,
-      maxCombo: maxComboAchieved,
+      errorKeys: activeErrors,
+      maxCombo: 1,
       mode: 'medium',
     };
     setFinishedStats(finalStats);
@@ -444,14 +444,14 @@ export default function MediumMode({
       netWpm: finalNetWpm,
       rawWpm: finalRawWpm,
       accuracy: finalAccuracy,
-      maxCombo: maxComboAchieved,
-      errorKeys: errorKeysMap,
+      maxCombo: 1,
+      errorKeys: activeErrors,
       wordsCount: Math.round(correctTyped / 5),
       charactersCount: totalTyped,
       durationSeconds: Math.round(totalDurationSec),
       userId: activeUser?.id,
     });
-  }, [historyChars, sprintDuration, timeLeft, maxComboAchieved, errorKeysMap, activeUser, stats.consistency, timelineData]);
+  }, [historyChars, sprintDuration, timeLeft, errorKeysMap, activeUser, stats?.consistency, timelineData]);
 
   // Keep refs for interval callbacks to avoid teardown on every keystroke
   const handleFinishRef = useRef(handleFinishSprint);
@@ -520,9 +520,7 @@ export default function MediumMode({
     // Allow Enter key to finish run and generate statistics report immediately
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (isStarted && inputCharIndex > 0) {
-        handleFinishSprint();
-      }
+      handleFinishSprint();
       return;
     }
 
@@ -557,56 +555,34 @@ export default function MediumMode({
     const isMatch = typedChar === expectedChar;
 
     if (isMatch) {
-      const pitchMultiplier = comboMultiplier >= 4 ? 1.25 : comboMultiplier >= 2 ? 1.12 : 1.0;
-      soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal', pitchMultiplier);
+      soundEngine.playKeyClick(typedChar === ' ' ? 'space' : 'normal');
       setCurrentStreak(prev => prev + 1);
 
-      if (typedChar === ' ' || inputCharIndex === targetText.length - 1) {
-        setConsecutiveCleanWords(prevWords => {
-          const nextCount = prevWords + 1;
-          let newMultiplier = 1;
-          let progress = 0;
-
-          if (nextCount >= 7) {
-            newMultiplier = 4;
-            progress = 100;
-          } else if (nextCount >= 3) {
-            newMultiplier = 2;
-            progress = 50 + ((nextCount - 3) / 4) * 50;
-          } else {
-            newMultiplier = 1;
-            progress = (nextCount / 3) * 50;
-          }
-
-          if (newMultiplier > comboMultiplier) {
-            soundEngine.playComboChime(newMultiplier);
-            setMaxComboAchieved(curr => Math.max(curr, newMultiplier));
-          }
-
-          setComboMultiplier(newMultiplier);
-          setMomentumProgress(progress);
-          return nextCount;
-        });
-      }
-
-      setHistoryChars(prev => [
-        ...prev,
+      const nextHistory = [
+        ...historyChars,
         { char: typedChar, expected: expectedChar, isCorrect: true, timestamp: Date.now() }
-      ]);
+      ];
+      setHistoryChars(nextHistory);
+
+      const nextIndex = inputCharIndex + 1;
+      setInputCharIndex(nextIndex);
+
+      if (nextIndex >= targetText.length) {
+        handleFinishSprint(nextHistory);
+      }
     } else {
+      // Mistake made: immediately finish sprint and display performance diagnostics report!
       soundEngine.playErrorThud();
       setScreenShake(true);
       setTimeout(() => setScreenShake(false), 300);
-
-      setComboMultiplier(1);
-      setConsecutiveCleanWords(0);
-      setMomentumProgress(0);
       setCurrentStreak(0);
 
-      setErrorKeysMap(prev => ({
-        ...prev,
-        [expectedChar.toLowerCase()]: (prev[expectedChar.toLowerCase()] || 0) + 1
-      }));
+      const errChar = (expectedChar || 'other').toLowerCase();
+      const updatedErrors = {
+        ...errorKeysMap,
+        [errChar]: (errorKeysMap[errChar] || 0) + 1
+      };
+      setErrorKeysMap(updatedErrors);
 
       const newHistory = [
         ...historyChars,
@@ -615,27 +591,16 @@ export default function MediumMode({
       setHistoryChars(newHistory);
       setLastTypo({ typed: typedChar, expected: expectedChar, index: inputCharIndex });
 
-      // Sudden-death / Stop on Mistake mode: immediately finish and show telemetry
-      if (stopOnMistake) {
-        handleFinishSprint(newHistory);
-        return;
-      }
-    }
-
-    const nextIndex = inputCharIndex + 1;
-    setInputCharIndex(nextIndex);
-
-    if (nextIndex >= targetText.length) {
-      handleFinishSprint();
+      // Instantly generate the report on mistake!
+      handleFinishSprint(newHistory, updatedErrors);
     }
   }, [
     isFinished,
     isStarted,
     inputCharIndex,
     targetText,
-    comboMultiplier,
-    stopOnMistake,
     historyChars,
+    errorKeysMap,
     startNewSprint,
     handleFinishSprint
   ]);
@@ -683,6 +648,7 @@ export default function MediumMode({
           onPracticeWeakKeys={handlePracticeWeakKeys}
           onChangeMode={onChangeMode}
           onOpenBadges={onOpenBadges}
+          onOpenStats={onOpenStats}
         />
 
         <CertificateModal
@@ -800,50 +766,21 @@ export default function MediumMode({
               </span>
             </button>
 
-            {/* Stop on Typo Toggle */}
-            <button
-              type="button"
-              onClick={toggleStopOnMistake}
-              className={`px-3 py-1.5 rounded-xl font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
-                stopOnMistake
-                  ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 shadow-xs'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-750'
-              }`}
-              title="Stop immediately on error and generate statistics report"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
-              <span>Stop on Typo</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono uppercase ${
-                stopOnMistake
-                  ? 'bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200'
-                  : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
-              }`}>
-                {stopOnMistake ? 'ON' : 'OFF'}
-              </span>
-            </button>
+            {/* Full Statistics Dashboard Shortcut */}
+            {onOpenStats && (
+              <button
+                type="button"
+                onClick={onOpenStats}
+                className="px-3 py-1.5 rounded-xl font-bold border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition-all active:scale-95 flex items-center gap-1.5"
+                title="Open comprehensive lifetime statistics dashboard"
+              >
+                <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
+                <span>View Dashboard</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Arcade Overdrive Banner Surge */}
-      <AnimatePresence>
-        {comboMultiplier >= 4 && (
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            className="p-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg shadow-amber-500/20 border-2 border-amber-300 animate-pulse"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base">⚡</span>
-              <span className="uppercase tracking-wider">Overdrive 4x Activated! High Resonance Pitch</span>
-            </div>
-            <span className="text-[10px] bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full font-mono uppercase tracking-wider">
-              Maximum Multiplier
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Top Arcade HUD */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -893,25 +830,17 @@ export default function MediumMode({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 relative overflow-hidden">
-          <div className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${
-            comboMultiplier >= 4
-              ? 'bg-amber-500 text-white border-amber-600 animate-pulse'
-              : comboMultiplier >= 2
-              ? 'bg-blue-600 text-white border-blue-700'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-          }`}>
-            <Zap className="w-5 h-5" />
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 flex items-center justify-center text-amber-600 dark:text-amber-400">
+            <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Combo Multiplier
+              Clean Streak
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-              <span className={comboMultiplier >= 4 ? 'text-amber-500' : comboMultiplier >= 2 ? 'text-blue-600 dark:text-blue-400' : ''}>
-                {comboMultiplier}x
-              </span>
-              <span className="text-xs font-semibold text-slate-400">({currentStreak} streak)</span>
+            <div className="text-2xl font-black text-slate-900 dark:text-white font-mono flex items-baseline gap-1">
+              <span>{currentStreak}</span>
+              <span className="text-xs font-semibold text-slate-400">keys</span>
             </div>
           </div>
         </div>
@@ -939,53 +868,10 @@ export default function MediumMode({
         }}
       />
 
-      {/* Momentum Energy Bar */}
-      <div className={`w-full bg-white dark:bg-slate-900 border rounded-2xl p-4 shadow-sm transition-all ${
-        comboMultiplier >= 4
-          ? 'border-amber-400 bg-amber-50/20 dark:bg-amber-950/20 ring-2 ring-amber-400/40 shadow-amber-500/10'
-          : 'border-slate-200 dark:border-slate-800'
-      }`}>
-        <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-          <div className="flex items-center gap-1.5">
-            <Flame className={`w-4 h-4 ${comboMultiplier >= 4 ? 'text-amber-500 animate-bounce' : 'text-blue-500'}`} />
-            <span>Momentum Charge</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
-              comboMultiplier >= 4
-                ? 'bg-amber-100 dark:bg-amber-950 text-amber-600 border border-amber-300'
-                : comboMultiplier >= 2
-                ? 'bg-blue-100 dark:bg-blue-950 text-blue-600 border border-blue-300'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-            }`}>
-              {comboMultiplier === 4 ? 'Overdrive 4x' : comboMultiplier === 2 ? 'Active 2x' : 'Base 1x'}
-            </span>
-          </div>
-        </div>
-
-        <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
-          <motion.div
-            animate={{ width: `${momentumProgress}%` }}
-            transition={{ ease: 'easeOut', duration: 0.2 }}
-            className={`h-full rounded-full transition-colors ${
-              comboMultiplier >= 4
-                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 shadow-sm'
-                : comboMultiplier >= 2
-                ? 'bg-gradient-to-r from-blue-500 to-emerald-400'
-                : 'bg-blue-500'
-            }`}
-          />
-        </div>
-      </div>
-
-      {/* Main Text Sprint Box with Overdrive Accent */}
+      {/* Main Text Sprint Box */}
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className={`w-full rounded-3xl p-6 sm:p-10 shadow-sm relative transition-all cursor-text ${
-          comboMultiplier >= 4
-            ? 'bg-amber-50/20 dark:bg-slate-900 border-2 border-amber-400 ring-4 ring-amber-400/20 shadow-lg shadow-amber-500/10'
-            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
-        }`}
+        className="w-full rounded-3xl p-6 sm:p-10 shadow-sm relative transition-all cursor-text bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
       >
         {/* Invisible input to capture soft keyboard on mobile / tablet */}
         <input

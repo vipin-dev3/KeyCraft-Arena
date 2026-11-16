@@ -11,6 +11,7 @@ import {
   TrendingUp,
   CheckCircle2,
   Clock,
+  BarChart2,
   Zap
 } from 'lucide-react';
 
@@ -34,6 +35,7 @@ export default function TelemetryDashboard({
   onPracticeWeakKeys = null,
   onChangeMode = () => {},
   onOpenBadges = () => {},
+  onOpenStats = null,
 }) {
   const [hoveredPoint, setHoveredPoint] = useState(null);
 
@@ -131,7 +133,18 @@ export default function TelemetryDashboard({
           </h2>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {onOpenStats && (
+            <button
+              type="button"
+              onClick={onOpenStats}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-xs transition-all active:scale-95"
+            >
+              <BarChart2 className="w-4 h-4 text-blue-500" />
+              <span>Statistics Dashboard</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRestart}

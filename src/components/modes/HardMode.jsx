@@ -198,6 +198,7 @@ export default function HardMode({
   onOpenBadges = () => {},
   onChangeMode = () => {},
   onNavigateHome = () => {},
+  onOpenStats = null,
 }) {
   const activeUser = userAuth.getActiveUser();
 
@@ -771,6 +772,7 @@ export default function HardMode({
           onPracticeWeakKeys={handlePracticeWeakKeys}
           onChangeMode={onChangeMode}
           onOpenBadges={onOpenBadges}
+          onOpenStats={onOpenStats}
         />
 
         <CertificateModal

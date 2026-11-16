@@ -7,6 +7,7 @@ import HardMode from './components/modes/HardMode';
 import CustomSandboxModal from './components/modals/CustomSandboxModal';
 import TrophyDrawer from './components/modals/TrophyDrawer';
 import AuthProfileModal from './components/modals/AuthProfileModal';
+import StatisticsDashboardModal from './components/modals/StatisticsDashboardModal';
 import LocalDuelModal from './components/modals/LocalDuelModal';
 import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
@@ -32,6 +33,7 @@ export default function App() {
   const [isSandboxOpen, setIsSandboxOpen] = useState(false);
   const [isTrophiesOpen, setIsTrophiesOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isStatsDashboardOpen, setIsStatsDashboardOpen] = useState(false);
   const [isDuelOpen, setIsDuelOpen] = useState(false);
 
   // Multilingual preference & PWA install prompt
@@ -186,6 +188,7 @@ export default function App() {
           onOpenRegistration={() => setIsRegisteringNewUser(true)}
           onOpenSandbox={() => setIsSandboxOpen(true)}
           onOpenTrophies={() => setIsTrophiesOpen(true)}
+          onOpenStats={() => setIsStatsDashboardOpen(true)}
           onOpenDuel={() => setIsDuelOpen(true)}
           selectedLanguage={selectedLanguage}
           onSelectLanguage={handleSelectLanguage}
@@ -226,6 +229,7 @@ export default function App() {
             onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
             onOpenSandbox={() => setIsSandboxOpen(true)}
             onOpenTrophies={() => setIsTrophiesOpen(true)}
+            onOpenStats={() => setIsStatsDashboardOpen(true)}
             onOpenProfile={() => setIsProfileOpen(true)}
             onOpenRegistration={() => setIsRegisteringNewUser(true)}
             onOpenDuel={() => setIsDuelOpen(true)}
@@ -251,6 +255,7 @@ export default function App() {
               <MediumMode
                 customContent={customContentMap.medium}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                onOpenStats={() => setIsStatsDashboardOpen(true)}
                 onNavigateHome={() => setCurrentView('home')}
                 onChangeMode={() => handleSelectMode('hard')}
               />
@@ -260,6 +265,7 @@ export default function App() {
               <HardMode
                 customContent={customContentMap.hard}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                onOpenStats={() => setIsStatsDashboardOpen(true)}
                 onNavigateHome={() => setCurrentView('home')}
                 onChangeMode={() => handleSelectMode('medium')}
               />
@@ -308,6 +314,15 @@ export default function App() {
         isOpen={isDuelOpen}
         onClose={() => setIsDuelOpen(false)}
         activeUser={activeUser}
+      />
+
+      <StatisticsDashboardModal
+        isOpen={isStatsDashboardOpen}
+        onClose={() => setIsStatsDashboardOpen(false)}
+        activeUser={activeUser}
+        onOpenDrill={(keys) => {
+          setIsStatsDashboardOpen(false);
+        }}
       />
     </div>
   );

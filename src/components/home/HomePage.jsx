@@ -9,6 +9,7 @@ import {
   UserPlus,
   User,
   Trophy,
+  BarChart2,
   Volume2,
   VolumeX,
   Sun,
@@ -79,6 +80,7 @@ export default function HomePage({
   onOpenRegistration = () => {},
   onOpenSandbox = () => {},
   onOpenTrophies = () => {},
+  onOpenStats = () => {},
   onOpenDuel = () => {},
   selectedLanguage = 'en',
   onSelectLanguage = () => {},
@@ -248,6 +250,17 @@ export default function HomePage({
                 <span>Register Typist Profile</span>
               </button>
             )}
+
+            {/* Statistics Dashboard Shortcut */}
+            <button
+              type="button"
+              onClick={onOpenStats}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-xs font-bold shadow-sm transition-all active:scale-95"
+              title="Open Lifetime Typing Statistics Dashboard"
+            >
+              <BarChart2 className="w-4 h-4 text-blue-500" />
+              <span>Dashboard</span>
+            </button>
 
             {/* 2-Player Local Duel Shortcut */}
             <button
