@@ -12,6 +12,9 @@ import {
   Keyboard,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  ShieldAlert,
+  BarChart2,
   Award,
   FileSpreadsheet,
   Activity,
@@ -113,6 +116,25 @@ export default function MediumMode({
   const [errorKeysMap, setErrorKeysMap] = useState({});
   const [showKeyboard, setShowKeyboard] = useState(true);
   const [activeKey, setActiveKey] = useState('');
+  const [finishedStats, setFinishedStats] = useState(null);
+  const [lastTypo, setLastTypo] = useState(null);
+  const [stopOnMistake, setStopOnMistake] = useState(() => {
+    try {
+      return localStorage.getItem('keycraft_medium_stop_on_mistake') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleStopOnMistake = () => {
+    setStopOnMistake(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('keycraft_medium_stop_on_mistake', String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Ghost Racer & Cadence Metronome settings
   const [ghostPacerWpm, setGhostPacerWpm] = useState(() => {
@@ -218,6 +240,8 @@ export default function MediumMode({
     setTimelineData([]);
     setErrorKeysMap({});
     setActiveKey('');
+    setFinishedStats(null);
+    setLastTypo(null);
 
     // Focus container for keyboard capturing
     if (hiddenInputRef.current) {
@@ -228,6 +252,35 @@ export default function MediumMode({
   useEffect(() => {
     startNewSprint();
   }, [startNewSprint]);
+
+  // Group text into words and whitespace so words NEVER break across lines mid-word
+  const textWords = useMemo(() => {
+    const tokens = [];
+    let currentWordChars = [];
+
+    for (let i = 0; i < targetText.length; i++) {
+      const char = targetText[i];
+      if (char === ' ') {
+        if (currentWordChars.length > 0) {
+          tokens.push({ type: 'word', chars: currentWordChars });
+          currentWordChars = [];
+        }
+        tokens.push({ type: 'space', chars: [{ char: ' ', index: i }] });
+      } else if (char === '\n') {
+        if (currentWordChars.length > 0) {
+          tokens.push({ type: 'word', chars: currentWordChars });
+          currentWordChars = [];
+        }
+        tokens.push({ type: 'newline', chars: [{ char: '\n', index: i }] });
+      } else {
+        currentWordChars.push({ char, index: i });
+      }
+    }
+    if (currentWordChars.length > 0) {
+      tokens.push({ type: 'word', chars: currentWordChars });
+    }
+    return tokens;
+  }, [targetText]);
 
   // Handle changing duration
   const handleChangeDuration = (seconds) => {
@@ -342,7 +395,7 @@ export default function MediumMode({
   const ghostProgress = Math.min(100, (ghostWordsTyped / totalTargetWords) * 100);
 
   // Finish Sprint logic
-  const handleFinishSprint = useCallback(() => {
+  const handleFinishSprint = useCallback((overrideHistory = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
     setIsFinished(true);
     soundEngine.playSuccessFanfare();
@@ -352,8 +405,10 @@ export default function MediumMode({
       ? Math.max(1, (finishTime - startTimeRef.current) / 1000)
       : (sprintDuration > 0 ? Math.max(1, sprintDuration - timeLeft) : 1);
 
-    const totalTyped = historyChars.length;
-    const correctTyped = historyChars.filter(c => c.isCorrect).length;
+    const activeHistory = overrideHistory || historyChars;
+    const totalTyped = activeHistory.length;
+    const correctTyped = activeHistory.filter(c => c.isCorrect).length;
+    const errorCount = totalTyped - correctTyped;
     const finalAccuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
     const finalNetWpm = totalTyped > 0
       ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (totalDurationSec / 60))))
@@ -368,6 +423,22 @@ export default function MediumMode({
       setRecentWeakKeys(errorList);
     }
 
+    const finalStats = {
+      netWpm: finalNetWpm,
+      rawWpm: finalRawWpm,
+      accuracy: finalAccuracy,
+      consistency: stats.consistency || 95,
+      durationSeconds: Math.max(1, Math.round(totalDurationSec)),
+      totalKeystrokes: totalTyped,
+      correctKeystrokes: correctTyped,
+      errorKeystrokes: errorCount,
+      timelineData: timelineData.length > 0 ? timelineData : [{ second: 1, wpm: finalNetWpm, rawWpm: finalRawWpm, errors: errorCount }],
+      errorKeys: errorKeysMap,
+      maxCombo: maxComboAchieved,
+      mode: 'medium',
+    };
+    setFinishedStats(finalStats);
+
     recordSessionResult({
       mode: 'medium',
       netWpm: finalNetWpm,
@@ -376,9 +447,11 @@ export default function MediumMode({
       maxCombo: maxComboAchieved,
       errorKeys: errorKeysMap,
       wordsCount: Math.round(correctTyped / 5),
+      charactersCount: totalTyped,
+      durationSeconds: Math.round(totalDurationSec),
       userId: activeUser?.id,
     });
-  }, [historyChars, sprintDuration, timeLeft, maxComboAchieved, errorKeysMap, activeUser]);
+  }, [historyChars, sprintDuration, timeLeft, maxComboAchieved, errorKeysMap, activeUser, stats.consistency, timelineData]);
 
   // Keep refs for interval callbacks to avoid teardown on every keystroke
   const handleFinishRef = useRef(handleFinishSprint);
@@ -441,6 +514,15 @@ export default function MediumMode({
     if (e.key === 'Tab') {
       e.preventDefault();
       startNewSprint();
+      return;
+    }
+
+    // Allow Enter key to finish run and generate statistics report immediately
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (isStarted && inputCharIndex > 0) {
+        handleFinishSprint();
+      }
       return;
     }
 
@@ -526,10 +608,18 @@ export default function MediumMode({
         [expectedChar.toLowerCase()]: (prev[expectedChar.toLowerCase()] || 0) + 1
       }));
 
-      setHistoryChars(prev => [
-        ...prev,
+      const newHistory = [
+        ...historyChars,
         { char: typedChar, expected: expectedChar, isCorrect: false, timestamp: Date.now() }
-      ]);
+      ];
+      setHistoryChars(newHistory);
+      setLastTypo({ typed: typedChar, expected: expectedChar, index: inputCharIndex });
+
+      // Sudden-death / Stop on Mistake mode: immediately finish and show telemetry
+      if (stopOnMistake) {
+        handleFinishSprint(newHistory);
+        return;
+      }
     }
 
     const nextIndex = inputCharIndex + 1;
@@ -544,6 +634,8 @@ export default function MediumMode({
     inputCharIndex,
     targetText,
     comboMultiplier,
+    stopOnMistake,
+    historyChars,
     startNewSprint,
     handleFinishSprint
   ]);
@@ -585,7 +677,7 @@ export default function MediumMode({
         </div>
 
         <TelemetryDashboard
-          stats={stats}
+          stats={finishedStats || stats}
           onRestart={() => startNewSprint()}
           onRetrySameText={handleRetrySameText}
           onPracticeWeakKeys={handlePracticeWeakKeys}
@@ -596,7 +688,7 @@ export default function MediumMode({
         <CertificateModal
           isOpen={isCertificateOpen}
           onClose={() => setIsCertificateOpen(false)}
-          latestStats={stats}
+          latestStats={finishedStats || stats}
           activeMode="medium"
         />
       </div>
@@ -683,6 +775,20 @@ export default function MediumMode({
             >
               <span>∞</span>
               <span>No Timer</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleStopOnMistake}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                stopOnMistake
+                  ? 'bg-rose-500 text-white shadow-xs font-extrabold ring-1 ring-rose-400'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+              title="Stop immediately on error and generate statistics report"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Stop on Typo: {stopOnMistake ? 'ON' : 'OFF'}</span>
             </button>
           </div>
         </div>
@@ -869,48 +975,113 @@ export default function MediumMode({
           </div>
         )}
 
-        <div className="font-sans text-xl sm:text-2xl leading-relaxed tracking-wide select-none">
-          {targetText.split('').map((char, index) => {
-            const isTyped = index < inputCharIndex;
-            const isCurrent = index === inputCharIndex;
-            const historyItem = historyChars[index];
-
-            let charColor = 'text-slate-400 dark:text-slate-600';
-            let bgHighlight = '';
-
-            if (isTyped) {
-              if (historyItem?.isCorrect) {
-                charColor = 'text-slate-900 dark:text-slate-100 font-semibold';
-              } else {
-                charColor = 'text-rose-600 dark:text-rose-400 bg-rose-100/70 dark:bg-rose-950/60 rounded px-0.5';
-              }
-            } else if (isCurrent) {
-              charColor = 'text-blue-600 dark:text-blue-400 font-bold';
+        <div className="font-sans text-xl sm:text-2xl leading-relaxed tracking-wide select-none break-normal">
+          {textWords.map((token, tokenIdx) => {
+            if (token.type === 'newline') {
+              return <br key={`nl_${tokenIdx}`} />;
             }
 
+            if (token.type === 'space') {
+              const spaceChar = token.chars[0];
+              const isTyped = spaceChar.index < inputCharIndex;
+              const isCurrent = spaceChar.index === inputCharIndex;
+              const historyItem = historyChars[spaceChar.index];
+
+              let spaceBg = '';
+              if (isTyped && !historyItem?.isCorrect) {
+                spaceBg = 'bg-rose-500/40 text-rose-500 rounded';
+              }
+
+              return (
+                <span
+                  key={`sp_${spaceChar.index}`}
+                  className={`relative whitespace-pre text-slate-400 dark:text-slate-600 ${spaceBg}`}
+                >
+                  {isCurrent && (
+                    <span className="caret-smooth text-blue-600 dark:text-blue-400 -ml-0.5 mr-0.5" />
+                  )}
+                  {' '}
+                </span>
+              );
+            }
+
+            // Word token: strict atomic inline-block with whitespace-nowrap prevents words splitting across lines
             return (
-              <span key={index} className={`relative ${charColor} ${bgHighlight}`}>
-                {isCurrent && (
-                  <span className="caret-smooth text-blue-600 dark:text-blue-400 -ml-0.5 mr-0.5" />
-                )}
-                {char}
+              <span key={`w_${tokenIdx}`} className="inline-block whitespace-nowrap">
+                {token.chars.map(({ char, index }) => {
+                  const isTyped = index < inputCharIndex;
+                  const isCurrent = index === inputCharIndex;
+                  const historyItem = historyChars[index];
+
+                  let charColor = 'text-slate-400 dark:text-slate-600';
+                  let bgHighlight = '';
+
+                  if (isTyped) {
+                    if (historyItem?.isCorrect) {
+                      charColor = 'text-slate-900 dark:text-slate-100 font-semibold';
+                    } else {
+                      charColor = 'text-rose-600 dark:text-rose-400 bg-rose-100/70 dark:bg-rose-950/60 rounded px-0.5';
+                    }
+                  } else if (isCurrent) {
+                    charColor = 'text-blue-600 dark:text-blue-400 font-bold';
+                  }
+
+                  return (
+                    <span key={index} className={`relative ${charColor} ${bgHighlight}`}>
+                      {isCurrent && (
+                        <span className="caret-smooth text-blue-600 dark:text-blue-400 -ml-0.5 mr-0.5" />
+                      )}
+                      {char}
+                    </span>
+                  );
+                })}
               </span>
             );
           })}
         </div>
 
+        {/* Instant typo alert banner for mistake report generation */}
+        {lastTypo && isStarted && !isFinished && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>
+                Typo on <span className="font-mono font-bold uppercase underline">'{lastTypo.expected}'</span> (you typed <span className="font-mono font-bold">'{lastTypo.typed}'</span>).
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleFinishSprint()}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
+              >
+                <BarChart2 className="w-3.5 h-3.5" />
+                <span>Generate Statistics Report (Enter)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastTypo(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                title="Dismiss alert"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Controls footer */}
         <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
-            {sprintDuration === 0 && isStarted && (
+            {isStarted && inputCharIndex > 0 && (
               <button
                 type="button"
-                onClick={handleFinishSprint}
+                onClick={() => handleFinishSprint()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all active:scale-95 shadow-sm"
-                title="Finish untimed session and view telemetry"
+                title="Finish session and view full statistics report (Press Enter)"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Finish Run</span>
+                <span>Finish Run (Enter)</span>
               </button>
             )}
 

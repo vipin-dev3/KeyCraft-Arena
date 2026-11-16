@@ -52,6 +52,9 @@ const DEFAULT_STATS = {
   maxStreak: 0,
   maxCombo: 0,
   totalWordsTyped: 0,
+  totalCharactersTyped: 0,
+  totalTimeSeconds: 0,
+  sessionLogs: [], // Array of { id, timestamp, mode, netWpm, rawWpm, accuracy, durationSeconds, wordsCount, charactersCount }
   accuracyHistory: [],
   speedHistory: [],
   problematicKeys: {}, // { 'a': 4, 's': 2 }
@@ -144,6 +147,8 @@ export const recordSessionResult = ({
   maxCombo = 1,
   errorKeys = {},
   wordsCount = 0,
+  charactersCount = 0,
+  durationSeconds = 0,
   isCodeMode = false,
   isSuddenDeath = false,
   userId = null,
@@ -160,20 +165,39 @@ export const recordSessionResult = ({
   const safeNetWpm = Math.min(260, Math.max(0, Math.round(netWpm)));
   const safeRawWpm = Math.min(260, Math.max(0, Math.round(rawWpm)));
   const safeAccuracy = Math.min(100, Math.max(0, Math.round(accuracy)));
+  const safeDuration = Math.max(1, Math.round(durationSeconds || (wordsCount > 0 ? (wordsCount / Math.max(1, safeNetWpm)) * 60 : 30)));
+  const safeChars = charactersCount || (wordsCount * 5);
 
-  const speedHistory = [...(current.speedHistory || []), safeNetWpm].slice(-20);
-  const accuracyHistory = [...(current.accuracyHistory || []), safeAccuracy].slice(-20);
+  const speedHistory = [...(current.speedHistory || []), safeNetWpm].slice(-30);
+  const accuracyHistory = [...(current.accuracyHistory || []), safeAccuracy].slice(-30);
+
+  const newLog = {
+    id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: mode || 'medium',
+    netWpm: safeNetWpm,
+    rawWpm: safeRawWpm,
+    accuracy: safeAccuracy,
+    durationSeconds: safeDuration,
+    wordsCount,
+    charactersCount: safeChars,
+  };
+
+  const updatedLogs = [...(current.sessionLogs || []), newLog].slice(-100);
 
   const updated = {
     ...current,
-    completedSessions: current.completedSessions + 1,
-    topNetWpm: Math.max(current.topNetWpm, safeNetWpm),
-    topRawWpm: Math.max(current.topRawWpm, safeRawWpm),
-    maxCombo: Math.max(current.maxCombo, maxCombo),
-    totalWordsTyped: current.totalWordsTyped + wordsCount,
-    kidsWordsSolved: mode === 'kids' ? current.kidsWordsSolved + wordsCount : current.kidsWordsSolved,
-    codeSnippetsCleared: isCodeMode ? current.codeSnippetsCleared + 1 : current.codeSnippetsCleared,
-    suddenDeathCleared: isSuddenDeath ? current.suddenDeathCleared + 1 : current.suddenDeathCleared,
+    completedSessions: (current.completedSessions || 0) + 1,
+    topNetWpm: Math.max(current.topNetWpm || 0, safeNetWpm),
+    topRawWpm: Math.max(current.topRawWpm || 0, safeRawWpm),
+    maxCombo: Math.max(current.maxCombo || 0, maxCombo),
+    totalWordsTyped: (current.totalWordsTyped || 0) + wordsCount,
+    totalCharactersTyped: (current.totalCharactersTyped || 0) + safeChars,
+    totalTimeSeconds: (current.totalTimeSeconds || 0) + safeDuration,
+    sessionLogs: updatedLogs,
+    kidsWordsSolved: mode === 'kids' ? (current.kidsWordsSolved || 0) + wordsCount : (current.kidsWordsSolved || 0),
+    codeSnippetsCleared: isCodeMode ? (current.codeSnippetsCleared || 0) + 1 : (current.codeSnippetsCleared || 0),
+    suddenDeathCleared: isSuddenDeath ? (current.suddenDeathCleared || 0) + 1 : (current.suddenDeathCleared || 0),
     speedHistory,
     accuracyHistory,
     problematicKeys: newProblemKeys,
@@ -185,6 +209,117 @@ export const recordSessionResult = ({
   recordDailyActivity(uid);
   notifyStorage();
   return { updatedStats: updated, newlyUnlocked };
+};
+
+export const formatDurationHMS = (totalSec = 0) => {
+  const s = Math.max(0, Math.round(totalSec));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+};
+
+export const calculateAnalyticsReport = (stats) => {
+  if (!stats) return null;
+
+  const logs = Array.isArray(stats.sessionLogs) ? stats.sessionLogs : [];
+  const speedHist = (stats.speedHistory || []).filter(s => s > 0 && s <= 260);
+  const accHist = (stats.accuracyHistory || []).filter(a => a >= 0 && a <= 100);
+
+  // All time
+  const totalSessions = stats.completedSessions || speedHist.length || 0;
+  const totalTimeSec = stats.totalTimeSeconds || (totalSessions * 45);
+  const topSpeed = stats.topNetWpm || (speedHist.length > 0 ? Math.max(...speedHist) : 0);
+  const avgSpeed = speedHist.length > 0 ? Math.round((speedHist.reduce((a, b) => a + b, 0) / speedHist.length) * 10) / 10 : 0;
+  const topAccuracy = accHist.length > 0 ? Math.max(...accHist) : 100;
+  const avgAccuracy = accHist.length > 0 ? Math.round((accHist.reduce((a, b) => a + b, 0) / accHist.length) * 10) / 10 : 100;
+
+  // Today
+  const todayStr = new Date().toDateString();
+  const todayLogs = logs.filter(l => l.timestamp && new Date(l.timestamp).toDateString() === todayStr);
+  const todaySessions = todayLogs.length;
+  const todayTimeSec = todayLogs.reduce((acc, l) => acc + (l.durationSeconds || 0), 0);
+  const todaySpeeds = todayLogs.map(l => l.netWpm).filter(s => s > 0);
+  const todayAccs = todayLogs.map(l => l.accuracy).filter(a => a >= 0);
+
+  const todayTopSpeed = todaySpeeds.length > 0 ? Math.max(...todaySpeeds) : null;
+  const todayAvgSpeed = todaySpeeds.length > 0 ? Math.round((todaySpeeds.reduce((a, b) => a + b, 0) / todaySpeeds.length) * 10) / 10 : null;
+  const todayTopAccuracy = todayAccs.length > 0 ? Math.max(...todayAccs) : null;
+  const todayAvgAccuracy = todayAccs.length > 0 ? Math.round((todayAccs.reduce((a, b) => a + b, 0) / todayAccs.length) * 10) / 10 : null;
+
+  // Accuracy Streaks
+  const computeStreak = (threshold) => {
+    let currentStreak = 0;
+    let maxStreak = 0;
+    let streakChars = 0;
+    let streakSpeeds = [];
+    let lastDate = null;
+
+    for (const log of logs) {
+      if (log.accuracy >= threshold) {
+        currentStreak++;
+        streakChars += log.charactersCount || (log.wordsCount ? log.wordsCount * 5 : 50);
+        if (log.netWpm) streakSpeeds.push(log.netWpm);
+        lastDate = log.timestamp;
+        if (currentStreak > maxStreak) {
+          maxStreak = currentStreak;
+        }
+      } else {
+        currentStreak = 0;
+      }
+    }
+
+    if (maxStreak === 0 && accHist.some(a => a >= threshold)) {
+      maxStreak = accHist.filter(a => a >= threshold).length;
+      streakChars = maxStreak * 150;
+      streakSpeeds = speedHist.slice(-maxStreak);
+    }
+
+    return {
+      threshold,
+      streakCount: maxStreak,
+      characters: streakChars,
+      topSpeed: streakSpeeds.length > 0 ? Math.max(...streakSpeeds) : topSpeed,
+      avgSpeed: streakSpeeds.length > 0 ? Math.round((streakSpeeds.reduce((a, b) => a + b, 0) / streakSpeeds.length) * 10) / 10 : avgSpeed,
+      lastDate: lastDate || stats.lastPlayedDate || new Date().toISOString(),
+    };
+  };
+
+  const streak97 = computeStreak(97);
+  const streak95 = computeStreak(95);
+
+  return {
+    allTime: {
+      timeFormatted: formatDurationHMS(totalTimeSec),
+      totalSeconds: totalTimeSec,
+      lessons: totalSessions,
+      topSpeed: `${topSpeed} WPM`,
+      topSpeedVal: topSpeed,
+      avgSpeed: `${avgSpeed} WPM`,
+      avgSpeedVal: avgSpeed,
+      topAccuracy: `${topAccuracy}%`,
+      topAccuracyVal: topAccuracy,
+      avgAccuracy: `${avgAccuracy}%`,
+      avgAccuracyVal: avgAccuracy,
+    },
+    today: {
+      timeFormatted: formatDurationHMS(todayTimeSec),
+      totalSeconds: todayTimeSec,
+      lessons: todaySessions,
+      topSpeed: todayTopSpeed !== null ? `${todayTopSpeed} WPM` : 'N/A',
+      avgSpeed: todayAvgSpeed !== null ? `${todayAvgSpeed} WPM` : 'N/A',
+      topAccuracy: todayTopAccuracy !== null ? `${todayTopAccuracy}%` : 'N/A',
+      avgAccuracy: todayAvgAccuracy !== null ? `${todayAvgAccuracy}%` : 'N/A',
+    },
+    streaks: {
+      streak97,
+      streak95,
+    },
+    speedHistory: speedHist,
+    accuracyHistory: accHist,
+    problematicKeys: stats.problematicKeys || {},
+  };
 };
 
 // ==========================================

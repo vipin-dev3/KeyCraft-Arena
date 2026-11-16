@@ -486,6 +486,8 @@ export default function HardMode({
       accuracy: isFailedSuddenDeath ? Math.max(0, stats.accuracy - 10) : stats.accuracy,
       errorKeys: errorKeysMap,
       wordsCount: Math.round(stats.correctKeystrokes / 5),
+      charactersCount: stats.totalKeystrokes,
+      durationSeconds: stats.durationSeconds,
       isCodeMode: subMode === 'code' || subMode === 'symbols',
       isSuddenDeath: suddenDeath && !isFailedSuddenDeath,
     });
@@ -1240,7 +1242,7 @@ export default function HardMode({
         </div>
 
         {/* Code Canvas Characters */}
-        <div className="p-7 sm:p-9 font-mono text-base sm:text-lg leading-relaxed whitespace-pre-wrap break-words overflow-x-auto selection:bg-transparent min-h-[160px]">
+        <div className="p-7 sm:p-9 font-mono text-base sm:text-lg leading-relaxed whitespace-pre-wrap break-normal overflow-x-auto selection:bg-transparent min-h-[160px]">
           {targetText.split('').map((char, idx) => {
             const isTyped = idx < inputIndex;
             const isCurrent = idx === inputIndex;
