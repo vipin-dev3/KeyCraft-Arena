@@ -99,38 +99,20 @@ export default function Navbar({
     kids: {
       id: 'kids',
       title: 'Kids Discovery',
-      badge: 'Ages 4–9',
-      badgeStyle: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-700',
-      subtitle: 'Storybook Phonics, Counting & Math Games',
       icon: BookOpen,
       iconBg: 'bg-gradient-to-br from-amber-400 to-orange-400 text-slate-950 shadow-amber-400/25',
-      activePillStyle: 'bg-amber-400 text-slate-950 font-black',
-      containerStyle: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800',
-      sectionName: 'Kids Discovery',
     },
     medium: {
       id: 'medium',
       title: 'Intermediate',
-      badge: 'Speed & Sprints',
-      badgeStyle: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-700',
-      subtitle: '60s Sprints, Ghost Racers & Combo Multipliers',
       icon: Zap,
       iconBg: 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-blue-500/25',
-      activePillStyle: 'bg-blue-600 text-white font-black',
-      containerStyle: 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800',
-      sectionName: 'Intermediate',
     },
     hard: {
       id: 'hard',
-      title: 'Pro',
-      badge: 'Code & Precision',
-      badgeStyle: 'bg-slate-200 text-slate-900 dark:bg-sky-950 dark:text-sky-300 border-slate-300 dark:border-sky-800',
-      subtitle: 'Multi-Language Syntax, Sudden Death & Deep Telemetry',
+      title: 'Pro Developer',
       icon: Terminal,
       iconBg: 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-slate-900/25',
-      activePillStyle: 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 font-mono font-black',
-      containerStyle: 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800',
-      sectionName: 'Pro Arena',
     },
   };
 
@@ -138,10 +120,10 @@ export default function Navbar({
   const SectionIcon = section.icon;
 
   return (
-    <header className="w-full max-w-6xl mx-auto mb-6 px-4 pt-4 sm:pt-6 select-none">
-      <div className="flex flex-col lg:flex-row items-center justify-between gap-3.5 p-3 sm:p-3.5 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
-        {/* Left: Home Button & Current Mode Identity */}
-        <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+    <header className="w-full max-w-6xl mx-auto mb-4 sm:mb-6 px-4 pt-3 sm:pt-5 select-none">
+      <div className="flex items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
+        {/* Left: Home Button & Clean Section Title */}
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -154,54 +136,18 @@ export default function Navbar({
 
           <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block" />
 
-          <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shadow-xs ${section.iconBg}`}>
-              <SectionIcon className="w-4 h-4" />
+          <div className="flex items-center gap-2">
+            <div className={`w-7 h-7 rounded-xl flex items-center justify-center shadow-xs ${section.iconBg}`}>
+              <SectionIcon className="w-3.5 h-3.5" />
             </div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
-                {section.title}
-              </h1>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${section.badgeStyle}`}>
-                {section.badge}
-              </span>
-            </div>
+            <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">
+              {section.title}
+            </h1>
           </div>
         </div>
 
-        {/* Center: Isolated Section Brand Pill */}
-        <div className="hidden md:inline-flex items-center">
-          {currentMode === 'kids' && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-black shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-              <span>Kids Discovery World</span>
-              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-200/80 dark:bg-amber-900/60 px-2 py-0.5 rounded-full">
-                Isolated Section
-              </span>
-            </div>
-          )}
-          {currentMode === 'medium' && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-blue-100/90 dark:bg-blue-950/60 border border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs font-black shadow-2xs">
-              <Zap className="w-3.5 h-3.5 text-blue-600" />
-              <span>Intermediate Sprints</span>
-              <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-200/80 dark:bg-blue-900/60 px-2 py-0.5 rounded-full">
-                Speed & Cadence
-              </span>
-            </div>
-          )}
-          {currentMode === 'hard' && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-200/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-black shadow-2xs font-mono">
-              <Terminal className="w-3.5 h-3.5 text-sky-500" />
-              <span>Pro Developer Arena</span>
-              <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-2 py-0.5 rounded-full">
-                Code & Telemetry
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Right: Controls, Tools & Profile (Cleanly isolated per mode) */}
-        <div className="flex items-center gap-2 w-full lg:w-auto justify-end flex-wrap sm:flex-nowrap">
+        {/* Right: Clean, Uncluttered Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* User Profile Pill */}
           <button
             type="button"
@@ -218,14 +164,9 @@ export default function Navbar({
             }`}>
               <AvatarIcon className="w-3.5 h-3.5" />
             </div>
-            <span className="max-w-[85px] truncate font-bold">
+            <span className="max-w-[100px] truncate font-bold text-xs">
               {user?.username || 'Profile'}
             </span>
-            {user?.isGuest && (
-              <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 uppercase">
-                Guest
-              </span>
-            )}
           </button>
 
           {/* Badges / Rewards Cabinet */}

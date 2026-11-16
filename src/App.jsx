@@ -421,7 +421,7 @@ export default function App() {
 
           {/* Active Mode Gameplay Canvas with Crash Protection */}
           <ErrorBoundary onReset={handleNavigateHome}>
-            <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-center relative z-10">
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-start pt-2 sm:pt-4 relative z-10">
               {currentMode === 'kids' && (
                 <KidsMode
                   customContent={customContentMap.kids}

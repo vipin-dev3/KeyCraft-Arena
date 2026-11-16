@@ -309,9 +309,12 @@ export default function HardMode({
   const [isDrillOpen, setIsDrillOpen] = useState(false);
 
   // Runtime typing states
-  const [targetText, setTargetText] = useState('');
-  const [lastTargetText, setLastTargetText] = useState('');
-  const [snippetMeta, setSnippetMeta] = useState({ title: 'Code Syntax', lang: 'TypeScript' });
+  const [targetText, setTargetText] = useState(() => hardCodeSnippets[0]?.code || '');
+  const [lastTargetText, setLastTargetText] = useState(() => hardCodeSnippets[0]?.code || '');
+  const [snippetMeta, setSnippetMeta] = useState(() => ({
+    title: hardCodeSnippets[0]?.title || 'Code Syntax',
+    lang: hardCodeSnippets[0]?.langName || hardCodeSnippets[0]?.language || 'TypeScript',
+  }));
   const [inputIndex, setInputIndex] = useState(0);
   const [history, setHistory] = useState([]);
   const [timeLeft, setTimeLeft] = useState(30);
@@ -331,6 +334,7 @@ export default function HardMode({
 
   const timerRef = useRef(null);
   const sampleRef = useRef(null);
+  const hiddenInputRef = useRef(null);
 
   // Filtered code snippets based on selected language
   const filteredCodeSnippets = useMemo(() => {
@@ -1224,7 +1228,40 @@ export default function HardMode({
       </div>
 
       {/* Monospace Code / Prose Focus Canvas with IDE Header */}
-      <div className={`relative w-full rounded-3xl overflow-hidden border shadow-2xl transition-colors duration-200 ${activeTheme.canvasBg} ${activeTheme.canvasBorder}`}>
+      {!isStarted && (
+        <div className="flex items-center justify-center -mb-1 select-none">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono font-bold animate-pulse shadow-xs">
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>Type on your physical keyboard or tap below to begin</span>
+          </span>
+        </div>
+      )}
+
+      <div
+        onClick={() => hiddenInputRef.current?.focus()}
+        className={`relative w-full rounded-3xl overflow-hidden border shadow-2xl transition-colors duration-200 cursor-text ${activeTheme.canvasBg} ${activeTheme.canvasBorder}`}
+      >
+        {/* Invisible input to capture soft keyboard on mobile / tablet */}
+        <input
+          ref={hiddenInputRef}
+          type="text"
+          className="absolute opacity-0 pointer-events-none w-0 h-0"
+          aria-hidden="true"
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck="false"
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val) {
+              const char = val[val.length - 1];
+              const ev = new KeyboardEvent('keydown', { key: char });
+              handleKeyDown(ev);
+              e.target.value = '';
+            }
+          }}
+        />
+
         {/* Authentic IDE Top File Bar */}
         <div className={`flex items-center justify-between px-5 py-2.5 border-b text-[11px] select-none ${activeTheme.headerBg}`}>
           <div className="flex items-center gap-2 font-mono">
