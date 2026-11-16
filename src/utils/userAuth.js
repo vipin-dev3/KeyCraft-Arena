@@ -217,6 +217,40 @@ class UserAuthManager {
     return { success: true, user: found };
   }
 
+  loginAsGuest(role = 'kids') {
+    const guestId = `guest-${role}`;
+    let users = this.getAllUsers();
+    let guestUser = users.find((u) => u.id === guestId);
+
+    if (!guestUser) {
+      guestUser = {
+        id: guestId,
+        username: role === 'kids' ? 'Guest Explorer' : role === 'pro' || role === 'hard' ? 'Guest Coder' : 'Guest Typist',
+        pin: '',
+        role: role === 'pro' || role === 'hard' ? 'pro' : role,
+        avatar: role === 'kids' ? 'cat' : role === 'pro' || role === 'hard' ? 'coder' : 'zap',
+        themes: {
+          kids: 'sunshine',
+          medium: 'cobalt',
+          hard: 'monolith',
+        },
+        isGuest: true,
+        soundProfile: 'default',
+        keyboardLayout: 'qwerty',
+        ghostPacerWpm: role === 'kids' ? 20 : role === 'pro' || role === 'hard' ? 80 : 50,
+        language: 'en',
+        createdAt: new Date().toISOString(),
+      };
+      users = [...users, guestUser];
+      localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+    }
+
+    localStorage.setItem(STORAGE_KEY_ACTIVE, guestUser.id);
+    this.notify();
+    notifyStorage();
+    return guestUser;
+  }
+
   updateProfile(updates) {
     const users = this.getAllUsers();
     const active = this.getActiveUser();

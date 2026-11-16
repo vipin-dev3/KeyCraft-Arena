@@ -166,35 +166,38 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Center: Unified Mode Switcher Segmented Control */}
-        <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 shadow-2xs">
-          {[
-            { id: 'kids', label: 'Kids Discovery', icon: BookOpen },
-            { id: 'medium', label: 'Intermediate', icon: Zap },
-            { id: 'hard', label: 'Pro Arena', icon: Terminal },
-          ].map((tier) => {
-            const Icon = tier.icon;
-            const isActive = currentMode === tier.id;
-            return (
-              <button
-                key={tier.id}
-                type="button"
-                onClick={() => onSelectMode(tier.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                  isActive
-                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{tier.label}</span>
-                <span className="sm:hidden">{tier.label.split(' ')[0]}</span>
-              </button>
-            );
-          })}
+        {/* Center: Isolated Section Brand Pill */}
+        <div className="hidden md:inline-flex items-center">
+          {currentMode === 'kids' && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-black shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
+              <span>Kids Discovery World</span>
+              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-200/80 dark:bg-amber-900/60 px-2 py-0.5 rounded-full">
+                Isolated Section
+              </span>
+            </div>
+          )}
+          {currentMode === 'medium' && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-blue-100/90 dark:bg-blue-950/60 border border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs font-black shadow-2xs">
+              <Zap className="w-3.5 h-3.5 text-blue-600" />
+              <span>Intermediate Sprints</span>
+              <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-200/80 dark:bg-blue-900/60 px-2 py-0.5 rounded-full">
+                Speed & Cadence
+              </span>
+            </div>
+          )}
+          {currentMode === 'hard' && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-200/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-black shadow-2xs font-mono">
+              <Terminal className="w-3.5 h-3.5 text-sky-500" />
+              <span>Pro Developer Arena</span>
+              <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-2 py-0.5 rounded-full">
+                Code & Telemetry
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Right: Controls, Tools & Profile (Always cleanly arranged on 1 row) */}
+        {/* Right: Controls, Tools & Profile (Cleanly isolated per mode) */}
         <div className="flex items-center gap-2 w-full lg:w-auto justify-end flex-wrap sm:flex-nowrap">
           {/* User Profile Pill */}
           <button
@@ -215,9 +218,14 @@ export default function Navbar({
             <span className="max-w-[85px] truncate font-bold">
               {user?.username || 'Profile'}
             </span>
+            {user?.isGuest && (
+              <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 uppercase">
+                Guest
+              </span>
+            )}
           </button>
 
-          {/* Badges Cabinet */}
+          {/* Badges / Rewards Cabinet */}
           <button
             type="button"
             onClick={onOpenTrophies}
@@ -235,11 +243,21 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenStats}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-2xs transition-all active:scale-95"
-            title="View complete typing statistics and accuracy streaks dashboard"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border shadow-2xs transition-all active:scale-95 ${
+              currentMode === 'kids'
+                ? 'bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800'
+                : 'bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800'
+            }`}
+            title="View statistics dashboard"
           >
-            <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
-            <span className="hidden sm:inline">Dashboard</span>
+            {currentMode === 'kids' ? (
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+            ) : (
+              <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
+            )}
+            <span className="hidden sm:inline">
+              {currentMode === 'kids' ? 'Kids Dashboard' : 'Dashboard'}
+            </span>
           </button>
 
           {/* Custom Sandbox (Pro only) */}

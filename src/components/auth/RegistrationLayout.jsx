@@ -67,12 +67,17 @@ const AVATAR_ICON_MAP = {
   GitBranch,
 };
 
-export default function RegistrationLayout({ onRegistered = () => {}, onCancel = null }) {
+export default function RegistrationLayout({ onRegistered = () => {}, onCancel = null, initialRole = 'kids' }) {
+  const normalizedInitialRole = initialRole === 'hard' ? 'pro' : (initialRole || 'kids');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
-  const [role, setRole] = useState('kids'); // 'kids' | 'medium' | 'pro'
-  const [avatar, setAvatar] = useState('cat');
-  const [selectedTheme, setSelectedTheme] = useState('sunshine');
+  const [role, setRole] = useState(normalizedInitialRole); // 'kids' | 'medium' | 'pro'
+  const [avatar, setAvatar] = useState(
+    normalizedInitialRole === 'kids' ? 'cat' : normalizedInitialRole === 'pro' ? 'coder' : 'zap'
+  );
+  const [selectedTheme, setSelectedTheme] = useState(
+    normalizedInitialRole === 'kids' ? 'sunshine' : normalizedInitialRole === 'pro' ? 'monolith' : 'cobalt'
+  );
   const [errorMessage, setErrorMessage] = useState('');
   const [successNotice, setSuccessNotice] = useState('');
   const [isLoginMode, setIsLoginMode] = useState(false);

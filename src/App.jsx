@@ -8,6 +8,7 @@ import CustomSandboxModal from './components/modals/CustomSandboxModal';
 import TrophyDrawer from './components/modals/TrophyDrawer';
 import AuthProfileModal from './components/modals/AuthProfileModal';
 import StatisticsDashboardModal from './components/modals/StatisticsDashboardModal';
+import SectionEntryModal from './components/modals/SectionEntryModal';
 import LocalDuelModal from './components/modals/LocalDuelModal';
 import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
@@ -35,6 +36,11 @@ export default function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isStatsDashboardOpen, setIsStatsDashboardOpen] = useState(false);
   const [isDuelOpen, setIsDuelOpen] = useState(false);
+  const [entryModalState, setEntryModalState] = useState({
+    isOpen: false,
+    targetTier: 'kids',
+  });
+  const [registrationInitialRole, setRegistrationInitialRole] = useState('kids');
 
   // Multilingual preference & PWA install prompt
   const [selectedLanguage, setSelectedLanguage] = useState(getSavedLanguage());
@@ -124,8 +130,37 @@ export default function App() {
 
   const handleSelectTierFromHome = (tierKey) => {
     soundEngine.playKeyClick('enter');
-    setCurrentMode(tierKey);
+    setEntryModalState({
+      isOpen: true,
+      targetTier: tierKey === 'pro' ? 'hard' : tierKey,
+    });
+  };
+
+  const handlePlayAsGuest = (tier) => {
+    const role = tier === 'hard' ? 'pro' : tier;
+    const guest = userAuth.loginAsGuest(role);
+    setActiveUser(guest);
+    const targetMode = tier === 'pro' ? 'hard' : tier;
+    setCurrentMode(targetMode);
     setCurrentView('game');
+    setEntryModalState({ isOpen: false, targetTier: 'kids' });
+    setUnlockedBadgesCount(getUnlockedBadges().length);
+  };
+
+  const handleOpenRegisterForTier = (tier) => {
+    const role = tier === 'hard' ? 'pro' : tier;
+    setRegistrationInitialRole(role);
+    setEntryModalState({ isOpen: false, targetTier: 'kids' });
+    setIsRegisteringNewUser(true);
+  };
+
+  const handleContinueAsUser = (user, tier) => {
+    userAuth.setActiveUser(user.id);
+    setActiveUser(user);
+    const targetMode = tier === 'pro' ? 'hard' : tier;
+    setCurrentMode(targetMode);
+    setCurrentView('game');
+    setEntryModalState({ isOpen: false, targetTier: 'kids' });
     setUnlockedBadgesCount(getUnlockedBadges().length);
   };
 
@@ -173,6 +208,7 @@ export default function App() {
       <RegistrationLayout
         onRegistered={handleUserRegistered}
         onCancel={() => setIsRegisteringNewUser(false)}
+        initialRole={registrationInitialRole}
       />
     );
   }
@@ -246,6 +282,7 @@ export default function App() {
               <KidsMode
                 customContent={customContentMap.kids}
                 onOpenBadges={() => setIsTrophiesOpen(true)}
+                onOpenStats={() => setIsStatsDashboardOpen(true)}
                 selectedLanguage={selectedLanguage}
                 onNavigateHome={() => setCurrentView('home')}
               />
@@ -320,9 +357,20 @@ export default function App() {
         isOpen={isStatsDashboardOpen}
         onClose={() => setIsStatsDashboardOpen(false)}
         activeUser={activeUser}
+        currentMode={currentMode}
         onOpenDrill={(keys) => {
           setIsStatsDashboardOpen(false);
         }}
+      />
+
+      <SectionEntryModal
+        isOpen={entryModalState.isOpen}
+        onClose={() => setEntryModalState(prev => ({ ...prev, isOpen: false }))}
+        targetTier={entryModalState.targetTier}
+        activeUser={activeUser}
+        onPlayAsGuest={handlePlayAsGuest}
+        onRegister={handleOpenRegisterForTier}
+        onContinueAsUser={handleContinueAsUser}
       />
     </div>
   );

@@ -90,7 +90,13 @@ const ICON_COMPONENTS = {
   CloudSun,
 };
 
-export default function KidsMode({ customContent = null, onOpenBadges = () => {}, selectedLanguage = 'en', onNavigateHome = () => {} }) {
+export default function KidsMode({
+  customContent = null,
+  onOpenBadges = () => {},
+  selectedLanguage = 'en',
+  onNavigateHome = () => {},
+  onOpenStats = null,
+}) {
   // Kids Active Learning Activity: 'words' | 'alphabets' | 'counting' | 'multiplication' | 'math'
   const [kidsActivity, setKidsActivity] = useState('words');
 
@@ -501,6 +507,22 @@ export default function KidsMode({ customContent = null, onOpenBadges = () => {}
               {unlockedStickersCount}
             </span>
           </button>
+
+          {/* Kids Star Dashboard */}
+          {onOpenStats && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playKeyClick('normal');
+                onOpenStats();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-extrabold bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 shadow-sm transition-all active:scale-95"
+              title="Open Kids Discovery Stars & Sticker Dashboard"
+            >
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              <span>Dashboard</span>
+            </button>
+          )}
 
           {/* Audio Pronunciation */}
           <button

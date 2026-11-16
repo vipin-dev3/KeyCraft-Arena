@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -29,9 +29,12 @@ import {
   Cpu,
   Binary,
   Database,
-  GitBranch
+  GitBranch,
+  BookOpen,
+  Sparkles
 } from 'lucide-react';
 import StatisticsReport from '../profile/StatisticsReport';
+import KidsDashboardView from '../profile/KidsDashboardView';
 import { ALL_AVATARS } from '../../utils/userAuth';
 
 const AVATAR_ICON_MAP = {
@@ -65,8 +68,23 @@ export default function StatisticsDashboardModal({
   isOpen,
   onClose,
   activeUser,
+  currentMode = 'medium',
   onOpenDrill = () => {},
+  onOpenStickerAlbum = null,
 }) {
+  const [activeSectionTab, setActiveSectionTab] = useState(
+    currentMode === 'kids' ? 'kids' : currentMode === 'hard' ? 'hard' : 'medium'
+  );
+
+  // Sync tab with active mode whenever modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setActiveSectionTab(
+        currentMode === 'kids' ? 'kids' : currentMode === 'hard' ? 'hard' : 'medium'
+      );
+    }
+  }, [isOpen, currentMode]);
+
   if (!isOpen) return null;
 
   const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar) || ALL_AVATARS[0];
@@ -82,59 +100,119 @@ export default function StatisticsDashboardModal({
           className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold shadow-xs">
-                <BarChart2 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">
-                    Typing Statistics Dashboard
-                  </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                    Live Telemetry
-                  </span>
+          <div className="flex flex-col gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold shadow-xs ${
+                  activeSectionTab === 'kids'
+                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                    : activeSectionTab === 'hard'
+                    ? 'bg-slate-800 text-sky-400'
+                    : 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
+                }`}>
+                  {activeSectionTab === 'kids' ? (
+                    <Sparkles className="w-5 h-5" />
+                  ) : activeSectionTab === 'hard' ? (
+                    <Terminal className="w-5 h-5" />
+                  ) : (
+                    <BarChart2 className="w-5 h-5" />
+                  )}
                 </div>
-                <p className="text-xs text-slate-500">
-                  Real-time analytics, accuracy streaks, top speeds, and lifetime performance logs
-                </p>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">
+                      {activeSectionTab === 'kids'
+                        ? 'Kids Discovery Dashboard'
+                        : activeSectionTab === 'hard'
+                        ? 'Pro Developer Telemetry'
+                        : 'Intermediate Typing Dashboard'}
+                    </h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                      Isolated Telemetry
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {activeSectionTab === 'kids'
+                      ? 'Stars earned, words mastered, collectible stickers & phonics milestones'
+                      : 'Real-time analytics, accuracy streaks, top speeds, and lifetime performance logs'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {activeUser && (
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
+                    <div className="w-4 h-4 text-blue-500">
+                      <AvatarIcon className="w-4 h-4" />
+                    </div>
+                    <span>{activeUser.username}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 uppercase">
+                      {activeUser.role}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+                  title="Close Dashboard"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {activeUser && (
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
-                  <div className="w-4 h-4 text-blue-500">
-                    <AvatarIcon className="w-4 h-4" />
-                  </div>
-                  <span>{activeUser.username}</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 uppercase">
-                    {activeUser.role}
-                  </span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
-                title="Close Dashboard"
-              >
-                <X className="w-5 h-5" />
-              </button>
+            {/* Section Switcher Tabs within Dashboard */}
+            <div className="flex items-center gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                Section View:
+              </span>
+              {[
+                { id: 'kids', label: 'Kids Discovery', icon: BookOpen, activeColor: 'bg-amber-500 text-slate-950' },
+                { id: 'medium', label: 'Intermediate', icon: Zap, activeColor: 'bg-blue-600 text-white' },
+                { id: 'hard', label: 'Pro Arena', icon: Terminal, activeColor: 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950' },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeSectionTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveSectionTab(tab.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                      isActive
+                        ? `${tab.activeColor} shadow-xs`
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Body: Statistics Report */}
+          {/* Body */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <StatisticsReport
-              activeUser={activeUser}
-              onOpenDrill={(keys) => {
-                onClose();
-                onOpenDrill(keys);
-              }}
-            />
+            {activeSectionTab === 'kids' ? (
+              <KidsDashboardView
+                activeUser={activeUser}
+                onOpenStickerAlbum={() => {
+                  onClose();
+                  if (onOpenStickerAlbum) onOpenStickerAlbum();
+                }}
+              />
+            ) : (
+              <StatisticsReport
+                activeUser={activeUser}
+                onOpenDrill={(keys) => {
+                  onClose();
+                  onOpenDrill(keys);
+                }}
+              />
+            )}
           </div>
 
           {/* Footer */}
