@@ -333,7 +333,8 @@ export const getUnlockedBadges = (targetUserId = null) => {
     const key = getScopedKey('keycraft_badges_v3', uid);
     const raw = localStorage.getItem(key);
     if (!raw) return []; // Fresh profile starts with 0 badges unlocked!
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -522,8 +523,14 @@ export const getDailyStreakData = (targetUserId = null) => {
     const uid = targetUserId || getActiveUserId();
     const key = getScopedKey('keycraft_streak_v3', uid);
     const raw = localStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
-    const datesSet = new Set(parsed.activeDates || []);
+    let parsed = null;
+    try {
+      parsed = raw ? JSON.parse(raw) : null;
+    } catch {}
+    if (!parsed || typeof parsed !== 'object') {
+      parsed = { activeDates: [], longestStreak: 0 };
+    }
+    const datesSet = new Set(Array.isArray(parsed.activeDates) ? parsed.activeDates : []);
 
     const today = new Date();
     const todayStr = formatDateKey(today);
@@ -592,8 +599,14 @@ export const recordDailyActivity = (targetUserId = null) => {
     const key = getScopedKey('keycraft_streak_v3', uid);
     const todayStr = formatDateKey(new Date());
     const raw = localStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : { activeDates: [], longestStreak: 0 };
-    const datesSet = new Set(parsed.activeDates || []);
+    let parsed = null;
+    try {
+      parsed = raw ? JSON.parse(raw) : null;
+    } catch {}
+    if (!parsed || typeof parsed !== 'object') {
+      parsed = { activeDates: [], longestStreak: 0 };
+    }
+    const datesSet = new Set(Array.isArray(parsed.activeDates) ? parsed.activeDates : []);
 
     datesSet.add(todayStr);
     const activeDates = Array.from(datesSet).sort();

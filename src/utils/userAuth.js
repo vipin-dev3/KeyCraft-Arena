@@ -124,7 +124,9 @@ class UserAuthManager {
   getAllUsers() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_USERS);
-      return raw ? JSON.parse(raw) : [];
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(u => u && typeof u === 'object' && u.id) : [];
     } catch {
       return [];
     }
@@ -133,10 +135,10 @@ class UserAuthManager {
   getActiveUser() {
     try {
       const users = this.getAllUsers();
-      if (users.length === 0) return null;
+      if (!Array.isArray(users) || users.length === 0) return null;
 
       const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE);
-      const found = users.find((u) => u.id === activeId);
+      const found = users.find((u) => u && u.id === activeId);
       return found || users[0] || null;
     } catch {
       return null;

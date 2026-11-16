@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center select-none">
-          <div className="p-8 max-w-md bg-slate-850 rounded-3xl border border-slate-700 shadow-2xl space-y-4">
+          <div className="p-8 max-w-lg bg-slate-850 rounded-3xl border border-slate-700 shadow-2xl space-y-4">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-2xl">
               ⚡
             </div>
@@ -43,7 +43,28 @@ export class ErrorBoundary extends Component {
             <p className="text-xs text-slate-400 leading-relaxed">
               We encountered a brief hiccup. Your high scores and progress are preserved.
             </p>
+            {this.state.error && (
+              <div className="text-left p-3.5 rounded-xl bg-slate-900 border border-rose-500/30 text-xs font-mono text-rose-300 overflow-x-auto max-h-48 select-text">
+                <div className="font-bold text-rose-400 mb-1">{String(this.state.error?.message || this.state.error)}</div>
+                {this.state.error?.stack && (
+                  <div className="text-[10px] text-slate-400 whitespace-pre-wrap">{this.state.error.stack.split('\n').slice(0, 4).join('\n')}</div>
+                )}
+              </div>
+            )}
             <div className="flex gap-3 justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                  } catch {}
+                  window.location.href = '/';
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition-all text-slate-300"
+              >
+                Clear Cache & Restart
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -69,12 +90,13 @@ export default function App() {
   const [currentView, setCurrentView] = useState('home');
 
   // Active user profile & registration state
-  const [activeUser, setActiveUser] = useState(userAuth.getActiveUser());
+  const [activeUser, setActiveUser] = useState(() => userAuth.getActiveUser());
   const [isRegisteringNewUser, setIsRegisteringNewUser] = useState(false);
 
-  const [currentMode, setCurrentMode] = useState(
-    activeUser?.role === 'pro' ? 'hard' : activeUser?.role || 'medium'
-  ); // 'kids' | 'medium' | 'hard'
+  const [currentMode, setCurrentMode] = useState(() => {
+    const user = userAuth.getActiveUser();
+    return user?.role === 'pro' ? 'hard' : user?.role || 'medium';
+  }); // 'kids' | 'medium' | 'hard'
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMuted, setIsMuted] = useState(soundEngine.isMuted);
 
@@ -101,7 +123,14 @@ export default function App() {
     hard: null,
   });
 
-  const [unlockedBadgesCount, setUnlockedBadgesCount] = useState(getUnlockedBadges().length);
+  const [unlockedBadgesCount, setUnlockedBadgesCount] = useState(() => {
+    try {
+      const b = getUnlockedBadges();
+      return Array.isArray(b) ? b.length : 0;
+    } catch {
+      return 0;
+    }
+  });
 
   // Dynamic references for non-stale popstate history event handling
   const currentViewRef = useRef(currentView);
