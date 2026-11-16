@@ -36,7 +36,9 @@ import {
   Swords,
   Download,
   Globe,
-  LogOut
+  LogOut,
+  Sparkles,
+  Gauge
 } from 'lucide-react';
 import { userAuth, ALL_AVATARS } from '../utils/userAuth';
 import { SUPPORTED_LANGUAGES } from '../data/multilingualContent';
@@ -57,6 +59,7 @@ const AVATAR_ICON_MAP = {
   Music,
   Headphones,
   Trophy,
+  Gauge,
   Compass,
   Code,
   Terminal,

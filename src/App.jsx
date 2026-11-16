@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import HomePage from './components/home/HomePage';
 import KidsMode from './components/modes/KidsMode';
@@ -15,6 +15,54 @@ import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges, getStoredStats, subscribeStorage } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
+
+// Robust Error Boundary to prevent full screen whiteouts
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error("KeyCraft Arena caught render error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="p-8 max-w-md bg-slate-850 rounded-3xl border border-slate-700 shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-2xl">
+              ⚡
+            </div>
+            <h2 className="text-xl font-bold tracking-tight">Session Resumed</h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              We encountered a brief hiccup. Your high scores and progress are preserved.
+            </p>
+            <div className="flex gap-3 justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, error: null });
+                  if (this.props.onReset) this.props.onReset();
+                  window.location.reload();
+                }}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black transition-all shadow-md active:scale-95"
+              >
+                Return to Arena 🚀
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   // Navigation view: 'home' | 'game'
@@ -55,84 +103,131 @@ export default function App() {
 
   const [unlockedBadgesCount, setUnlockedBadgesCount] = useState(getUnlockedBadges().length);
 
-  // Sound Engine sync
-  useEffect(() => {
-    const unsub = soundEngine.subscribe(({ isMuted }) => {
-      setIsMuted(isMuted);
-    });
-    return unsub;
-  }, []);
+  // Dynamic references for non-stale popstate history event handling
+  const currentViewRef = useRef(currentView);
+  currentViewRef.current = currentView;
 
-  // User Auth subscription
-  useEffect(() => {
-    const unsub = userAuth.subscribe((user) => {
-      setActiveUser(user);
-      setUnlockedBadgesCount(getUnlockedBadges(user?.id).length);
-    });
-    return unsub;
-  }, []);
+  const isRegisteringRef = useRef(isRegisteringNewUser);
+  isRegisteringRef.current = isRegisteringNewUser;
 
-  // Storage subscription for reactive badge counts across profiles
-  useEffect(() => {
-    const unsub = subscribeStorage(({ badges, userId }) => {
-      const active = userAuth.getActiveUser();
-      if (!userId || !active || userId === active.id) {
-        setUnlockedBadgesCount(badges ? badges.length : getUnlockedBadges().length);
-      }
-    });
-    return unsub;
-  }, []);
+  const entryModalRef = useRef(entryModalState);
+  entryModalRef.current = entryModalState;
 
-  // Update HTML class when dark mode changes
+  const isStatsDashboardOpenRef = useRef(isStatsDashboardOpen);
+  isStatsDashboardOpenRef.current = isStatsDashboardOpen;
+
+  const isProfileOpenRef = useRef(isProfileOpen);
+  isProfileOpenRef.current = isProfileOpen;
+
+  const isTrophiesOpenRef = useRef(isTrophiesOpen);
+  isTrophiesOpenRef.current = isTrophiesOpen;
+
+  const isDuelOpenRef = useRef(isDuelOpen);
+  isDuelOpenRef.current = isDuelOpen;
+
+  const isSandboxOpenRef = useRef(isSandboxOpen);
+  isSandboxOpenRef.current = isSandboxOpen;
+
+  const isProgrammaticBackRef = useRef(false);
+
+  // Initialize base browser history state & handle Back / Forward navigation
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    // If no history state exists yet, stamp base home state
+    if (!window.history.state) {
+      window.history.replaceState({ view: 'home' }, '', '');
     }
-  }, [isDarkMode]);
 
-  // Listen for PWA beforeinstallprompt event
-  useEffect(() => {
-    const handleBeforeInstall = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
+    const handlePopState = (e) => {
+      // If triggered programmatically by code closing modal/navigating, skip
+      if (isProgrammaticBackRef.current) {
+        isProgrammaticBackRef.current = false;
+        return;
+      }
+
+      // Priority 1: If any overlay modal is open, close the topmost open modal
+      if (entryModalRef.current.isOpen) {
+        setEntryModalState(prev => ({ ...prev, isOpen: false }));
+        return;
+      }
+      if (isStatsDashboardOpenRef.current) {
+        setIsStatsDashboardOpen(false);
+        return;
+      }
+      if (isProfileOpenRef.current) {
+        setIsProfileOpen(false);
+        return;
+      }
+      if (isTrophiesOpenRef.current) {
+        setIsTrophiesOpen(false);
+        return;
+      }
+      if (isDuelOpenRef.current) {
+        setIsDuelOpen(false);
+        return;
+      }
+      if (isSandboxOpenRef.current) {
+        setIsSandboxOpen(false);
+        return;
+      }
+
+      // Priority 2: If user is in full registration view, back button returns to Home
+      if (isRegisteringRef.current) {
+        setIsRegisteringNewUser(false);
+        return;
+      }
+
+      // Priority 3: If user is inside a Game arena, back button moves to Main Page!
+      if (currentViewRef.current === 'game') {
+        setCurrentView('home');
+        return;
+      }
+
+      // Priority 4: If state specifies home
+      if (e.state?.view === 'home') {
+        setCurrentView('home');
+      }
     };
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const handleInstallApp = async () => {
-    soundEngine.playKeyClick('enter');
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setDeferredPrompt(null);
-      }
-    } else {
-      alert("KeyCraft Arena is PWA Ready!\n\n• On Chrome/Edge: Click the install icon in your address bar.\n• On iOS Safari: Tap Share -> 'Add to Home Screen'.\n• On Android: Tap the menu (three dots) -> 'Install app'.");
+  // History-aware modal helpers
+  const openModalWithHistory = (modalName, openFn) => {
+    window.history.pushState({ modal: modalName }, '', '');
+    openFn();
+  };
+
+  const closeModalWithHistory = (modalName, closeFn) => {
+    closeFn();
+    if (window.history.state?.modal === modalName) {
+      isProgrammaticBackRef.current = true;
+      window.history.back();
     }
   };
 
-  const handleSelectLanguage = (langId) => {
-    setSelectedLanguage(langId);
-    saveLanguage(langId);
+  const handleNavigateHome = () => {
     soundEngine.playKeyClick('enter');
-  };
-
-  const handleSelectMode = (mode) => {
-    soundEngine.playKeyClick('enter');
-    setCurrentMode(mode);
-    setCurrentView('game');
-    setUnlockedBadgesCount(getUnlockedBadges().length);
+    setCurrentView('home');
+    if (window.history.state?.view === 'game') {
+      isProgrammaticBackRef.current = true;
+      window.history.back();
+    }
   };
 
   const handleSelectTierFromHome = (tierKey) => {
     soundEngine.playKeyClick('enter');
+    const normalizedTier = tierKey === 'pro' ? 'hard' : tierKey;
+    window.history.pushState({ modal: 'entry', tier: normalizedTier }, '', '');
     setEntryModalState({
       isOpen: true,
-      targetTier: tierKey === 'pro' ? 'hard' : tierKey,
+      targetTier: normalizedTier,
+    });
+  };
+
+  const handleCloseEntryModal = () => {
+    closeModalWithHistory('entry', () => {
+      setEntryModalState(prev => ({ ...prev, isOpen: false }));
     });
   };
 
@@ -142,15 +237,26 @@ export default function App() {
     setActiveUser(guest);
     const targetMode = tier === 'pro' ? 'hard' : tier;
     setCurrentMode(targetMode);
-    setCurrentView('game');
     setEntryModalState({ isOpen: false, targetTier: 'kids' });
     setUnlockedBadgesCount(getUnlockedBadges().length);
+
+    if (window.history.state?.modal === 'entry') {
+      window.history.replaceState({ view: 'game', mode: targetMode }, '', '');
+    } else {
+      window.history.pushState({ view: 'game', mode: targetMode }, '', '');
+    }
+    setCurrentView('game');
   };
 
   const handleOpenRegisterForTier = (tier) => {
     const role = tier === 'hard' ? 'pro' : tier;
     setRegistrationInitialRole(role);
     setEntryModalState({ isOpen: false, targetTier: 'kids' });
+    if (window.history.state?.modal === 'entry') {
+      window.history.replaceState({ view: 'register', role }, '', '');
+    } else {
+      window.history.pushState({ view: 'register', role }, '', '');
+    }
     setIsRegisteringNewUser(true);
   };
 
@@ -159,9 +265,53 @@ export default function App() {
     setActiveUser(user);
     const targetMode = tier === 'pro' ? 'hard' : tier;
     setCurrentMode(targetMode);
-    setCurrentView('game');
     setEntryModalState({ isOpen: false, targetTier: 'kids' });
     setUnlockedBadgesCount(getUnlockedBadges().length);
+    if (window.history.state?.modal === 'entry') {
+      window.history.replaceState({ view: 'game', mode: targetMode }, '', '');
+    } else {
+      window.history.pushState({ view: 'game', mode: targetMode }, '', '');
+    }
+    setCurrentView('game');
+  };
+
+  const handleSelectMode = (mode) => {
+    soundEngine.playKeyClick('enter');
+    setCurrentMode(mode);
+    if (currentView !== 'game') {
+      window.history.pushState({ view: 'game', mode }, '', '');
+      setCurrentView('game');
+    } else {
+      window.history.replaceState({ view: 'game', mode }, '', '');
+    }
+    setUnlockedBadgesCount(getUnlockedBadges().length);
+  };
+
+  const handleOpenRegistration = () => {
+    window.history.pushState({ view: 'register', role: 'medium' }, '', '');
+    setIsRegisteringNewUser(true);
+  };
+
+  const handleCancelRegistration = () => {
+    setIsRegisteringNewUser(false);
+    if (window.history.state?.view === 'register') {
+      isProgrammaticBackRef.current = true;
+      window.history.back();
+    }
+  };
+
+  // Handle new user registration callback
+  const handleUserRegistered = (newUser) => {
+    setActiveUser(newUser);
+    setIsRegisteringNewUser(false);
+    const targetMode = newUser.role === 'pro' ? 'hard' : (newUser.role || 'medium');
+    setCurrentMode(targetMode);
+    if (window.history.state?.view === 'register') {
+      window.history.replaceState({ view: 'game', mode: targetMode }, '', '');
+    } else {
+      window.history.pushState({ view: 'game', mode: targetMode }, '', '');
+    }
+    setCurrentView('game');
   };
 
   const handleApplyCustomContent = (content, targetMode) => {
@@ -173,31 +323,22 @@ export default function App() {
     setCurrentView('game');
   };
 
-  // Handle new user registration callback
-  const handleUserRegistered = (newUser) => {
-    setActiveUser(newUser);
-    setIsRegisteringNewUser(false);
-    const targetMode = newUser.role === 'pro' ? 'hard' : (newUser.role || 'medium');
-    setCurrentMode(targetMode);
-    setCurrentView('game');
-  };
-
   // Determine dynamic theme styling from active user's customized themes
   const getThemeWrapperClass = () => {
     const userThemes = activeUser?.themes || { kids: 'sunshine', medium: 'cobalt', hard: 'monolith' };
 
     if (currentMode === 'kids') {
-      const selected = THEME_PALETTES.kids.find(t => t.id === userThemes.kids) || THEME_PALETTES.kids[0];
+      const selected = THEME_PALETTES.kids?.find(t => t.id === userThemes?.kids) || THEME_PALETTES.kids?.[0] || { bg: 'bg-[#FFFDF5]' };
       return `${selected.bg} text-slate-900 font-kids selection:bg-amber-200`;
     }
 
     if (currentMode === 'medium') {
-      const selected = THEME_PALETTES.medium.find(t => t.id === userThemes.medium) || THEME_PALETTES.medium[0];
+      const selected = THEME_PALETTES.medium?.find(t => t.id === userThemes?.medium) || THEME_PALETTES.medium?.[0] || { bg: 'bg-[#F8FAFC]' };
       return `${selected.bg} dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-200 dark:selection:bg-blue-900`;
     }
 
     // Hard Mode
-    const selected = THEME_PALETTES.hard.find(t => t.id === userThemes.hard) || THEME_PALETTES.hard[0];
+    const selected = THEME_PALETTES.hard?.find(t => t.id === userThemes?.hard) || THEME_PALETTES.hard?.[0] || { bg: 'bg-[#0B0F19]' };
     const isDark = selected.isDark || isDarkMode;
     return `${selected.bg} ${isDark ? 'text-slate-100' : 'text-slate-900'} font-mono selection:bg-sky-900`;
   };
@@ -205,11 +346,13 @@ export default function App() {
   // If user explicitly opened registration layout
   if (isRegisteringNewUser) {
     return (
-      <RegistrationLayout
-        onRegistered={handleUserRegistered}
-        onCancel={() => setIsRegisteringNewUser(false)}
-        initialRole={registrationInitialRole}
-      />
+      <ErrorBoundary onReset={() => setIsRegisteringNewUser(false)}>
+        <RegistrationLayout
+          onRegistered={handleUserRegistered}
+          onCancel={handleCancelRegistration}
+          initialRole={registrationInitialRole}
+        />
+      </ErrorBoundary>
     );
   }
 
@@ -220,12 +363,12 @@ export default function App() {
         <HomePage
           onSelectTier={handleSelectTierFromHome}
           activeUser={activeUser}
-          onOpenProfile={() => setIsProfileOpen(true)}
-          onOpenRegistration={() => setIsRegisteringNewUser(true)}
-          onOpenSandbox={() => setIsSandboxOpen(true)}
-          onOpenTrophies={() => setIsTrophiesOpen(true)}
-          onOpenStats={() => setIsStatsDashboardOpen(true)}
-          onOpenDuel={() => setIsDuelOpen(true)}
+          onOpenProfile={() => openModalWithHistory('profile', () => setIsProfileOpen(true))}
+          onOpenRegistration={handleOpenRegistration}
+          onOpenSandbox={() => openModalWithHistory('sandbox', () => setIsSandboxOpen(true))}
+          onOpenTrophies={() => openModalWithHistory('trophies', () => setIsTrophiesOpen(true))}
+          onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
+          onOpenDuel={() => openModalWithHistory('duel', () => setIsDuelOpen(true))}
           selectedLanguage={selectedLanguage}
           onSelectLanguage={handleSelectLanguage}
           onInstallApp={handleInstallApp}
@@ -258,17 +401,17 @@ export default function App() {
           <Navbar
             currentMode={currentMode}
             onSelectMode={handleSelectMode}
-            onNavigateHome={() => setCurrentView('home')}
+            onNavigateHome={handleNavigateHome}
             isMuted={isMuted}
             onToggleMute={() => soundEngine.toggleMute()}
             isDarkMode={isDarkMode}
             onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-            onOpenSandbox={() => setIsSandboxOpen(true)}
-            onOpenTrophies={() => setIsTrophiesOpen(true)}
-            onOpenStats={() => setIsStatsDashboardOpen(true)}
-            onOpenProfile={() => setIsProfileOpen(true)}
-            onOpenRegistration={() => setIsRegisteringNewUser(true)}
-            onOpenDuel={() => setIsDuelOpen(true)}
+            onOpenSandbox={() => openModalWithHistory('sandbox', () => setIsSandboxOpen(true))}
+            onOpenTrophies={() => openModalWithHistory('trophies', () => setIsTrophiesOpen(true))}
+            onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
+            onOpenProfile={() => openModalWithHistory('profile', () => setIsProfileOpen(true))}
+            onOpenRegistration={handleOpenRegistration}
+            onOpenDuel={() => openModalWithHistory('duel', () => setIsDuelOpen(true))}
             selectedLanguage={selectedLanguage}
             onSelectLanguage={handleSelectLanguage}
             onInstallApp={handleInstallApp}
@@ -276,96 +419,98 @@ export default function App() {
             activeUser={activeUser}
           />
 
-          {/* Active Mode Gameplay Canvas */}
-          <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-center relative z-10">
-            {currentMode === 'kids' && (
-              <KidsMode
-                customContent={customContentMap.kids}
-                onOpenBadges={() => setIsTrophiesOpen(true)}
-                onOpenStats={() => setIsStatsDashboardOpen(true)}
-                selectedLanguage={selectedLanguage}
-                onNavigateHome={() => setCurrentView('home')}
-              />
-            )}
+          {/* Active Mode Gameplay Canvas with Crash Protection */}
+          <ErrorBoundary onReset={handleNavigateHome}>
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-center relative z-10">
+              {currentMode === 'kids' && (
+                <KidsMode
+                  customContent={customContentMap.kids}
+                  onOpenBadges={() => openModalWithHistory('trophies', () => setIsTrophiesOpen(true))}
+                  onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
+                  selectedLanguage={selectedLanguage}
+                  onNavigateHome={handleNavigateHome}
+                />
+              )}
 
-            {currentMode === 'medium' && (
-              <MediumMode
-                customContent={customContentMap.medium}
-                onOpenBadges={() => setIsTrophiesOpen(true)}
-                onOpenStats={() => setIsStatsDashboardOpen(true)}
-                onNavigateHome={() => setCurrentView('home')}
-                onChangeMode={() => handleSelectMode('hard')}
-              />
-            )}
+              {currentMode === 'medium' && (
+                <MediumMode
+                  customContent={customContentMap.medium}
+                  onOpenBadges={() => openModalWithHistory('trophies', () => setIsTrophiesOpen(true))}
+                  onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
+                  onNavigateHome={handleNavigateHome}
+                  onChangeMode={() => handleSelectMode('hard')}
+                />
+              )}
 
-            {currentMode === 'hard' && (
-              <HardMode
-                customContent={customContentMap.hard}
-                onOpenBadges={() => setIsTrophiesOpen(true)}
-                onOpenStats={() => setIsStatsDashboardOpen(true)}
-                onNavigateHome={() => setCurrentView('home')}
-                onChangeMode={() => handleSelectMode('medium')}
-              />
-            )}
-          </main>
+              {currentMode === 'hard' && (
+                <HardMode
+                  customContent={customContentMap.hard}
+                  onOpenBadges={() => openModalWithHistory('trophies', () => setIsTrophiesOpen(true))}
+                  onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
+                  onNavigateHome={handleNavigateHome}
+                  onChangeMode={() => handleSelectMode('medium')}
+                />
+              )}
+            </main>
+          </ErrorBoundary>
         </>
       )}
 
       {/* Modals (Accessible from both Home and Gameplay views) */}
       <CustomSandboxModal
         isOpen={isSandboxOpen}
-        onClose={() => setIsSandboxOpen(false)}
+        onClose={() => closeModalWithHistory('sandbox', () => setIsSandboxOpen(false))}
         onApplyCustomContent={handleApplyCustomContent}
         activeMode={currentMode}
       />
 
       <TrophyDrawer
         isOpen={isTrophiesOpen}
-        onClose={() => {
+        onClose={() => closeModalWithHistory('trophies', () => {
           setIsTrophiesOpen(false);
           setUnlockedBadgesCount(getUnlockedBadges().length);
-        }}
+        })}
       />
 
       <AuthProfileModal
         isOpen={isProfileOpen}
-        onClose={() => setIsProfileOpen(false)}
+        onClose={() => closeModalWithHistory('profile', () => setIsProfileOpen(false))}
         activeMode={currentMode}
         onThemeChanged={(user) => setActiveUser({ ...user })}
         onOpenRegistration={() => {
-          setIsProfileOpen(false);
-          setIsRegisteringNewUser(true);
+          closeModalWithHistory('profile', () => setIsProfileOpen(false));
+          handleOpenRegistration();
         }}
         onDeleteAllUsers={() => {
           setActiveUser(null);
-          setIsProfileOpen(false);
-          setCurrentView('home');
+          closeModalWithHistory('profile', () => setIsProfileOpen(false));
+          handleNavigateHome();
         }}
         onOpenTrophies={() => {
-          setIsProfileOpen(false);
-          setIsTrophiesOpen(true);
+          closeModalWithHistory('profile', () => setIsProfileOpen(false));
+          openModalWithHistory('trophies', () => setIsTrophiesOpen(true));
         }}
       />
 
       <LocalDuelModal
         isOpen={isDuelOpen}
-        onClose={() => setIsDuelOpen(false)}
+        onClose={() => closeModalWithHistory('duel', () => setIsDuelOpen(false))}
         activeUser={activeUser}
       />
 
       <StatisticsDashboardModal
         isOpen={isStatsDashboardOpen}
-        onClose={() => setIsStatsDashboardOpen(false)}
+        onClose={() => closeModalWithHistory('stats', () => setIsStatsDashboardOpen(false))}
         activeUser={activeUser}
         currentMode={currentMode}
         onOpenDrill={(keys) => {
-          setIsStatsDashboardOpen(false);
+          closeModalWithHistory('stats', () => setIsStatsDashboardOpen(false));
         }}
       />
 
       <SectionEntryModal
         isOpen={entryModalState.isOpen}
-        onClose={() => setEntryModalState(prev => ({ ...prev, isOpen: false }))}
+        onClose={handleCloseEntryModal}
         targetTier={entryModalState.targetTier}
         activeUser={activeUser}
         onPlayAsGuest={handlePlayAsGuest}
