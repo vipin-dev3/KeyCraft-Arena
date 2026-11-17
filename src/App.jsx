@@ -15,6 +15,8 @@ import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges, getStoredStats, subscribeStorage } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
+import { AnimatePresence } from 'framer-motion';
+import LoadingScreen from './components/common/LoadingScreen';
 
 // Robust Error Boundary to prevent full screen whiteouts
 export class ErrorBoundary extends Component {
@@ -86,6 +88,9 @@ export class ErrorBoundary extends Component {
 }
 
 export default function App() {
+  // App initialization splash / loading state
+  const [isLoading, setIsLoading] = useState(true);
+
   // Navigation view: 'home' | 'game'
   const [currentView, setCurrentView] = useState('home');
 
@@ -429,7 +434,14 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-300 ${currentView === 'home' ? '' : getThemeWrapperClass()}`}>
+    <>
+      <AnimatePresence>
+        {isLoading && (
+          <LoadingScreen onFinished={() => setIsLoading(false)} />
+        )}
+      </AnimatePresence>
+
+      <div className={`min-h-screen flex flex-col transition-colors duration-300 ${currentView === 'home' ? '' : getThemeWrapperClass()}`}>
       {currentView === 'home' ? (
         /* HOMEPAGE - Primary Landing with Tier Selection (Kids, Medium, Pro) */
         <HomePage
@@ -593,5 +605,6 @@ export default function App() {
         onContinueAsUser={handleContinueAsUser}
       />
     </div>
+    </>
   );
 }
