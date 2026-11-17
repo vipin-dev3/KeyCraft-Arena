@@ -38,6 +38,7 @@ import {
   X
 } from 'lucide-react';
 import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS, getAvatarsForRole } from '../../utils/userAuth';
+import logoImg from '../../assets/logo.jpg';
 import soundEngine from '../../utils/soundEngine';
 
 const AVATAR_ICON_MAP = {
@@ -220,8 +221,8 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
 
         {/* Top Header */}
         <div className="flex flex-col items-center text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-blue-500/25 mb-3">
-            <Keyboard className="w-8 h-8" />
+          <div className="w-16 h-16 rounded-3xl overflow-hidden shadow-lg shadow-blue-500/20 border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5 mb-3">
+            <img src={logoImg} alt="KeyCraft Arena Logo" className="w-full h-full object-cover rounded-2xl" />
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold mb-2">

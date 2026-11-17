@@ -43,6 +43,7 @@ import {
 import { userAuth, ALL_AVATARS } from '../utils/userAuth';
 import { SUPPORTED_LANGUAGES } from '../data/multilingualContent';
 import soundEngine from '../utils/soundEngine';
+import logoImg from '../assets/logo.jpg';
 
 const AVATAR_ICON_MAP = {
   Cat,
@@ -122,15 +123,17 @@ export default function Navbar({
   return (
     <header className="w-full max-w-6xl mx-auto mb-4 sm:mb-6 px-4 pt-3 sm:pt-5 select-none">
       <div className="flex items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
-        {/* Left: Home Button & Clean Section Title */}
-        <div className="flex items-center gap-3">
+        {/* Left: Home Button with Logo & Clean Section Title */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-700 shadow-2xs transition-all active:scale-95 group"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-700 shadow-2xs transition-all active:scale-95 group"
             title="Return to KeyCraft Arena Homepage"
           >
-            <Home className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
+            <div className="w-5 h-5 rounded-lg overflow-hidden flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
+              <img src={logoImg} alt="KeyCraft Arena" className="w-full h-full object-cover" />
+            </div>
             <span>Home</span>
           </button>
 

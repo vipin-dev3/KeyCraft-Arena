@@ -46,6 +46,7 @@ import {
 import soundEngine from '../../utils/soundEngine';
 import { ALL_AVATARS } from '../../utils/userAuth';
 import { SUPPORTED_LANGUAGES } from '../../data/multilingualContent';
+import logoImg from '../../assets/logo.jpg';
 
 const AVATAR_ICON_MAP = {
   Cat,
@@ -190,8 +191,8 @@ export default function HomePage({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
-              <Keyboard className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-md shadow-blue-500/20 border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center p-0.5">
+              <img src={logoImg} alt="KeyCraft Arena Logo" className="w-full h-full object-cover rounded-xl" />
             </div>
             <div>
               <div className="flex items-center gap-2">
