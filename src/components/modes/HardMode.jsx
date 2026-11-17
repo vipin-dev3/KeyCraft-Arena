@@ -248,6 +248,12 @@ export default function HardMode({
   const [suddenDeathFailed, setSuddenDeathFailed] = useState(false);
   const [strictGateViolated, setStrictGateViolated] = useState(false);
 
+  // Accurate Keystroke & Mistake Accounting (preserves mistakes even if corrected with Backspace)
+  const [totalAttemptsCount, setTotalAttemptsCount] = useState(0);
+  const [totalMistakesCount, setTotalMistakesCount] = useState(0);
+  const totalAttemptsRef = useRef(0);
+  const totalMistakesRef = useRef(0);
+
   // Layout & Heatmap
   const [keyboardLayout, setKeyboardLayout] = useState(activeUser?.keyboardLayout || 'qwerty');
   const [showHeatmap, setShowHeatmap] = useState(false);
@@ -397,6 +403,10 @@ export default function HardMode({
     setKeystrokeLatencies([]);
     setCharLatencyMap({});
     lastKeystrokeTimeRef.current = null;
+    totalAttemptsRef.current = 0;
+    totalMistakesRef.current = 0;
+    setTotalAttemptsCount(0);
+    setTotalMistakesCount(0);
   }, [generateTargetText, timedDuration]);
 
   useEffect(() => {
@@ -411,11 +421,15 @@ export default function HardMode({
 
     const totalTyped = history.length;
     const correctTyped = history.filter(h => h.isCorrect).length;
-    const errorCount = totalTyped - correctTyped;
+    const totalAttempted = Math.max(totalTyped, totalAttemptsCount);
+    const mistakesCommitted = totalMistakesCount;
 
-    const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
-    const netWpm = totalTyped > 0 ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)))) : 0;
-    const rawWpm = totalTyped > 0 ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / (elapsedSeconds / 60)))) : 0;
+    // Accuracy score counts all mistakes, including any that were corrected afterwards
+    const accuracy = totalAttempted > 0
+      ? Math.max(0, Math.round(((totalAttempted - mistakesCommitted) / totalAttempted) * 100))
+      : 100;
+    const netWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)))) : 0;
+    const rawWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((totalAttempted / 5) / (elapsedSeconds / 60)))) : 0;
 
     let consistency = 96;
     if (timelineData.length >= 3) {
@@ -447,9 +461,9 @@ export default function HardMode({
       accuracy,
       consistency,
       durationSeconds: elapsedSeconds,
-      totalKeystrokes: totalTyped,
+      totalKeystrokes: totalAttempted,
       correctKeystrokes: correctTyped,
-      errorKeystrokes: errorCount,
+      errorKeystrokes: mistakesCommitted,
       timelineData,
       errorKeys: errorKeysMap,
       maxCombo: 1,
@@ -459,7 +473,7 @@ export default function HardMode({
       avgLatency,
       slowestKeys,
     };
-  }, [startTime, history, timelineData, errorKeysMap, subMode, suddenDeath, keystrokeLatencies, charLatencyMap]);
+  }, [startTime, history, timelineData, errorKeysMap, subMode, suddenDeath, keystrokeLatencies, charLatencyMap, totalAttemptsCount, totalMistakesCount]);
 
   // Ghost Racer Calculation
   const playerProgress = targetText.length > 0 ? (inputIndex / targetText.length) * 100 : 0;
@@ -588,6 +602,9 @@ export default function HardMode({
     if (typedChar.length !== 1) return;
     e.preventDefault();
 
+    totalAttemptsRef.current += 1;
+    setTotalAttemptsCount(prev => prev + 1);
+
     const now = performance.now();
     if (!isStarted) {
       setIsStarted(true);
@@ -627,6 +644,9 @@ export default function HardMode({
         { char: typedChar, expected: expectedChar, isCorrect: true, timestamp: Date.now() }
       ]);
     } else {
+      totalMistakesRef.current += 1;
+      setTotalMistakesCount(prev => prev + 1);
+
       soundEngine.playErrorThud();
 
       if (suddenDeath) {

@@ -104,6 +104,11 @@ export default function MediumMode({
   const [inputCharIndex, setInputCharIndex] = useState(0);
   const [historyChars, setHistoryChars] = useState([]);
   const [recentWeakKeys, setRecentWeakKeys] = useState([]);
+  // Accurate Keystroke & Mistake Accounting (preserves mistakes even if corrected with Backspace)
+  const [totalAttemptsCount, setTotalAttemptsCount] = useState(0);
+  const [totalMistakesCount, setTotalMistakesCount] = useState(0);
+  const totalAttemptsRef = useRef(0);
+  const totalMistakesRef = useRef(0);
 
   // Combo & Momentum mechanics
   const [comboMultiplier, setComboMultiplier] = useState(1);
@@ -242,6 +247,10 @@ export default function MediumMode({
     setActiveKey('');
     setFinishedStats(null);
     setLastTypo(null);
+    totalAttemptsRef.current = 0;
+    totalMistakesRef.current = 0;
+    setTotalAttemptsCount(0);
+    setTotalMistakesCount(0);
 
     // Focus container for keyboard capturing
     if (hiddenInputRef.current) {
@@ -346,16 +355,20 @@ export default function MediumMode({
 
     const totalTyped = historyChars.length;
     const correctTyped = historyChars.filter(c => c.isCorrect).length;
-    const errorCount = totalTyped - correctTyped;
+    const totalAttempted = Math.max(totalTyped, totalAttemptsCount);
+    const mistakesCommitted = totalMistakesCount;
 
-    const accuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 100;
+    // Accuracy score counts all mistakes, including any that were corrected afterwards
+    const accuracy = totalAttempted > 0
+      ? Math.max(0, Math.round(((totalAttempted - mistakesCommitted) / totalAttempted) * 100))
+      : 100;
     const minutes = Math.max(0.016, currentElapsed / 60);
 
-    const netWpm = totalTyped > 0
+    const netWpm = totalAttempted > 0
       ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / minutes)))
       : 0;
-    const rawWpm = totalTyped > 0
-      ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / minutes)))
+    const rawWpm = totalAttempted > 0
+      ? Math.min(260, Math.max(0, Math.round((totalAttempted / 5) / minutes)))
       : 0;
 
     let consistency = 95;
@@ -375,15 +388,15 @@ export default function MediumMode({
       accuracy,
       consistency,
       durationSeconds: Math.round(currentElapsed),
-      totalKeystrokes: totalTyped,
+      totalKeystrokes: totalAttempted,
       correctKeystrokes: correctTyped,
-      errorKeystrokes: errorCount,
+      errorKeystrokes: mistakesCommitted,
       timelineData,
       errorKeys: errorKeysMap,
       maxCombo: maxComboAchieved,
       mode: 'medium',
     };
-  }, [startTime, elapsedSeconds, historyChars, timelineData, errorKeysMap, maxComboAchieved]);
+  }, [startTime, elapsedSeconds, historyChars, timelineData, errorKeysMap, maxComboAchieved, totalAttemptsCount, totalMistakesCount]);
 
   // Ghost Racer Progress Math
   const playerProgress = targetText.length > 0 ? (inputCharIndex / targetText.length) * 100 : 0;
@@ -407,13 +420,18 @@ export default function MediumMode({
     const activeHistory = overrideHistory || historyChars;
     const totalTyped = activeHistory.length;
     const correctTyped = activeHistory.filter(c => c.isCorrect).length;
-    const errorCount = totalTyped - correctTyped;
-    const finalAccuracy = totalTyped > 0 ? Math.round((correctTyped / totalTyped) * 100) : 0;
-    const finalNetWpm = totalTyped > 0
+    const totalAttempted = Math.max(totalTyped, totalAttemptsRef.current);
+    const mistakesCommitted = totalMistakesRef.current;
+
+    // Accuracy takes all mistakes into account, even if corrected later with Backspace!
+    const finalAccuracy = totalAttempted > 0
+      ? Math.max(0, Math.round(((totalAttempted - mistakesCommitted) / totalAttempted) * 100))
+      : 100;
+    const finalNetWpm = totalAttempted > 0
       ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (totalDurationSec / 60))))
       : 0;
-    const finalRawWpm = totalTyped > 0
-      ? Math.min(260, Math.max(0, Math.round((totalTyped / 5) / (totalDurationSec / 60))))
+    const finalRawWpm = totalAttempted > 0
+      ? Math.min(260, Math.max(0, Math.round((totalAttempted / 5) / (totalDurationSec / 60))))
       : 0;
 
     const activeErrors = overrideErrors || errorKeysMap;
@@ -428,12 +446,12 @@ export default function MediumMode({
       accuracy: finalAccuracy,
       consistency: stats?.consistency || 90,
       durationSeconds: Math.max(1, Math.round(totalDurationSec)),
-      totalKeystrokes: totalTyped,
+      totalKeystrokes: totalAttempted,
       correctKeystrokes: correctTyped,
-      errorKeystrokes: errorCount,
-      timelineData: timelineData.length > 0 ? timelineData : [{ second: 1, wpm: finalNetWpm, rawWpm: finalRawWpm, errors: errorCount }],
+      errorKeystrokes: mistakesCommitted,
+      timelineData: timelineData.length > 0 ? timelineData : [{ second: 1, wpm: finalNetWpm, rawWpm: finalRawWpm, errors: mistakesCommitted }],
       errorKeys: activeErrors,
-      maxCombo: 1,
+      maxCombo: maxComboAchieved,
       mode: 'medium',
     };
     setFinishedStats(finalStats);
@@ -443,10 +461,10 @@ export default function MediumMode({
       netWpm: finalNetWpm,
       rawWpm: finalRawWpm,
       accuracy: finalAccuracy,
-      maxCombo: 1,
+      maxCombo: maxComboAchieved,
       errorKeys: activeErrors,
       wordsCount: Math.round(correctTyped / 5),
-      charactersCount: totalTyped,
+      charactersCount: totalAttempted,
       durationSeconds: Math.round(totalDurationSec),
       userId: currentActiveUser?.id,
     });
@@ -544,6 +562,9 @@ export default function MediumMode({
     if (typedChar.length !== 1) return;
     e.preventDefault();
 
+    totalAttemptsRef.current += 1;
+    setTotalAttemptsCount(prev => prev + 1);
+
     if (!isStarted) {
       const now = Date.now();
       startTimeRef.current = now;
@@ -573,6 +594,9 @@ export default function MediumMode({
         handleFinishSprint(nextHistory);
       }
     } else {
+      totalMistakesRef.current += 1;
+      setTotalMistakesCount(prev => prev + 1);
+
       // Typo made: play error feedback, record typo, reset streak, and advance without restarting
       soundEngine.playErrorThud();
       setScreenShake(true);

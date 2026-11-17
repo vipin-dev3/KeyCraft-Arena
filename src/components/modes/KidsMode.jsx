@@ -117,6 +117,7 @@ export default function KidsMode({
   const [hintsEnabled, setHintsEnabled] = useState(getKidsHintsEnabled());
   const [peekHint, setPeekHint] = useState(false); // Temporary 3.5s peek if hints are disabled
   const [voiceGender, setVoiceGender] = useState(soundEngine.getVoiceGender());
+  const [currentWordMistakes, setCurrentWordMistakes] = useState(0);
 
   // Sync voiceGender from soundEngine
   useEffect(() => {
@@ -232,6 +233,7 @@ export default function KidsMode({
     setIsSuccessAnimated(false);
     setNewlyUnlockedSticker(null);
     setPeekHint(false);
+    setCurrentWordMistakes(0);
 
     const nextIdx = currentIndex + 1;
     if (nextIdx >= levelFilteredContent.length) {
@@ -312,10 +314,14 @@ export default function KidsMode({
           }
         }
 
+        const lettersCount = Math.max(1, targetWord.length);
+        const totalAttempts = lettersCount + currentWordMistakes;
+        const wordAccuracy = Math.round((lettersCount / Math.max(1, totalAttempts)) * 100);
+
         recordSessionResult({
           mode: 'kids',
           wordsCount: 1,
-          accuracy: 100,
+          accuracy: wordAccuracy,
           userId: currentActiveUser?.id,
         });
 
@@ -327,9 +333,10 @@ export default function KidsMode({
         });
       }
     } else {
+      setCurrentWordMistakes(prev => prev + 1);
       soundEngine.playErrorThud();
     }
-  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord, currentActiveUser]);
+  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord, currentActiveUser, currentWordMistakes]);
 
   // Physical keyboard listener
   useEffect(() => {
