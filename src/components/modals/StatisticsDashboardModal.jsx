@@ -207,6 +207,7 @@ export default function StatisticsDashboardModal({
             ) : (
               <StatisticsReport
                 activeUser={activeUser}
+                initialModeFilter={activeSectionTab === 'hard' ? 'hard' : 'medium'}
                 onOpenDrill={(keys) => {
                   onClose();
                   onOpenDrill(keys);

@@ -501,6 +501,7 @@ export default function App() {
                   onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
                   selectedLanguage={selectedLanguage}
                   onNavigateHome={handleNavigateHome}
+                  activeUser={activeUser}
                 />
               )}
 
@@ -511,6 +512,7 @@ export default function App() {
                   onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
                   onNavigateHome={handleNavigateHome}
                   onChangeMode={() => handleSelectMode('hard')}
+                  activeUser={activeUser}
                 />
               )}
 
@@ -521,6 +523,7 @@ export default function App() {
                   onOpenStats={() => openModalWithHistory('stats', () => setIsStatsDashboardOpen(true))}
                   onNavigateHome={handleNavigateHome}
                   onChangeMode={() => handleSelectMode('medium')}
+                  activeUser={activeUser}
                 />
               )}
             </main>

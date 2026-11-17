@@ -96,7 +96,9 @@ export default function KidsMode({
   selectedLanguage = 'en',
   onNavigateHome = () => {},
   onOpenStats = null,
+  activeUser = null,
 }) {
+  const currentActiveUser = activeUser || userAuth.getActiveUser();
   // Kids Active Learning Activity: 'words' | 'alphabets' | 'counting' | 'multiplication' | 'math'
   const [kidsActivity, setKidsActivity] = useState('words');
 
@@ -314,8 +316,7 @@ export default function KidsMode({
           mode: 'kids',
           wordsCount: 1,
           accuracy: 100,
-          netWpm: 15,
-          rawWpm: 15,
+          userId: currentActiveUser?.id,
         });
 
         confetti({
@@ -328,7 +329,7 @@ export default function KidsMode({
     } else {
       soundEngine.playErrorThud();
     }
-  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord]);
+  }, [nextMissingIndex, targetWord, typedLetters, missingIndices, currentItem, goToNextWord, currentActiveUser]);
 
   // Physical keyboard listener
   useEffect(() => {

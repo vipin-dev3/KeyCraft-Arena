@@ -199,8 +199,9 @@ export default function HardMode({
   onChangeMode = () => {},
   onNavigateHome = () => {},
   onOpenStats = null,
+  activeUser = null,
 }) {
-  const activeUser = userAuth.getActiveUser();
+  const currentActiveUser = activeUser || userAuth.getActiveUser();
 
   // Sub-modes: 'timed', 'words', 'code', 'symbols'
   const [subMode, setSubMode] = useState('code');
@@ -495,8 +496,9 @@ export default function HardMode({
       durationSeconds: stats.durationSeconds,
       isCodeMode: subMode === 'code' || subMode === 'symbols',
       isSuddenDeath: suddenDeath && !isFailedSuddenDeath,
+      userId: currentActiveUser?.id,
     });
-  }, [stats, errorKeysMap, subMode, suddenDeath, isStrictAccuracy]);
+  }, [stats, errorKeysMap, subMode, suddenDeath, isStrictAccuracy, currentActiveUser]);
 
   // Timer Tick
   useEffect(() => {

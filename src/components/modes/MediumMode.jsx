@@ -57,9 +57,10 @@ export default function MediumMode({
   onOpenBadges = () => {},
   onChangeMode = () => {},
   onOpenStats = null,
+  activeUser = null,
 }) {
-  const activeUser = userAuth.getActiveUser();
-  const profileStats = getStoredStats(activeUser?.id);
+  const currentActiveUser = activeUser || userAuth.getActiveUser();
+  const profileStats = getStoredStats(currentActiveUser?.id);
   const personalBestWpm = profileStats?.topNetWpm || 0;
 
   // Content Category selection
@@ -447,9 +448,9 @@ export default function MediumMode({
       wordsCount: Math.round(correctTyped / 5),
       charactersCount: totalTyped,
       durationSeconds: Math.round(totalDurationSec),
-      userId: activeUser?.id,
+      userId: currentActiveUser?.id,
     });
-  }, [historyChars, sprintDuration, timeLeft, errorKeysMap, activeUser, stats?.consistency, timelineData]);
+  }, [historyChars, sprintDuration, timeLeft, errorKeysMap, currentActiveUser, stats?.consistency, timelineData]);
 
   // Keep refs for interval callbacks to avoid teardown on every keystroke
   const handleFinishRef = useRef(handleFinishSprint);

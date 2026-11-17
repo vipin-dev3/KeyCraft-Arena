@@ -78,13 +78,13 @@ export default function KidsDashboardView({
 
   const wordsMastered = rawStats.kidsWordsSolved || 0;
   const totalSeconds = rawStats.totalTimeSeconds || 0;
-  const timeMinutes = Math.max(1, Math.round(totalSeconds / 60));
-  const starsEarned = Math.max(1, (wordsMastered * 3) + (unlockedBadges.length * 5) + (unlockedStickers.length * 2));
+  const timeMinutes = totalSeconds > 0 ? Math.max(1, Math.round(totalSeconds / 60)) : 0;
+  const starsEarned = (wordsMastered * 3) + (unlockedBadges.length * 5) + (unlockedStickers.length * 2);
 
   const accList = (rawStats.accuracyHistory || []).filter((a) => a > 0);
   const averageAccuracy = accList.length > 0
     ? Math.round(accList.reduce((a, b) => a + b, 0) / accList.length)
-    : 100;
+    : 0;
 
   // Level classification based on words
   const explorerRank =
@@ -94,7 +94,9 @@ export default function KidsDashboardView({
       ? { title: 'Island Trailblazer', icon: '🏝️', color: 'text-emerald-500' }
       : wordsMastered >= 5
       ? { title: 'Curious Word Speller', icon: '🌟', color: 'text-blue-500' }
-      : { title: 'Junior Word Scout', icon: '🐾', color: 'text-amber-600' };
+      : wordsMastered >= 1
+      ? { title: 'Junior Word Scout', icon: '🐾', color: 'text-amber-600' }
+      : { title: 'New Explorer', icon: '🌱', color: 'text-emerald-600' };
 
   return (
     <div className="space-y-6 select-none font-kids text-slate-800 dark:text-slate-100">
@@ -177,7 +179,9 @@ export default function KidsDashboardView({
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase">Super Accuracy</div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">{averageAccuracy}%</div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
+              {averageAccuracy > 0 ? `${averageAccuracy}%` : 'N/A'}
+            </div>
             <div className="text-[10px] text-emerald-600 font-bold">Sharp fingers!</div>
           </div>
         </div>

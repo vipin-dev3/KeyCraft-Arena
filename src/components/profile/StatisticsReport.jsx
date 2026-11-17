@@ -19,24 +19,36 @@ import {
 } from 'lucide-react';
 import { getStoredStats, calculateAnalyticsReport } from '../../utils/storage';
 
-export default function StatisticsReport({ activeUser, onOpenDrill = null }) {
-  const [selectedModeFilter, setSelectedModeFilter] = useState('all'); // 'all' | 'medium' | 'hard' | 'kids'
+export default function StatisticsReport({
+  activeUser,
+  initialModeFilter = 'all',
+  onOpenDrill = null,
+}) {
+  const [selectedModeFilter, setSelectedModeFilter] = useState(initialModeFilter); // 'all' | 'medium' | 'hard' | 'kids'
   const [activeChartTab, setActiveChartTab] = useState('speed'); // 'speed' | 'accuracy'
+
+  // Sync state if initialModeFilter prop changes
+  React.useEffect(() => {
+    setSelectedModeFilter(initialModeFilter);
+  }, [initialModeFilter]);
 
   const rawStats = useMemo(() => {
     return getStoredStats(activeUser?.id);
   }, [activeUser]);
 
-  // Compute structured analytics report (matching Typing.com style)
+  // Compute structured analytics report filtered by the selected section/mode
   const report = useMemo(() => {
-    return calculateAnalyticsReport(rawStats);
-  }, [rawStats]);
+    return calculateAnalyticsReport(rawStats, selectedModeFilter);
+  }, [rawStats, selectedModeFilter]);
 
-  // Filter logs if a specific mode is chosen
-  const filteredLogs = useMemo(() => {
-    if (!rawStats?.sessionLogs) return [];
-    if (selectedModeFilter === 'all') return rawStats.sessionLogs;
-    return rawStats.sessionLogs.filter((l) => l.mode === selectedModeFilter);
+  // Filter logs for the recent session history breakdown
+  const recentLogs = useMemo(() => {
+    const logs = Array.isArray(rawStats?.sessionLogs) ? rawStats.sessionLogs : [];
+    const valid = logs.filter(l => l && l.netWpm <= 260);
+    if (selectedModeFilter === 'all') {
+      return [...valid].reverse().slice(0, 8);
+    }
+    return valid.filter((l) => l.mode === selectedModeFilter).reverse().slice(0, 8);
   }, [rawStats, selectedModeFilter]);
 
   if (!report) {
@@ -356,6 +368,65 @@ export default function StatisticsReport({ activeUser, onOpenDrill = null }) {
                 </span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 6: RECENT SESSION LOGS */}
+      {recentLogs.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="font-extrabold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-blue-500" />
+              <span>Recent Session Logs</span>
+            </h4>
+            <span className="text-[10px] text-slate-400">Verified session history</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] uppercase font-bold text-slate-400">
+                  <th className="pb-2">Date / Time</th>
+                  <th className="pb-2">Section</th>
+                  <th className="pb-2">Net Speed</th>
+                  <th className="pb-2">Raw Speed</th>
+                  <th className="pb-2">Accuracy</th>
+                  <th className="pb-2">Duration</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono">
+                {recentLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td className="py-2 text-[11px] text-slate-500">
+                      {new Date(log.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
+                      {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </td>
+                    <td className="py-2 text-xs font-bold font-sans">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] uppercase font-bold ${
+                        log.mode === 'hard' ? 'bg-slate-800 text-sky-400' :
+                        log.mode === 'kids' ? 'bg-amber-100 dark:bg-amber-950 text-amber-600' :
+                        'bg-blue-100 dark:bg-blue-950 text-blue-600'
+                      }`}>
+                        {log.mode === 'hard' ? 'Pro' : log.mode === 'kids' ? 'Kids' : 'Inter'}
+                      </span>
+                    </td>
+                    <td className="py-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+                      {log.netWpm} WPM
+                    </td>
+                    <td className="py-2 text-xs text-slate-500">
+                      {log.rawWpm || log.netWpm} WPM
+                    </td>
+                    <td className="py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      {log.accuracy}%
+                    </td>
+                    <td className="py-2 text-xs text-slate-500">
+                      {log.durationSeconds}s
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
