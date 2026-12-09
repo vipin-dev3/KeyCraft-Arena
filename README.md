@@ -1,3 +1,13 @@
+---
+title: KeyCraft Arena
+emoji: ⌨️
+colorFrom: blue
+colorTo: indigo
+sdk: static
+app_file: dist/index.html
+pinned: false
+---
+
 # KeyCraft Arena ⌨️
 
 **KeyCraft Arena** is a responsive, multi-tier typing web application built with **React**, **Vite**, **Tailwind CSS**, and **Framer Motion**. It dynamically adapts its gameplay mechanics, visual theme, and audio-visual feedback across three distinct skill tiers: **Kids (Easy)**, **Youth/Intermediate (Medium)**, and **Adults (Hard)**.
