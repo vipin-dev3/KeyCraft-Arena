@@ -503,7 +503,7 @@ class SoundEngine {
         if (typeof callback === 'function') callback();
       };
 
-      utterance.onerror = (e) => {
+      utterance.onerror = () => {
         clearTimeout(safetyTimer);
         this.activeUtterance = null;
         if (typeof callback === 'function') callback();

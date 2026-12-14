@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   BarChart2,
   User,
   ShieldCheck,
-  TrendingUp,
-  Activity,
   Layers,
   Cat,
   Dog,
@@ -64,8 +62,12 @@ const AVATAR_ICON_MAP = {
   GitBranch,
 };
 
-export default function StatisticsDashboardModal({
-  isOpen,
+export default function StatisticsDashboardModal(props) {
+  if (!props.isOpen) return null;
+  return <StatisticsDashboardModalContent key={props.currentMode} {...props} />;
+}
+
+function StatisticsDashboardModalContent({
   onClose,
   activeUser,
   currentMode = 'medium',
@@ -75,17 +77,6 @@ export default function StatisticsDashboardModal({
   const [activeSectionTab, setActiveSectionTab] = useState(
     currentMode === 'kids' ? 'kids' : currentMode === 'hard' ? 'hard' : 'medium'
   );
-
-  // Sync tab with active mode whenever modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setActiveSectionTab(
-        currentMode === 'kids' ? 'kids' : currentMode === 'hard' ? 'hard' : 'medium'
-      );
-    }
-  }, [isOpen, currentMode]);
-
-  if (!isOpen) return null;
 
   const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar) || ALL_AVATARS[0];
   const AvatarIcon = AVATAR_ICON_MAP[activeAvatarObj?.icon] || User;
@@ -206,6 +197,7 @@ export default function StatisticsDashboardModal({
               />
             ) : (
               <StatisticsReport
+                key={activeSectionTab}
                 activeUser={activeUser}
                 initialModeFilter={activeSectionTab === 'hard' ? 'hard' : 'medium'}
                 onOpenDrill={(keys) => {

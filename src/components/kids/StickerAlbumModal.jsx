@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Palette,
-  Sparkles,
   Award,
   Lock,
-  CheckCircle2,
   Trash2,
   Plus,
   Cat,
@@ -29,9 +27,7 @@ import {
   Flower2,
   Leaf,
   CloudSun,
-  CloudRain,
-  RotateCcw,
-  Move
+  CloudRain
 } from 'lucide-react';
 import { kidsStickersCatalog } from '../../data/typingContent';
 import { getUnlockedStickers, getPlacedStickers, savePlacedStickers } from '../../utils/storage';
@@ -61,27 +57,21 @@ const STICKER_ICON_MAP = {
   CloudRain,
 };
 
-export default function StickerAlbumModal({
-  isOpen,
+export default function StickerAlbumModal(props) {
+  if (!props.isOpen) return null;
+  return <StickerAlbumModalContent {...props} />;
+}
+
+function StickerAlbumModalContent({
   onClose,
   newlyUnlockedSticker = null,
 }) {
   const [activeTab, setActiveTab] = useState('album'); // 'album' | 'board'
   const [selectedCategory, setSelectedCategory] = useState('All'); // 'All' | 'Animals' | 'Toys' | 'Nature'
-  const [unlockedStickers, setUnlockedStickers] = useState(getUnlockedStickers());
-  const [placedStickers, setPlacedStickers] = useState(getPlacedStickers());
-  const [activeDragId, setActiveDragId] = useState(null);
+  const [unlockedStickers] = useState(() => getUnlockedStickers());
+  const [placedStickers, setPlacedStickers] = useState(() => getPlacedStickers());
 
   const canvasRef = useRef(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setUnlockedStickers(getUnlockedStickers());
-      setPlacedStickers(getPlacedStickers());
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   // Filter stickers by category
   const filteredStickers = kidsStickersCatalog.filter((s) => {

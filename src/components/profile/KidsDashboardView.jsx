@@ -6,15 +6,10 @@ import {
   BookOpen,
   Heart,
   Trophy,
-  CheckCircle2,
   Clock,
   Target,
-  Layers,
-  Volume2,
   Lock,
   Smile,
-  Compass,
-  ArrowRight,
   Cat,
   Dog,
   Sun,
@@ -22,14 +17,12 @@ import {
   Gamepad2,
   Bird,
   Fish,
-  Zap,
-  User
+  Zap
 } from 'lucide-react';
 import {
   getStoredStats,
   getUnlockedStickers,
-  getUnlockedBadges,
-  getDailyStreakData
+  getUnlockedBadges
 } from '../../utils/storage';
 import { kidsStickersCatalog } from '../../data/typingContent';
 import { ALL_AVATARS } from '../../utils/userAuth';
@@ -53,7 +46,7 @@ const ICON_MAP = {
 export default function KidsDashboardView({
   activeUser,
   onOpenStickerAlbum = null,
-  onOpenBadges = null,
+  onOpenBadges: _onOpenBadges = null,
 }) {
   const userId = activeUser?.id;
 
@@ -67,10 +60,6 @@ export default function KidsDashboardView({
 
   const unlockedBadges = useMemo(() => {
     return getUnlockedBadges(userId);
-  }, [userId]);
-
-  const streakData = useMemo(() => {
-    return getDailyStreakData(userId);
   }, [userId]);
 
   const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar);

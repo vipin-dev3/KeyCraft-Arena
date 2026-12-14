@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Keyboard,
   UserPlus,
   CheckCircle2,
-  Lock,
   ArrowRight,
   BookOpen,
   Zap,
@@ -37,7 +35,7 @@ import {
   AlertCircle,
   X
 } from 'lucide-react';
-import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS, getAvatarsForRole } from '../../utils/userAuth';
+import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS } from '../../utils/userAuth';
 import logoImg from '../../assets/logo.jpg';
 import soundEngine from '../../utils/soundEngine';
 

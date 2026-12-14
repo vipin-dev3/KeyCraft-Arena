@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -9,11 +9,7 @@ import {
   Timer,
   CheckCircle2,
   RotateCcw,
-  Zap,
-  Gauge,
-  Target,
-  ArrowRight,
-  Sparkles
+  ArrowRight
 } from 'lucide-react';
 import soundEngine from '../../utils/soundEngine';
 
@@ -26,13 +22,20 @@ const DUEL_PROMPTS = [
 ];
 
 export default function LocalDuelModal({ isOpen, onClose, activeUser }) {
+  if (!isOpen) return null;
+  return <LocalDuelModalContent onClose={onClose} activeUser={activeUser} />;
+}
+
+function LocalDuelModalContent({ onClose, activeUser }) {
   // Phase: 'setup' | 'player1' | 'intermission' | 'player2' | 'results'
   const [phase, setPhase] = useState('setup');
 
   const [player1Name, setPlayer1Name] = useState(activeUser?.username || 'Player 1');
   const [player2Name, setPlayer2Name] = useState('Player 2');
 
-  const [promptText, setPromptText] = useState(DUEL_PROMPTS[0]);
+  const [promptText] = useState(
+    () => DUEL_PROMPTS[Math.floor(Math.random() * DUEL_PROMPTS.length)]
+  );
 
   // Turn state
   const [typedText, setTypedText] = useState('');
@@ -45,19 +48,6 @@ export default function LocalDuelModal({ isOpen, onClose, activeUser }) {
   const [p2Stats, setP2Stats] = useState(null);
 
   const inputRef = useRef(null);
-
-  // Reset duel when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setPhase('setup');
-      setPlayer1Name(activeUser?.username || 'Player 1');
-      setPlayer2Name('Player 2');
-      const randomPrompt = DUEL_PROMPTS[Math.floor(Math.random() * DUEL_PROMPTS.length)];
-      setPromptText(randomPrompt);
-      setP1Stats(null);
-      setP2Stats(null);
-    }
-  }, [isOpen, activeUser]);
 
   // Timer loop during typing phase
   useEffect(() => {
@@ -80,8 +70,6 @@ export default function LocalDuelModal({ isOpen, onClose, activeUser }) {
       }, 150);
     }
   }, [phase]);
-
-  if (!isOpen) return null;
 
   // Calculate live telemetry
   const computeLiveStats = (currentTyped, elapsedSec, totalErrors) => {

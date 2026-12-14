@@ -1,4 +1,4 @@
-import React, { Component, useState, useEffect, useCallback, useRef } from 'react';
+import React, { Component, useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import HomePage from './components/home/HomePage';
 import KidsMode from './components/modes/KidsMode';
@@ -13,7 +13,7 @@ import LocalDuelModal from './components/modals/LocalDuelModal';
 import RegistrationLayout from './components/auth/RegistrationLayout';
 import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
-import { getUnlockedBadges, getStoredStats, subscribeStorage } from './utils/storage';
+import { getUnlockedBadges } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
 import { AnimatePresence } from 'framer-motion';
 import LoadingScreen from './components/common/LoadingScreen';
@@ -139,28 +139,33 @@ export default function App() {
 
   // Dynamic references for non-stale popstate history event handling
   const currentViewRef = useRef(currentView);
-  currentViewRef.current = currentView;
-
   const isRegisteringRef = useRef(isRegisteringNewUser);
-  isRegisteringRef.current = isRegisteringNewUser;
-
   const entryModalRef = useRef(entryModalState);
-  entryModalRef.current = entryModalState;
-
   const isStatsDashboardOpenRef = useRef(isStatsDashboardOpen);
-  isStatsDashboardOpenRef.current = isStatsDashboardOpen;
-
   const isProfileOpenRef = useRef(isProfileOpen);
-  isProfileOpenRef.current = isProfileOpen;
-
   const isTrophiesOpenRef = useRef(isTrophiesOpen);
-  isTrophiesOpenRef.current = isTrophiesOpen;
-
   const isDuelOpenRef = useRef(isDuelOpen);
-  isDuelOpenRef.current = isDuelOpen;
-
   const isSandboxOpenRef = useRef(isSandboxOpen);
-  isSandboxOpenRef.current = isSandboxOpen;
+
+  useEffect(() => {
+    currentViewRef.current = currentView;
+    isRegisteringRef.current = isRegisteringNewUser;
+    entryModalRef.current = entryModalState;
+    isStatsDashboardOpenRef.current = isStatsDashboardOpen;
+    isProfileOpenRef.current = isProfileOpen;
+    isTrophiesOpenRef.current = isTrophiesOpen;
+    isDuelOpenRef.current = isDuelOpen;
+    isSandboxOpenRef.current = isSandboxOpen;
+  }, [
+    currentView,
+    isRegisteringNewUser,
+    entryModalState,
+    isStatsDashboardOpen,
+    isProfileOpen,
+    isTrophiesOpen,
+    isDuelOpen,
+    isSandboxOpen,
+  ]);
 
   const isProgrammaticBackRef = useRef(false);
 
@@ -590,7 +595,7 @@ export default function App() {
         onClose={() => closeModalWithHistory('stats', () => setIsStatsDashboardOpen(false))}
         activeUser={activeUser}
         currentMode={currentMode}
-        onOpenDrill={(keys) => {
+        onOpenDrill={(_keys) => {
           closeModalWithHistory('stats', () => setIsStatsDashboardOpen(false));
         }}
       />

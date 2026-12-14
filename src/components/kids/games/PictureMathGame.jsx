@@ -1,23 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   CheckCircle2,
-  RefreshCw,
-  Trophy,
-  Volume2,
-  HelpCircle,
-  ArrowRight,
-  Plus,
-  Minus,
-  Sparkles,
-  RotateCcw
+  RefreshCw
 } from 'lucide-react';
 import { generatePictureMathProblem } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
-export const PICTURE_MATH_LEVELS = [
+const PICTURE_MATH_LEVELS = [
   { id: 1, title: 'Level 1: Up to 5', subtitle: 'Starter Sums' },
   { id: 2, title: 'Level 2: Up to 10', subtitle: 'Meadow Math' },
   { id: 3, title: 'Level 3: Up to 20', subtitle: 'Teen Numbers' },
@@ -34,20 +26,16 @@ export default function PictureMathGame() {
   const [isError, setIsError] = useState(false);
   const [streak, setStreak] = useState(0);
 
-  const activeLevel = PICTURE_MATH_LEVELS.find(lvl => lvl.id === selectedLevelId) || PICTURE_MATH_LEVELS[1];
-
   // Generate new problem
-  const nextProblem = useCallback(() => {
-    const prob = generatePictureMathProblem(mathMode, selectedLevelId);
+  const nextProblem = useCallback((overrideMode = mathMode, overrideLevelId = selectedLevelId) => {
+    const modeToUse = typeof overrideMode === 'string' ? overrideMode : mathMode;
+    const levelToUse = typeof overrideLevelId === 'number' ? overrideLevelId : selectedLevelId;
+    const prob = generatePictureMathProblem(modeToUse, levelToUse);
     setProblem(prob);
     setTypedAnswer('');
     setIsSuccess(false);
     setIsError(false);
   }, [mathMode, selectedLevelId]);
-
-  useEffect(() => {
-    nextProblem();
-  }, [nextProblem]);
 
   // Handle number input
   const handleDigit = (digit) => {
@@ -105,6 +93,7 @@ export default function PictureMathGame() {
               type="button"
               onClick={() => {
                 setSelectedLevelId(lvl.id);
+                nextProblem(mathMode, lvl.id);
                 soundEngine.playKeyClick('enter');
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
@@ -143,7 +132,10 @@ export default function PictureMathGame() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setMathMode(m.id)}
+                onClick={() => {
+                  setMathMode(m.id);
+                  nextProblem(m.id, selectedLevelId);
+                }}
                 className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
                   mathMode === m.id
                     ? 'bg-emerald-500 text-white font-black shadow-xs'

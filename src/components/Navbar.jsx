@@ -7,13 +7,10 @@ import {
   FileEdit,
   Sun,
   Moon,
-  Keyboard,
   Zap,
   BookOpen,
   Terminal,
   User,
-  UserPlus,
-  Home,
   Cat,
   Dog,
   Crown,
@@ -34,9 +31,7 @@ import {
   ShieldCheck,
   GitBranch,
   Swords,
-  Download,
   Globe,
-  LogOut,
   Sparkles,
   Gauge
 } from 'lucide-react';
@@ -74,7 +69,7 @@ const AVATAR_ICON_MAP = {
 
 export default function Navbar({
   currentMode = 'medium',
-  onSelectMode = () => {},
+  onSelectMode: _onSelectMode = () => {},
   onNavigateHome = () => {},
   isMuted = false,
   onToggleMute = () => {},
@@ -84,11 +79,11 @@ export default function Navbar({
   onOpenTrophies = () => {},
   onOpenStats = () => {},
   onOpenProfile = () => {},
-  onOpenRegistration = () => {},
+  onOpenRegistration: _onOpenRegistration = () => {},
   onOpenDuel = () => {},
   selectedLanguage = 'en',
   onSelectLanguage = () => {},
-  onInstallApp = () => {},
+  onInstallApp: _onInstallApp = () => {},
   unlockedBadgesCount = 1,
   activeUser = null,
 }) {

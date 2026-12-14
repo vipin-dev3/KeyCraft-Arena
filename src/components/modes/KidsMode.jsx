@@ -3,10 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   Volume2,
-  VolumeX,
   RotateCcw,
   CheckCircle2,
-  HelpCircle,
   Trophy,
   ArrowRight,
   Sun,
@@ -24,8 +22,6 @@ import {
   Bug,
   Circle,
   CloudRain,
-  Flame,
-  Award,
   Palette,
   Layers,
   Sparkles,
@@ -40,15 +36,14 @@ import {
   Speaker,
   Eye,
   EyeOff,
-  ToggleLeft,
-  ToggleRight,
   Calculator,
   Hash,
   Type,
   Grid,
   LogOut
 } from 'lucide-react';
-import VirtualKeyboard, { FINGER_ZONES } from '../keyboard/VirtualKeyboard';
+import VirtualKeyboard from '../keyboard/VirtualKeyboard';
+import { FINGER_ZONES } from '../keyboard/layouts';
 import StickerAlbumModal from '../kids/StickerAlbumModal';
 import AlphabetGame from '../kids/games/AlphabetGame';
 import CountingGame from '../kids/games/CountingGame';
@@ -56,6 +51,7 @@ import MultiplicationGame from '../kids/games/MultiplicationGame';
 import PictureMathGame from '../kids/games/PictureMathGame';
 import SpellingBeeGame from '../kids/games/SpellingBeeGame';
 import soundEngine from '../../utils/soundEngine';
+import { userAuth } from '../../utils/userAuth';
 import { kidsContent, kidsLevels, kidsStickersCatalog } from '../../data/typingContent';
 import {
   recordSessionResult,
@@ -141,7 +137,7 @@ export default function KidsMode({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [typedLetters, setTypedLetters] = useState({});
   const [activeKey, setActiveKey] = useState('');
-  const [completedWordsCount, setCompletedWordsCount] = useState(0);
+  const [, setCompletedWordsCount] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [balloonAltitude, setBalloonAltitude] = useState(1);
   const [steppingStoneIndex, setSteppingStoneIndex] = useState(0);
@@ -168,18 +164,19 @@ export default function KidsMode({
   // Active hint visibility: either permanently enabled OR temporarily peeking
   const isHintVisible = hintsEnabled || peekHint;
 
-  // Sync index when level changes
-  useEffect(() => {
+  // Reset puzzle state when switching difficulty level
+  const selectLevel = useCallback((nextLevelId) => {
+    setSelectedLevelId(nextLevelId);
     setCurrentIndex(0);
     setTypedLetters({});
     setIsSuccessAnimated(false);
     setLevelCleared(false);
     setPeekHint(false);
-  }, [selectedLevelId]);
+  }, []);
 
   const currentItem = levelFilteredContent[currentIndex] || levelFilteredContent[0];
   const targetWord = currentItem ? currentItem.word.toUpperCase() : "CAT";
-  const missingIndices = currentItem?.missingIndices || [0];
+  const missingIndices = useMemo(() => currentItem?.missingIndices || [0], [currentItem]);
 
   // Identify next missing letter index
   const nextMissingIndex = useMemo(() => {
@@ -373,7 +370,7 @@ export default function KidsMode({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [processKey, nextMissingIndex, missingIndices, typedLetters, goToNextWord]);
+  }, [kidsActivity, processKey, nextMissingIndex, missingIndices, typedLetters, goToNextWord]);
 
   return (
     <div className="w-full flex flex-col items-center gap-5 max-w-4xl mx-auto font-kids px-2 sm:px-0">
@@ -473,7 +470,7 @@ export default function KidsMode({
                     key={lvl.id}
                     type="button"
                     onClick={() => {
-                      setSelectedLevelId(lvl.id);
+                      selectLevel(lvl.id);
                       setIsLevelSelectorOpen(false);
                       soundEngine.playKeyClick('enter');
                     }}
@@ -693,7 +690,7 @@ export default function KidsMode({
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedLevelId(prev => prev + 1);
+                  selectLevel(selectedLevelId + 1);
                   soundEngine.playSuccessFanfare();
                 }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-md active:scale-95 transition-all text-base"
@@ -705,7 +702,7 @@ export default function KidsMode({
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedLevelId(1);
+                  selectLevel(1);
                   soundEngine.playSuccessFanfare();
                 }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md active:scale-95 transition-all text-base"

@@ -39,8 +39,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  const url = new URL(event.request.url);
-
   // If navigation request (HTML), try network first, fallback to cached /
   if (event.request.mode === 'navigate') {
     event.respondWith(

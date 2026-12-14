@@ -5,14 +5,11 @@ import {
   User,
   Users,
   UserPlus,
-  LogIn,
   Palette,
   Volume2,
   Keyboard,
-  Globe,
   Gauge,
   CheckCircle2,
-  Lock,
   Edit2,
   Cat,
   Dog,
@@ -37,8 +34,6 @@ import {
   Layers,
   ShieldCheck,
   GitBranch,
-  LogOut,
-  Award,
   Trash2,
   AlertTriangle,
   BarChart2,
@@ -46,10 +41,9 @@ import {
   Sparkles,
   ChevronRight
 } from 'lucide-react';
-import { userAuth, THEME_PALETTES, AVATAR_OPTIONS, AVATAR_COLLECTIONS, ALL_AVATARS } from '../../utils/userAuth';
+import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS, ALL_AVATARS } from '../../utils/userAuth';
 import { SWITCH_PROFILES } from '../../utils/soundEngine';
 import soundEngine from '../../utils/soundEngine';
-import StatisticsReport from '../profile/StatisticsReport';
 import {
   getStoredStats,
   getUnlockedBadges,
@@ -92,17 +86,21 @@ const getRankInfo = (count) => {
   return { title: 'Grandmaster Typist', level: 5, badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' };
 };
 
-export default function AuthProfileModal({
-  isOpen,
+export default function AuthProfileModal(props) {
+  if (!props.isOpen) return null;
+  return <AuthProfileModalContent {...props} />;
+}
+
+function AuthProfileModalContent({
   onClose,
-  activeMode = 'medium',
+  activeMode: _activeMode = 'medium',
   onThemeChanged = () => {},
-  onOpenRegistration = () => {},
+  onOpenRegistration: _onOpenRegistration = () => {},
   onDeleteAllUsers = () => {},
   onOpenTrophies = () => {},
 }) {
-  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'themes' | 'settings' | 'switch'
   const [activeUser, setActiveUser] = useState(() => userAuth.getActiveUser());
+  const [activeTab, setActiveTab] = useState(() => (userAuth.getActiveUser() ? 'profile' : 'switch')); // 'profile' | 'themes' | 'settings' | 'switch'
   const [allUsers, setAllUsers] = useState(() => userAuth.getAllUsers());
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
@@ -120,26 +118,6 @@ export default function AuthProfileModal({
   const [userStats, setUserStats] = useState(() => getStoredStats(activeUser?.id));
   const [unlockedBadges, setUnlockedBadges] = useState(() => getUnlockedBadges(activeUser?.id));
   const [streakData, setStreakData] = useState(() => getDailyStreakData(activeUser?.id));
-
-  // Sync state whenever modal opens or becomes visible
-  useEffect(() => {
-    if (isOpen) {
-      const user = userAuth.getActiveUser();
-      const users = userAuth.getAllUsers();
-      setActiveUser(user);
-      setAllUsers(users);
-      if (user) {
-        setEditName(user.username || '');
-        setSelectedAvatar(user.avatar || 'cat');
-        setAvatarTierTab(user.role === 'pro' ? 'pro' : user.role === 'kids' ? 'kids' : 'medium');
-        setUserStats(getStoredStats(user.id));
-        setUnlockedBadges(getUnlockedBadges(user.id));
-        setStreakData(getDailyStreakData(user.id));
-      } else {
-        setActiveTab('switch');
-      }
-    }
-  }, [isOpen]);
 
   // Subscribe to userAuth changes
   useEffect(() => {

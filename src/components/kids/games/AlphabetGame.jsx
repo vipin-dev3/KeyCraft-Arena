@@ -6,10 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Shuffle,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  RotateCcw
+  CheckCircle2
 } from 'lucide-react';
 import { ALPHABET_DATA } from '../../../data/kidsLearningContent';
 import soundEngine from '../../../utils/soundEngine';
@@ -310,7 +307,7 @@ function AlphabetIllustration({ iconKey, className = "w-36 h-36" }) {
   }
 }
 
-export const ALPHABET_LEVELS = [
+const ALPHABET_LEVELS = [
   {
     id: 1,
     title: 'Level 1: Vowels',
@@ -348,7 +345,7 @@ export const ALPHABET_LEVELS = [
   },
 ];
 
-export default function AlphabetGame({ onBack = null }) {
+export default function AlphabetGame({ onBack: _onBack = null }) {
   const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSuccess, setIsSuccess] = useState(false);

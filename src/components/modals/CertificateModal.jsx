@@ -3,20 +3,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Award,
-  Download,
   Printer,
   FileSpreadsheet,
-  CheckCircle2,
   Calendar,
-  Sparkles,
   Trophy,
   ShieldCheck
 } from 'lucide-react';
-import { getStoredStats, getUnlockedStickers } from '../../utils/storage';
+import { getStoredStats } from '../../utils/storage';
 import { userAuth } from '../../utils/userAuth';
 
-export default function CertificateModal({
-  isOpen,
+export default function CertificateModal(props) {
+  if (!props.isOpen) return null;
+  return <CertificateModalContent key={props.activeMode} {...props} />;
+}
+
+function CertificateModalContent({
   onClose,
   latestStats = null,
   activeMode = 'kids',
@@ -30,15 +31,13 @@ export default function CertificateModal({
       ? 'Intermediate Sprint Velocity Champion'
       : 'Pro Code & Precision Champion'
   );
-
-  if (!isOpen) return null;
-
-  const stats = latestStats || getStoredStats();
-  const todayDate = new Date().toLocaleDateString('en-US', {
+  const [todayDate] = useState(() => new Date().toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric'
-  });
+  }));
+
+  const stats = latestStats || getStoredStats();
 
   // Handle printing
   const handlePrint = () => {

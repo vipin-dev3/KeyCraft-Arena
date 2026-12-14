@@ -10,10 +10,13 @@ import {
   ArrowRight,
   TrendingUp,
   CheckCircle2,
-  Clock,
   BarChart2,
   Zap
 } from 'lucide-react';
+
+const CHART_HEIGHT = 180;
+const CHART_WIDTH = 600;
+const CHART_PADDING = { top: 24, right: 30, bottom: 32, left: 45 };
 
 export default function TelemetryDashboard({
   stats = {
@@ -62,9 +65,9 @@ export default function TelemetryDashboard({
   }, [errorKeys]);
 
   // SVG Chart Geometry
-  const chartHeight = 180;
-  const chartWidth = 600;
-  const padding = { top: 24, right: 30, bottom: 32, left: 45 };
+  const chartHeight = CHART_HEIGHT;
+  const chartWidth = CHART_WIDTH;
+  const padding = CHART_PADDING;
 
   const chartPoints = useMemo(() => {
     if (!timelineData || timelineData.length === 0) {
@@ -74,13 +77,13 @@ export default function TelemetryDashboard({
     const maxWpm = Math.max(70, ...timelineData.map(d => Math.max(d.wpm || 0, d.rawWpm || 0))) + 10;
     const maxTime = Math.max(1, timelineData[timelineData.length - 1]?.second || durationSeconds);
 
-    const innerWidth = chartWidth - padding.left - padding.right;
-    const innerHeight = chartHeight - padding.top - padding.bottom;
+    const innerWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+    const innerHeight = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
 
     return timelineData.map((d) => {
-      const x = padding.left + (d.second / maxTime) * innerWidth;
-      const yNet = padding.top + innerHeight - ((d.wpm || 0) / maxWpm) * innerHeight;
-      const yRaw = padding.top + innerHeight - ((d.rawWpm || 0) / maxWpm) * innerHeight;
+      const x = CHART_PADDING.left + (d.second / maxTime) * innerWidth;
+      const yNet = CHART_PADDING.top + innerHeight - ((d.wpm || 0) / maxWpm) * innerHeight;
+      const yRaw = CHART_PADDING.top + innerHeight - ((d.rawWpm || 0) / maxWpm) * innerHeight;
       return {
         ...d,
         x,
@@ -106,7 +109,7 @@ export default function TelemetryDashboard({
     }
 
     const last = chartPoints[chartPoints.length - 1];
-    const zeroY = chartHeight - padding.bottom;
+    const zeroY = CHART_HEIGHT - CHART_PADDING.bottom;
     const area = `${net} L ${last.x},${zeroY} L ${first.x},${zeroY} Z`;
 
     return { netPath: net, rawPath: raw, areaPath: area };

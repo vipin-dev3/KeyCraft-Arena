@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, Play, Sparkles, Check, BookOpen, Terminal, AlignLeft } from 'lucide-react';
+import { X, FileText, Play, BookOpen, Terminal, AlignLeft } from 'lucide-react';
 import { saveCustomSandboxContent } from '../../utils/storage';
 
 export default function CustomSandboxModal({

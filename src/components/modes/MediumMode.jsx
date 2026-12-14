@@ -1,41 +1,29 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Timer,
   Zap,
   Target,
   Gauge,
   RotateCcw,
-  Flame,
-  Volume2,
-  VolumeX,
   Keyboard,
   CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  ShieldAlert,
   BarChart2,
   Award,
-  FileSpreadsheet,
   Activity,
-  Layers,
-  Sparkles,
   Music,
   BookOpen,
   Hash,
   Quote,
-  Shuffle,
-  ChevronRight
+  Shuffle
 } from 'lucide-react';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
-import GhostRacerTrack, { RACER_AVATARS, GHOST_AVATARS } from '../race/GhostRacerTrack';
+import GhostRacerTrack from '../race/GhostRacerTrack';
 import CertificateModal from '../modals/CertificateModal';
 import WeakKeyDrillModal from '../telemetry/WeakKeyDrillModal';
 import soundEngine from '../../utils/soundEngine';
 import {
   intermediateSentences,
-  intermediateParagraphs,
   TOP_200_WORDS,
   INTERMEDIATE_QUOTES,
   PUNCTUATION_DRILLS,
@@ -44,13 +32,50 @@ import {
 import { recordSessionResult, getStoredStats } from '../../utils/storage';
 import { userAuth } from '../../utils/userAuth';
 
-export const CONTENT_CATEGORIES = [
+const CONTENT_CATEGORIES = [
   { id: 'standard', label: 'Balanced Sentences', icon: BookOpen, desc: 'Engaging real-world prose and narrative sentences' },
   { id: 'top200', label: 'Top 200 Core Words', icon: Zap, desc: 'Highest frequency English vocabulary for rapid muscle memory' },
   { id: 'quotes', label: 'Quotes & Lore', icon: Quote, desc: 'Famous cinema, literature, and motivational wisdom' },
   { id: 'punctuation', label: 'Numbers & Symbols', icon: Hash, desc: 'Dexterity drill with dates, currency, brackets, and quotes' },
   { id: 'weak_keys', label: 'Weak-Key Drill', icon: Target, desc: 'Custom text targeting your most missed letters' },
 ];
+
+function buildSprintText(customContent, category, dur, weakKeys) {
+  if (customContent && customContent.length > 0) {
+    if (typeof customContent[0] === 'string') {
+      return customContent.join(' ');
+    }
+    return customContent.map(c => c.fullSentence || c.word).join(' ');
+  }
+
+  const isUntimed = dur === 0;
+
+  if (category === 'top200') {
+    const shuffled = [...TOP_200_WORDS].sort(() => 0.5 - Math.random());
+    const count = isUntimed ? 32 : dur <= 15 ? 12 : dur <= 30 ? 22 : dur === 120 ? 60 : 36;
+    return shuffled.slice(0, count).join(' ');
+  }
+
+  if (category === 'quotes') {
+    const shuffled = [...INTERMEDIATE_QUOTES].sort(() => 0.5 - Math.random());
+    const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 6 : 3;
+    return shuffled.slice(0, count).join(' ');
+  }
+
+  if (category === 'punctuation') {
+    const shuffled = [...PUNCTUATION_DRILLS].sort(() => 0.5 - Math.random());
+    const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 5 : 3;
+    return shuffled.slice(0, count).join(' ');
+  }
+
+  if (category === 'weak_keys') {
+    return generateWeakKeyPracticeText(weakKeys || []);
+  }
+
+  const shuffled = [...intermediateSentences].sort(() => 0.5 - Math.random());
+  const count = isUntimed ? 4 : dur <= 15 ? 2 : dur <= 30 ? 3 : dur === 120 ? 7 : 4;
+  return shuffled.slice(0, count).join(' ');
+}
 
 export default function MediumMode({
   customContent = null,
@@ -85,7 +110,7 @@ export default function MediumMode({
   const [timeLeft, setTimeLeft] = useState(sprintDuration);
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
-  const [startTime, setStartTime] = useState(null);
+  const [, setStartTime] = useState(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const startTimeRef = useRef(null);
@@ -99,8 +124,10 @@ export default function MediumMode({
   const [isDrillOpen, setIsDrillOpen] = useState(false);
 
   // Text content generation & history
-  const [targetText, setTargetText] = useState('');
-  const [lastTargetText, setLastTargetText] = useState('');
+  const [targetText, setTargetText] = useState(() =>
+    buildSprintText(customContent, contentCategory, sprintDuration, [])
+  );
+  const [lastTargetText, setLastTargetText] = useState(targetText);
   const [inputCharIndex, setInputCharIndex] = useState(0);
   const [historyChars, setHistoryChars] = useState([]);
   const [recentWeakKeys, setRecentWeakKeys] = useState([]);
@@ -111,9 +138,6 @@ export default function MediumMode({
   const totalMistakesRef = useRef(0);
 
   // Combo & Momentum mechanics
-  const [comboMultiplier, setComboMultiplier] = useState(1);
-  const [consecutiveCleanWords, setConsecutiveCleanWords] = useState(0);
-  const [momentumProgress, setMomentumProgress] = useState(0);
   const [maxComboAchieved, setMaxComboAchieved] = useState(1);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [screenShake, setScreenShake] = useState(false);
@@ -124,24 +148,13 @@ export default function MediumMode({
   const [showKeyboard, setShowKeyboard] = useState(true);
   const [activeKey, setActiveKey] = useState('');
   const [finishedStats, setFinishedStats] = useState(null);
-  const [lastTypo, setLastTypo] = useState(null);
-  const [stopOnMistake, setStopOnMistake] = useState(() => {
+  const [stopOnMistake] = useState(() => {
     try {
       return localStorage.getItem('keycraft_medium_stop_on_mistake') === 'true';
     } catch {
       return false;
     }
   });
-
-  const toggleStopOnMistake = () => {
-    setStopOnMistake(prev => {
-      const next = !prev;
-      try {
-        localStorage.setItem('keycraft_medium_stop_on_mistake', String(next));
-      } catch {}
-      return next;
-    });
-  };
 
   // Ghost Racer & Cadence Metronome settings (Starts at min 10 WPM up to max 100 WPM)
   const [ghostPacerWpm, setGhostPacerWpm] = useState(10);
@@ -176,42 +189,7 @@ export default function MediumMode({
 
   // Initialize randomized sentence corpus
   const generateSprintText = useCallback((category = contentCategory, customKeys = null, dur = sprintDuration) => {
-    if (customContent && customContent.length > 0) {
-      if (typeof customContent[0] === 'string') {
-        return customContent.join(' ');
-      }
-      return customContent.map(c => c.fullSentence || c.word).join(' ');
-    }
-
-    const isUntimed = dur === 0;
-
-    if (category === 'top200') {
-      const shuffled = [...TOP_200_WORDS].sort(() => 0.5 - Math.random());
-      const count = isUntimed ? 32 : dur <= 15 ? 12 : dur <= 30 ? 22 : dur === 120 ? 60 : 36;
-      return shuffled.slice(0, count).join(' ');
-    }
-
-    if (category === 'quotes') {
-      const shuffled = [...INTERMEDIATE_QUOTES].sort(() => 0.5 - Math.random());
-      const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 6 : 3;
-      return shuffled.slice(0, count).join(' ');
-    }
-
-    if (category === 'punctuation') {
-      const shuffled = [...PUNCTUATION_DRILLS].sort(() => 0.5 - Math.random());
-      const count = isUntimed ? 3 : dur <= 30 ? 2 : dur === 120 ? 5 : 3;
-      return shuffled.slice(0, count).join(' ');
-    }
-
-    if (category === 'weak_keys') {
-      const keysToUse = customKeys || recentWeakKeys;
-      return generateWeakKeyPracticeText(keysToUse);
-    }
-
-    // Default 'standard'
-    const shuffled = [...intermediateSentences].sort(() => 0.5 - Math.random());
-    const count = isUntimed ? 4 : dur <= 15 ? 2 : dur <= 30 ? 3 : dur === 120 ? 7 : 4;
-    return shuffled.slice(0, count).join(' ');
+    return buildSprintText(customContent, category, dur, customKeys || recentWeakKeys);
   }, [customContent, contentCategory, sprintDuration, recentWeakKeys]);
 
   // Reset or Start Sprint
@@ -235,9 +213,6 @@ export default function MediumMode({
     setIsStarted(false);
     setIsFinished(false);
 
-    setComboMultiplier(1);
-    setConsecutiveCleanWords(0);
-    setMomentumProgress(0);
     setMaxComboAchieved(1);
     setCurrentStreak(0);
     setScreenShake(false);
@@ -246,7 +221,6 @@ export default function MediumMode({
     setErrorKeysMap({});
     setActiveKey('');
     setFinishedStats(null);
-    setLastTypo(null);
     totalAttemptsRef.current = 0;
     totalMistakesRef.current = 0;
     setTotalAttemptsCount(0);
@@ -257,10 +231,6 @@ export default function MediumMode({
       hiddenInputRef.current.focus();
     }
   }, [generateSprintText, sprintDuration, contentCategory]);
-
-  useEffect(() => {
-    startNewSprint();
-  }, [startNewSprint]);
 
   // Group text into words and whitespace so words NEVER break across lines mid-word
   const textWords = useMemo(() => {
@@ -346,12 +316,7 @@ export default function MediumMode({
 
   // Live real-time stats calculation
   const stats = useMemo(() => {
-    let currentElapsed = 1;
-    if (startTime) {
-      currentElapsed = Math.max(0.5, (Date.now() - startTime) / 1000);
-    } else if (elapsedSeconds > 0) {
-      currentElapsed = elapsedSeconds;
-    }
+    const currentElapsed = elapsedSeconds > 0 ? elapsedSeconds : 1;
 
     const totalTyped = historyChars.length;
     const correctTyped = historyChars.filter(c => c.isCorrect).length;
@@ -396,12 +361,12 @@ export default function MediumMode({
       maxCombo: maxComboAchieved,
       mode: 'medium',
     };
-  }, [startTime, elapsedSeconds, historyChars, timelineData, errorKeysMap, maxComboAchieved, totalAttemptsCount, totalMistakesCount]);
+  }, [elapsedSeconds, historyChars, timelineData, errorKeysMap, maxComboAchieved, totalAttemptsCount, totalMistakesCount]);
 
   // Ghost Racer Progress Math
   const playerProgress = targetText.length > 0 ? (inputCharIndex / targetText.length) * 100 : 0;
-  const currentElapsedSec = startTime
-    ? Math.max(0, (Date.now() - startTime) / 1000)
+  const currentElapsedSec = isStarted
+    ? Math.max(0, elapsedSeconds)
     : (sprintDuration > 0 ? (sprintDuration - timeLeft) : elapsedSeconds);
   const totalTargetWords = Math.max(1, targetText.split(/\s+/).length);
   const ghostWordsTyped = (currentElapsedSec / 60) * ghostPacerWpm;
@@ -468,14 +433,16 @@ export default function MediumMode({
       durationSeconds: Math.round(totalDurationSec),
       userId: currentActiveUser?.id,
     });
-  }, [historyChars, sprintDuration, timeLeft, errorKeysMap, currentActiveUser, stats?.consistency, timelineData]);
+  }, [historyChars, errorKeysMap, currentActiveUser, stats?.consistency, timelineData, maxComboAchieved]);
 
   // Keep refs for interval callbacks to avoid teardown on every keystroke
   const handleFinishRef = useRef(handleFinishSprint);
-  handleFinishRef.current = handleFinishSprint;
-
   const statsRef = useRef(stats);
-  statsRef.current = stats;
+
+  useEffect(() => {
+    handleFinishRef.current = handleFinishSprint;
+    statsRef.current = stats;
+  }, [handleFinishSprint, stats]);
 
   // Timer Tick & Timeline Sampling (Never interrupted by keystrokes)
   useEffect(() => {

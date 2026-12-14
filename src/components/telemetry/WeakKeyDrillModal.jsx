@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Target, Play, AlertTriangle, CheckCircle2, RotateCcw, Flame } from 'lucide-react';
+import { X, Target, Play, CheckCircle2 } from 'lucide-react';
 import { getStoredStats } from '../../utils/storage';
 
 export default function WeakKeyDrillModal({
@@ -8,15 +8,15 @@ export default function WeakKeyDrillModal({
   onClose,
   onLaunchDrill,
 }) {
-  const stats = getStoredStats();
-  const problemKeys = stats.problematicKeys || {};
-
   // Sort worst keys by error count
   const sortedWeakKeys = useMemo(() => {
+    if (!isOpen) return [];
+    const stats = getStoredStats();
+    const problemKeys = stats.problematicKeys || {};
     return Object.entries(problemKeys)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6);
-  }, [problemKeys]);
+  }, [isOpen]);
 
   // Generate drill passages focused on those keys
   const drillText = useMemo(() => {

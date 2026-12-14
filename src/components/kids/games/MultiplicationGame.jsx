@@ -1,22 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   CheckCircle2,
-  RefreshCw,
-  Trophy,
-  Volume2,
-  HelpCircle,
-  ArrowRight,
-  Sparkles,
-  Layers,
-  Award
+  Layers
 } from 'lucide-react';
 import { MULTIPLICATION_TABLES } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
-export const MULTIPLICATION_LEVELS = [
+const MULTIPLICATION_LEVELS = [
   { id: 1, title: 'Level 1: 1, 2, 10', tables: [1, 2, 10], subtitle: 'Doubles & Tens' },
   { id: 2, title: 'Level 2: 3, 4, 5', tables: [3, 4, 5], subtitle: 'Core Foundations' },
   { id: 3, title: 'Level 3: 6, 7, 8', tables: [6, 7, 8], subtitle: 'Middle Ascent' },
@@ -28,7 +21,7 @@ export default function MultiplicationGame() {
   // Selected Level & Table
   const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [selectedTable, setSelectedTable] = useState(2);
-  const [multiplier, setMultiplier] = useState(4);
+  const [multiplier, setMultiplier] = useState(() => Math.floor(Math.random() * 10) + 1);
   const [typedAnswer, setTypedAnswer] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isError, setIsError] = useState(false);
@@ -36,34 +29,14 @@ export default function MultiplicationGame() {
   const [problemCount, setProblemCount] = useState(1);
   const [showVisualArray, setShowVisualArray] = useState(true);
 
-  const activeLevel = MULTIPLICATION_LEVELS.find(lvl => lvl.id === selectedLevelId) || MULTIPLICATION_LEVELS[0];
-
   // Generate next multiplication problem
   const generateProblem = useCallback(() => {
-    let t = selectedTable;
-    if (selectedTable === 'mixed' || selectedLevelId === 5) {
-      const pool = activeLevel.tables;
-      t = pool[Math.floor(Math.random() * pool.length)];
-    }
     const m = Math.floor(Math.random() * 10) + 1; // 1 to 10
     setMultiplier(m);
     setTypedAnswer('');
     setIsSuccess(false);
     setIsError(false);
-  }, [selectedTable, selectedLevelId, activeLevel]);
-
-  // Switch table when level changes if table not in level
-  useEffect(() => {
-    if (selectedLevelId === 5) {
-      setSelectedTable('mixed');
-    } else if (!activeLevel.tables.includes(selectedTable) && selectedTable !== 'mixed') {
-      setSelectedTable(activeLevel.tables[0]);
-    }
-  }, [selectedLevelId, activeLevel, selectedTable]);
-
-  useEffect(() => {
-    generateProblem();
-  }, [generateProblem]);
+  }, []);
 
   const activeBase = selectedTable === 'mixed' ? 3 : selectedTable;
   const targetAnswer = activeBase * multiplier;
@@ -122,6 +95,12 @@ export default function MultiplicationGame() {
               type="button"
               onClick={() => {
                 setSelectedLevelId(lvl.id);
+                if (lvl.id === 5) {
+                  setSelectedTable('mixed');
+                } else if (!lvl.tables.includes(selectedTable) && selectedTable !== 'mixed') {
+                  setSelectedTable(lvl.tables[0]);
+                }
+                generateProblem();
                 soundEngine.playKeyClick('enter');
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
@@ -170,6 +149,7 @@ export default function MultiplicationGame() {
               onClick={() => {
                 soundEngine.playKeyClick('normal');
                 setSelectedTable(tableNum);
+                generateProblem();
               }}
               className={`px-3 py-1.5 rounded-xl font-black text-xs min-w-[40px] transition-all ${
                 selectedTable === tableNum
@@ -186,6 +166,7 @@ export default function MultiplicationGame() {
             onClick={() => {
               soundEngine.playKeyClick('normal');
               setSelectedTable('mixed');
+              generateProblem();
             }}
             className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all ${
               selectedTable === 'mixed'

@@ -173,7 +173,7 @@ export const saveStats = (updater, targetUserId = null) => {
     localStorage.setItem(key, JSON.stringify(updated));
     notifyStorage();
     return updated;
-  } catch (err) {
+  } catch {
     console.error('Failed to save stats to localStorage', err);
     return getStoredStats(targetUserId);
   }
@@ -712,7 +712,7 @@ export const getDailyStreakData = (targetUserId = null) => {
       weekDays,
       activeDates: Array.from(datesSet)
     };
-  } catch (err) {
+  } catch {
     return {
       currentStreak: 0,
       longestStreak: 0,

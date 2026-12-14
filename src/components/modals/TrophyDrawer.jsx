@@ -15,8 +15,7 @@ import {
   Lock,
   CheckCircle2,
   RotateCcw,
-  BarChart2,
-  Calendar
+  BarChart2
 } from 'lucide-react';
 import { trophyCatalog } from '../../data/typingContent';
 import {
@@ -43,31 +42,24 @@ const BADGE_ICONS = {
 };
 
 export default function TrophyDrawer({ isOpen, onClose }) {
-  const [stats, setStats] = useState(getStoredStats());
-  const [unlockedBadges, setUnlockedBadges] = useState(getUnlockedBadges());
-  const [streakData, setStreakData] = useState(getDailyStreakData());
+  if (!isOpen) return null;
+  return <TrophyDrawerContent onClose={onClose} />;
+}
+
+function TrophyDrawerContent({ onClose }) {
+  const [stats, setStats] = useState(() => getStoredStats(getActiveUserId()));
+  const [unlockedBadges, setUnlockedBadges] = useState(() => getUnlockedBadges(getActiveUserId()));
+  const [streakData, setStreakData] = useState(() => getDailyStreakData(getActiveUserId()));
   const [activeTab, setActiveTab] = useState('badges'); // 'badges' | 'records'
 
   useEffect(() => {
-    if (isOpen) {
-      const uid = getActiveUserId();
-      setStats(getStoredStats(uid));
-      setUnlockedBadges(getUnlockedBadges(uid));
-      setStreakData(getDailyStreakData(uid));
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
     const unsub = subscribeStorage(({ badges, stats: newStats, streak }) => {
-      const uid = getActiveUserId();
       if (badges) setUnlockedBadges(badges);
       if (newStats) setStats(newStats);
       if (streak) setStreakData(streak);
     });
     return unsub;
   }, []);
-
-  if (!isOpen) return null;
 
   const handleResetStats = () => {
     const active = userAuth.getActiveUser();

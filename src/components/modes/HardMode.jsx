@@ -6,10 +6,8 @@ import {
   FileText,
   ShieldAlert,
   RotateCcw,
-  Gauge,
   Target,
   Activity,
-  Terminal,
   Keyboard,
   CheckCircle2,
   AlertTriangle,
@@ -17,11 +15,8 @@ import {
   Zap,
   Eye,
   EyeOff,
-  Sparkles,
   ChevronRight,
   ChevronLeft,
-  Check,
-  ChevronDown,
   Palette,
   Binary
 } from 'lucide-react';
@@ -183,7 +178,7 @@ function tokenizeSnippet(text) {
   }
 
   // Brackets & Operators
-  const bracketOps = /([{}()\[\]]|=>|===|!==|==|!=|&&|\|\||\?\.|\?\?|->|::|;|,|\+|-|\*|\/|=|<|>)/g;
+  const bracketOps = /([{}()[\]]|=>|===|!==|==|!=|&&|\|\||\?\.|\?\?|->|::|;|,|\+|-|\*|\/|=|<|>)/g;
   while ((match = bracketOps.exec(text)) !== null) {
     for (let i = match.index; i < match.index + match[0].length; i++) {
       if (tokens[i] === 'default') tokens[i] = 'operator';
@@ -197,7 +192,7 @@ export default function HardMode({
   customContent = null,
   onOpenBadges = () => {},
   onChangeMode = () => {},
-  onNavigateHome = () => {},
+  onNavigateHome: _onNavigateHome = () => {},
   onOpenStats = null,
   activeUser = null,
 }) {
@@ -338,6 +333,7 @@ export default function HardMode({
   const [timelineData, setTimelineData] = useState([]);
   const [errorKeysMap, setErrorKeysMap] = useState({});
   const [startTime, setStartTime] = useState(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const timerRef = useRef(null);
   const sampleRef = useRef(null);
@@ -350,43 +346,54 @@ export default function HardMode({
   }, [codeLangFilter]);
 
   // Generate target text based on active submode
-  const generateTargetText = useCallback(() => {
+  const generateTargetText = useCallback((overrides = {}) => {
+    const activeSubMode = overrides.subMode ?? subMode;
+    const activeTimed = overrides.timedDuration ?? timedDuration;
+    const activeWords = overrides.wordCountGoal ?? wordCountGoal;
+    const activeCodeFilter = overrides.codeLangFilter ?? codeLangFilter;
+    const activeCodeIdx = overrides.codeIndex ?? codeIndex;
+    const activeSymbolIdx = overrides.symbolIndex ?? symbolIndex;
+
     if (customContent && customContent.length > 0) {
       if (typeof customContent[0] === 'string') return customContent.join(' ');
       return customContent.map(c => c.code || c.fullSentence || c.word).join(' ');
     }
 
-    if (subMode === 'code') {
-      const list = filteredCodeSnippets.length > 0 ? filteredCodeSnippets : hardCodeSnippets;
-      const snippet = list[codeIndex % list.length];
+    if (activeSubMode === 'code') {
+      const pool = activeCodeFilter === 'all'
+        ? hardCodeSnippets
+        : hardCodeSnippets.filter(s => s.language === activeCodeFilter);
+      const list = pool.length > 0 ? pool : hardCodeSnippets;
+      const snippet = list[activeCodeIdx % list.length];
       setSnippetMeta({ title: snippet.title, lang: snippet.langName || snippet.language });
       return snippet.code;
     }
 
-    if (subMode === 'symbols') {
-      const drill = DEVELOPER_SYMBOLS_DRILLS[symbolIndex % DEVELOPER_SYMBOLS_DRILLS.length];
-      setSnippetMeta({ title: `Developer Symbols Drill #${(symbolIndex % DEVELOPER_SYMBOLS_DRILLS.length) + 1}`, lang: 'Symbols & Brackets' });
+    if (activeSubMode === 'symbols') {
+      const drill = DEVELOPER_SYMBOLS_DRILLS[activeSymbolIdx % DEVELOPER_SYMBOLS_DRILLS.length];
+      setSnippetMeta({ title: `Developer Symbols Drill #${(activeSymbolIdx % DEVELOPER_SYMBOLS_DRILLS.length) + 1}`, lang: 'Symbols & Brackets' });
       return drill;
     }
 
-    if (subMode === 'words') {
+    if (activeSubMode === 'words') {
       const allWords = hardProsePassages.join(' ').split(/\s+/);
-      const start = Math.floor(Math.random() * Math.max(1, allWords.length - wordCountGoal - 10));
-      setSnippetMeta({ title: `${wordCountGoal}-Word Technical Sprint`, lang: 'Prose' });
-      return allWords.slice(start, start + wordCountGoal).join(' ');
+      const start = Math.floor(Math.random() * Math.max(1, allWords.length - activeWords - 10));
+      setSnippetMeta({ title: `${activeWords}-Word Technical Sprint`, lang: 'Prose' });
+      return allWords.slice(start, start + activeWords).join(' ');
     }
 
     const randomIndex = Math.floor(Math.random() * hardProsePassages.length);
-    setSnippetMeta({ title: `${timedDuration}s Speed Sprint`, lang: 'Prose' });
+    setSnippetMeta({ title: `${activeTimed}s Speed Sprint`, lang: 'Prose' });
     return hardProsePassages[randomIndex];
-  }, [customContent, subMode, filteredCodeSnippets, codeIndex, symbolIndex, wordCountGoal, timedDuration]);
+  }, [customContent, subMode, timedDuration, wordCountGoal, codeLangFilter, codeIndex, symbolIndex]);
 
   // Reset or Start Run
-  const restartRun = useCallback((overrideText = null) => {
+  const restartRun = useCallback((overrideText = null, overrides = {}) => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (sampleRef.current) clearInterval(sampleRef.current);
 
-    const text = typeof overrideText === 'string' ? overrideText : generateTargetText();
+    const activeTimed = overrides.timedDuration ?? timedDuration;
+    const text = typeof overrideText === 'string' ? overrideText : generateTargetText(overrides);
     setTargetText(text);
     setLastTargetText(text);
     setInputIndex(0);
@@ -395,10 +402,11 @@ export default function HardMode({
     setIsFinished(false);
     setSuddenDeathFailed(false);
     setStrictGateViolated(false);
-    setTimeLeft(timedDuration);
+    setTimeLeft(activeTimed);
     setTimelineData([]);
     setErrorKeysMap({});
     setStartTime(null);
+    setElapsedSeconds(0);
     setActiveKey('');
     setKeystrokeLatencies([]);
     setCharLatencyMap({});
@@ -409,15 +417,9 @@ export default function HardMode({
     setTotalMistakesCount(0);
   }, [generateTargetText, timedDuration]);
 
-  useEffect(() => {
-    restartRun();
-  }, [restartRun, subMode, timedDuration, wordCountGoal, codeIndex, symbolIndex, codeLangFilter]);
-
   // Compute live stats
   const stats = useMemo(() => {
-    const elapsedSeconds = startTime
-      ? Math.max(1, Math.round((Date.now() - startTime) / 1000))
-      : 1;
+    const activeElapsed = elapsedSeconds > 0 ? elapsedSeconds : 1;
 
     const totalTyped = history.length;
     const correctTyped = history.filter(h => h.isCorrect).length;
@@ -428,8 +430,8 @@ export default function HardMode({
     const accuracy = totalAttempted > 0
       ? Math.max(0, Math.round(((totalAttempted - mistakesCommitted) / totalAttempted) * 100))
       : 100;
-    const netWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (elapsedSeconds / 60)))) : 0;
-    const rawWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((totalAttempted / 5) / (elapsedSeconds / 60)))) : 0;
+    const netWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((correctTyped / 5) / (activeElapsed / 60)))) : 0;
+    const rawWpm = totalAttempted > 0 ? Math.min(260, Math.max(0, Math.round((totalAttempted / 5) / (activeElapsed / 60)))) : 0;
 
     let consistency = 96;
     if (timelineData.length >= 3) {
@@ -447,7 +449,7 @@ export default function HardMode({
       : 0;
 
     const slowestKeys = Object.entries(charLatencyMap)
-      .filter(([_, list]) => list.length >= 2)
+      .filter(([, list]) => list.length >= 2)
       .map(([char, list]) => ({
         char,
         avg: Math.round(list.reduce((a, b) => a + b, 0) / list.length)
@@ -460,7 +462,7 @@ export default function HardMode({
       rawWpm,
       accuracy,
       consistency,
-      durationSeconds: elapsedSeconds,
+      durationSeconds: activeElapsed,
       totalKeystrokes: totalAttempted,
       correctKeystrokes: correctTyped,
       errorKeystrokes: mistakesCommitted,
@@ -473,7 +475,7 @@ export default function HardMode({
       avgLatency,
       slowestKeys,
     };
-  }, [startTime, history, timelineData, errorKeysMap, subMode, suddenDeath, keystrokeLatencies, charLatencyMap, totalAttemptsCount, totalMistakesCount]);
+  }, [elapsedSeconds, history, timelineData, errorKeysMap, subMode, suddenDeath, keystrokeLatencies, charLatencyMap, totalAttemptsCount, totalMistakesCount]);
 
   // Ghost Racer Calculation
   const playerProgress = targetText.length > 0 ? (inputIndex / targetText.length) * 100 : 0;
@@ -540,6 +542,7 @@ export default function HardMode({
 
     sampleRef.current = setInterval(() => {
       const elapsed = startTime ? Math.max(1, Math.round((Date.now() - startTime) / 1000)) : 1;
+      setElapsedSeconds(elapsed);
       setTimelineData(prev => [
         ...prev,
         {
@@ -844,7 +847,10 @@ export default function HardMode({
         <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
           <button
             type="button"
-            onClick={() => setSubMode('code')}
+            onClick={() => {
+              setSubMode('code');
+              restartRun(null, { subMode: 'code' });
+            }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
               subMode === 'code'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
@@ -857,7 +863,10 @@ export default function HardMode({
 
           <button
             type="button"
-            onClick={() => setSubMode('symbols')}
+            onClick={() => {
+              setSubMode('symbols');
+              restartRun(null, { subMode: 'symbols' });
+            }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
               subMode === 'symbols'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
@@ -870,7 +879,10 @@ export default function HardMode({
 
           <button
             type="button"
-            onClick={() => setSubMode('timed')}
+            onClick={() => {
+              setSubMode('timed');
+              restartRun(null, { subMode: 'timed' });
+            }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
               subMode === 'timed'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
@@ -883,7 +895,10 @@ export default function HardMode({
 
           <button
             type="button"
-            onClick={() => setSubMode('words')}
+            onClick={() => {
+              setSubMode('words');
+              restartRun(null, { subMode: 'words' });
+            }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
               subMode === 'words'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
@@ -903,7 +918,10 @@ export default function HardMode({
                 <button
                   key={duration}
                   type="button"
-                  onClick={() => setTimedDuration(duration)}
+                  onClick={() => {
+                    setTimedDuration(duration);
+                    restartRun(null, { timedDuration: duration });
+                  }}
                   className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all ${
                     timedDuration === duration
                       ? 'bg-sky-500 text-white dark:text-slate-900'
@@ -922,7 +940,10 @@ export default function HardMode({
                 <button
                   key={words}
                   type="button"
-                  onClick={() => setWordCountGoal(words)}
+                  onClick={() => {
+                    setWordCountGoal(words);
+                    restartRun(null, { wordCountGoal: words });
+                  }}
                   className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all ${
                     wordCountGoal === words
                       ? 'bg-sky-500 text-white dark:text-slate-900'
@@ -946,6 +967,7 @@ export default function HardMode({
                     onClick={() => {
                       setCodeLangFilter(lang.id);
                       setCodeIndex(0);
+                      restartRun(null, { codeLangFilter: lang.id, codeIndex: 0 });
                     }}
                     className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
                       codeLangFilter === lang.id
@@ -962,7 +984,11 @@ export default function HardMode({
               <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
                 <button
                   type="button"
-                  onClick={() => setCodeIndex(prev => (prev - 1 + filteredCodeSnippets.length) % filteredCodeSnippets.length)}
+                  onClick={() => {
+                    const nextIdx = (codeIndex - 1 + filteredCodeSnippets.length) % filteredCodeSnippets.length;
+                    setCodeIndex(nextIdx);
+                    restartRun(null, { codeIndex: nextIdx });
+                  }}
                   className="p-0.5 hover:text-sky-500"
                   title="Previous Snippet"
                 >
@@ -973,7 +999,11 @@ export default function HardMode({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setCodeIndex(prev => (prev + 1) % filteredCodeSnippets.length)}
+                  onClick={() => {
+                    const nextIdx = (codeIndex + 1) % filteredCodeSnippets.length;
+                    setCodeIndex(nextIdx);
+                    restartRun(null, { codeIndex: nextIdx });
+                  }}
                   className="p-0.5 hover:text-sky-500"
                   title="Next Snippet"
                 >
@@ -987,7 +1017,11 @@ export default function HardMode({
             <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
-                onClick={() => setSymbolIndex(prev => (prev - 1 + DEVELOPER_SYMBOLS_DRILLS.length) % DEVELOPER_SYMBOLS_DRILLS.length)}
+                onClick={() => {
+                  const nextIdx = (symbolIndex - 1 + DEVELOPER_SYMBOLS_DRILLS.length) % DEVELOPER_SYMBOLS_DRILLS.length;
+                  setSymbolIndex(nextIdx);
+                  restartRun(null, { symbolIndex: nextIdx });
+                }}
                 className="p-0.5 hover:text-sky-500"
                 title="Previous Drill"
               >
@@ -998,7 +1032,11 @@ export default function HardMode({
               </span>
               <button
                 type="button"
-                onClick={() => setSymbolIndex(prev => (prev + 1) % DEVELOPER_SYMBOLS_DRILLS.length)}
+                onClick={() => {
+                  const nextIdx = (symbolIndex + 1) % DEVELOPER_SYMBOLS_DRILLS.length;
+                  setSymbolIndex(nextIdx);
+                  restartRun(null, { symbolIndex: nextIdx });
+                }}
                 className="p-0.5 hover:text-sky-500"
                 title="Next Drill"
               >

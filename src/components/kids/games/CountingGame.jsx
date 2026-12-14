@@ -1,22 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   CheckCircle2,
   RefreshCw,
-  Trophy,
-  Volume2,
-  HelpCircle,
-  ArrowRight,
-  Sparkles,
-  Sliders,
   RotateCcw
 } from 'lucide-react';
 import { COUNTING_ITEM_TYPES } from '../../../data/kidsLearningContent';
 import NumberKeypad from './NumberKeypad';
 import soundEngine from '../../../utils/soundEngine';
 
-export const COUNTING_LEVELS = [
+const COUNTING_LEVELS = [
   { id: 1, title: 'Level 1: 1 to 5', label: '1 - 5', subtitle: 'Starter Numbers', min: 1, max: 5 },
   { id: 2, title: 'Level 2: 1 to 10', label: '1 - 10', subtitle: 'Meadow Count', min: 4, max: 10 },
   { id: 3, title: 'Level 3: 10 to 20', label: '10 - 20', subtitle: 'Double Digits', min: 10, max: 20 },
@@ -29,8 +23,12 @@ export default function CountingGame() {
   const [selectedLevelId, setSelectedLevelId] = useState(2);
 
   // Current problem state
-  const [itemType, setItemType] = useState(COUNTING_ITEM_TYPES[0]);
-  const [targetCount, setTargetCount] = useState(5);
+  const [itemType, setItemType] = useState(
+    () => COUNTING_ITEM_TYPES[Math.floor(Math.random() * COUNTING_ITEM_TYPES.length)]
+  );
+  const [targetCount, setTargetCount] = useState(
+    () => Math.floor(Math.random() * (COUNTING_LEVELS[1].max - COUNTING_LEVELS[1].min + 1)) + COUNTING_LEVELS[1].min
+  );
   const [tappedIndices, setTappedIndices] = useState(new Set());
   const [typedAnswer, setTypedAnswer] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
@@ -40,10 +38,11 @@ export default function CountingGame() {
   const activeLevel = COUNTING_LEVELS.find(lvl => lvl.id === selectedLevelId) || COUNTING_LEVELS[1];
 
   // Generate new problem
-  const generateProblem = useCallback(() => {
+  const generateProblem = useCallback((levelOverride = null) => {
+    const levelObj = levelOverride || activeLevel;
     const randomType = COUNTING_ITEM_TYPES[Math.floor(Math.random() * COUNTING_ITEM_TYPES.length)];
-    const min = activeLevel.min;
-    const max = activeLevel.max;
+    const min = levelObj.min;
+    const max = levelObj.max;
 
     const count = Math.floor(Math.random() * (max - min + 1)) + min;
     setItemType(randomType);
@@ -53,11 +52,6 @@ export default function CountingGame() {
     setIsSuccess(false);
     setIsError(false);
   }, [activeLevel]);
-
-  // Initial problem generation & range switch
-  useEffect(() => {
-    generateProblem();
-  }, [generateProblem]);
 
   // Handle tapping an individual item to count out loud
   const handleTapItem = (index) => {
@@ -128,6 +122,7 @@ export default function CountingGame() {
               type="button"
               onClick={() => {
                 setSelectedLevelId(lvl.id);
+                generateProblem(lvl);
                 soundEngine.playKeyClick('enter');
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${

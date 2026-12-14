@@ -1,11 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   Volume2,
-  VolumeX,
-  RotateCcw,
-  Sparkles,
   HelpCircle,
   Award,
   CheckCircle2,
@@ -21,7 +18,7 @@ import soundEngine from '../../../utils/soundEngine';
 import { unlockSticker, recordDailyActivity } from '../../../utils/storage';
 import { MULTILINGUAL_DATA } from '../../../data/multilingualContent';
 
-export const SPELLING_LEVELS = [
+const SPELLING_LEVELS = [
   {
     id: 1,
     title: 'Level 1: 3 Letters',
@@ -99,7 +96,7 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
   const [typedLetters, setTypedLetters] = useState([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showPeek, setShowPeek] = useState(false);
-  const [showClue, setShowClue] = useState(true);
+  const [showClue] = useState(true);
   const [shakeError, setShakeError] = useState(false);
   const [solvedCount, setSolvedCount] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -125,19 +122,28 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
   };
 
   // Current Level Data
-  const currentLevelData = SPELLING_LEVELS.find(lvl => lvl.id === selectedLevelId) || SPELLING_LEVELS[0];
+  const currentLevelData = useMemo(
+    () => SPELLING_LEVELS.find(lvl => lvl.id === selectedLevelId) || SPELLING_LEVELS[0],
+    [selectedLevelId]
+  );
 
   // Compute active words based on selected language
-  const activeWordsList = (selectedLanguage !== 'en' && MULTILINGUAL_DATA[selectedLanguage]?.words)
-    ? MULTILINGUAL_DATA[selectedLanguage].words.map((item, idx) => ({
+  const activeWordsList = useMemo(() => {
+    if (selectedLanguage !== 'en' && MULTILINGUAL_DATA[selectedLanguage]?.words) {
+      return MULTILINGUAL_DATA[selectedLanguage].words.map((item, idx) => ({
         word: item.word,
         hint: item.clue,
         icon: currentLevelData.words[idx % currentLevelData.words.length].icon,
         sticker: currentLevelData.words[idx % currentLevelData.words.length].sticker
-      }))
-    : currentLevelData.words;
+      }));
+    }
+    return currentLevelData.words;
+  }, [selectedLanguage, currentLevelData]);
 
-  const currentItem = activeWordsList[wordIndex % activeWordsList.length];
+  const currentItem = useMemo(
+    () => activeWordsList[wordIndex % activeWordsList.length],
+    [activeWordsList, wordIndex]
+  );
   const targetWord = (currentItem?.word || 'CAT').toUpperCase();
 
   const speechLocale = selectedLanguage === 'es' ? 'es-ES' : selectedLanguage === 'fr' ? 'fr-FR' : selectedLanguage === 'de' ? 'de-DE' : 'en-US';
@@ -160,19 +166,14 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
     });
   }, [targetWord, speechLocale]);
 
-  // Read word on first load or when word changes
+  // Pronounce word automatically on first load or when word changes
   useEffect(() => {
-    setTypedLetters([]);
-    setShowPeek(false);
-    setIsCompleted(false);
-    setShakeError(false);
-
     const timer = setTimeout(() => {
-      handleSpeak();
+      soundEngine.speakWord(targetWord, speechLocale);
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [wordIndex, handleSpeak]);
+  }, [wordIndex, targetWord, speechLocale]);
 
   // Handle typing a character
   const handleInputChar = useCallback((char) => {
@@ -232,12 +233,20 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
   // Next word
   const handleNextWord = useCallback(() => {
     soundEngine.playKeyClick('enter');
+    setTypedLetters([]);
+    setShowPeek(false);
+    setIsCompleted(false);
+    setShakeError(false);
     setWordIndex((prev) => (prev + 1) % activeWordsList.length);
   }, [activeWordsList.length]);
 
   // Previous word
   const handlePrevWord = useCallback(() => {
     soundEngine.playKeyClick('enter');
+    setTypedLetters([]);
+    setShowPeek(false);
+    setIsCompleted(false);
+    setShakeError(false);
     setWordIndex((prev) => (prev - 1 + activeWordsList.length) % activeWordsList.length);
   }, [activeWordsList.length]);
 
@@ -291,6 +300,10 @@ export default function SpellingBeeGame({ onUnlockedSticker, selectedLanguage = 
               type="button"
               onClick={() => {
                 setSelectedLevelId(lvl.id);
+                setTypedLetters([]);
+                setShowPeek(false);
+                setIsCompleted(false);
+                setShakeError(false);
                 setWordIndex(0);
                 soundEngine.playKeyClick('enter');
               }}

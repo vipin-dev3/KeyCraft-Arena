@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flag, Zap, Trophy, User, ChevronDown, Sparkles } from 'lucide-react';
+import { Flag, Zap, ChevronDown } from 'lucide-react';
 
-export const RACER_AVATARS = [
+const RACER_AVATARS = [
   { id: 'ninja', emoji: '🥷', label: 'Syntax Ninja' },
   { id: 'runner', emoji: '🏃', label: 'Sprinter' },
   { id: 'hacker', emoji: '💻', label: 'Hacker Console' },
@@ -12,7 +12,7 @@ export const RACER_AVATARS = [
   { id: 'cheetah', emoji: '🐆', label: 'Cheetah' },
 ];
 
-export const GHOST_AVATARS = [
+const GHOST_AVATARS = [
   { id: 'bot', emoji: '🤖', label: 'Cyber AI Bot' },
   { id: 'ghost', emoji: '👻', label: 'Phantom Ghost' },
   { id: 'lightning', emoji: '⚡', label: 'Volt Spark' },

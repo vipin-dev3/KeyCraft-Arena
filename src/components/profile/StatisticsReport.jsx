@@ -1,36 +1,22 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Clock,
-  Award,
-  Zap,
-  Gauge,
-  Target,
   Activity,
+  Award,
   Calendar,
-  Flame,
-  CheckCircle2,
-  TrendingUp,
-  BarChart2,
   Filter,
-  Layers,
-  ChevronRight,
   ShieldCheck,
-  RefreshCw
+  Zap
 } from 'lucide-react';
 import { getStoredStats, calculateAnalyticsReport } from '../../utils/storage';
 
 export default function StatisticsReport({
   activeUser,
   initialModeFilter = 'all',
-  onOpenDrill = null,
+  onOpenDrill: _onOpenDrill = null,
 }) {
   const [selectedModeFilter, setSelectedModeFilter] = useState(initialModeFilter); // 'all' | 'medium' | 'hard' | 'kids'
   const [activeChartTab, setActiveChartTab] = useState('speed'); // 'speed' | 'accuracy'
-
-  // Sync state if initialModeFilter prop changes
-  React.useEffect(() => {
-    setSelectedModeFilter(initialModeFilter);
-  }, [initialModeFilter]);
+  const [todayDateLabel] = useState(() => new Date().toLocaleDateString());
 
   const rawStats = useMemo(() => {
     return getStoredStats(activeUser?.id);
@@ -67,8 +53,6 @@ export default function StatisticsReport({
     .slice(0, 6);
 
   // Chart math
-  const chartHeight = 120;
-  const chartWidth = 500;
   const chartPoints = (activeChartTab === 'speed' ? speedHistory : accuracyHistory) || [];
   const maxVal = chartPoints.length > 0
     ? (activeChartTab === 'speed' ? Math.max(70, Math.max(...chartPoints) + 10) : 100)
@@ -174,7 +158,7 @@ export default function StatisticsReport({
             <Calendar className="w-4 h-4 text-blue-500" />
             <span>Statistics for Today</span>
           </h3>
-          <span className="text-[11px] font-bold text-slate-400">Activity on {new Date().toLocaleDateString()}</span>
+          <span className="text-[11px] font-bold text-slate-400">Activity on {todayDateLabel}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">

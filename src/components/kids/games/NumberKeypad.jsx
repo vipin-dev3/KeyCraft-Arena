@@ -6,7 +6,7 @@ export default function NumberKeypad({
   onDigit = () => {},
   onDelete = () => {},
   onSubmit = () => {},
-  maxDigits = 3,
+  maxDigits: _maxDigits = 3,
   currentValue = '',
 }) {
   // Listen for physical keyboard input as well
