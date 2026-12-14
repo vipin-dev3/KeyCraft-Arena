@@ -10,10 +10,10 @@ pinned: false
 
 # KeyCraft Arena
 
-[![CI](https://github.com/vipin-dev3/KeyCraft-Arena/actions/workflows/ci.yml/badge.svg)](https://github.com/vipin-dev3/KeyCraft-Arena/actions/workflows/ci.yml)
-[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Space-blue)](https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena)
-[![Live App](https://img.shields.io/badge/Live%20Demo-Vercel-black)](https://key-craft-arena.vercel.app/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Hugging Face Space](https://img.shields.io/badge/Hugging_Face-Space-blue)](https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena)
+[![Live App](https://img.shields.io/badge/Live_Demo-Vercel-black)](https://key-craft-arena.vercel.app/)
+[![Version](https://img.shields.io/badge/version-v0.1.0-indigo.svg)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **A multi-tier adaptive typing web application and Progressive Web App (PWA) for Kids, Intermediate typists, and Pro developers — 100% client-side with zero backend latency.**
 
