@@ -30,7 +30,24 @@ jobs:
           python -m pip install --upgrade huggingface_hub
           python - << 'EOF'
           import os
+          from pathlib import Path
           from huggingface_hub import HfApi
+
+          hf_frontmatter = (
+              "---\n"
+              "title: KeyCraft Arena\n"
+              "emoji: ⌨️\n"
+              "colorFrom: blue\n"
+              "colorTo: indigo\n"
+              "sdk: static\n"
+              "app_file: dist/index.html\n"
+              "pinned: false\n"
+              "---\n\n"
+          )
+          readme_path = Path("README.md")
+          readme_text = readme_path.read_text(encoding="utf-8")
+          if not readme_text.startswith("---"):
+              readme_path.write_text(hf_frontmatter + readme_text, encoding="utf-8")
 
           api = HfApi(token=os.environ["HF_TOKEN"])
           api.upload_folder(

@@ -1,13 +1,3 @@
----
-title: KeyCraft Arena
-emoji: ⌨️
-colorFrom: blue
-colorTo: indigo
-sdk: static
-app_file: dist/index.html
-pinned: false
----
-
 # KeyCraft Arena
 
 [![Hugging Face Space](https://img.shields.io/badge/Hugging_Face-Space-blue)](https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena)
