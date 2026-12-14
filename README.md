@@ -8,158 +8,210 @@ app_file: dist/index.html
 pinned: false
 ---
 
-# KeyCraft Arena ⌨️
+# KeyCraft Arena
 
-**KeyCraft Arena** is a responsive, multi-tier typing web application built with **React**, **Vite**, **Tailwind CSS**, and **Framer Motion**. It dynamically adapts its gameplay mechanics, visual theme, and audio-visual feedback across three distinct skill tiers: **Kids (Easy)**, **Youth/Intermediate (Medium)**, and **Adults (Hard)**.
+[![CI](https://github.com/vipin-dev3/KeyCraft-Arena/actions/workflows/ci.yml/badge.svg)](https://github.com/vipin-dev3/KeyCraft-Arena/actions/workflows/ci.yml)
+[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Space-blue)](https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena)
+[![Live App](https://img.shields.io/badge/Live%20Demo-Vercel-black)](https://key-craft-arena.vercel.app/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-All user accounts, progress, high scores, and theme settings are saved **locally on each user's device** (`localStorage`), ensuring zero server maintenance, zero database fees, and 100% visitor privacy.
+**A multi-tier adaptive typing web application and Progressive Web App (PWA) for Kids, Intermediate typists, and Pro developers — 100% client-side with zero backend latency.**
 
----
+Traditional typing sites force beginners, students, and software engineers into the same rigid interface. **KeyCraft Arena** dynamically adapts its visual theme, input mechanics, audio acoustics, and telemetry across three skill tiers while keeping every profile, score, and keystroke strictly private in browser `localStorage`.
 
-## 🌐 Deploy to Vercel or Render
-
-KeyCraft Arena is pre-configured with `vercel.json` and `render.yaml` for instant static deployment.
-
-### Option A: Deploy to Vercel (Recommended — 2 Minutes)
-
-1. Go to [vercel.com](https://vercel.com/) and sign in with your GitHub account.
-2. Click **"Add New..."** → **"Project"**.
-3. Import your GitHub repository: **`vipin-dev3/KeyCraft-Arena`**.
-4. Vercel automatically detects the Vite configuration:
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-5. Click **"Deploy"**.
-6. Your live web app URL (e.g. `https://keycraft-arena.vercel.app`) is ready instantly with free automatic HTTPS and global edge CDN!
+**Live Deployments:** [Vercel Production](https://key-craft-arena.vercel.app/) · [Hugging Face Space](https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena)
 
 ---
 
-### Option B: Deploy to Render (Free Static Site)
+## Visual Preview
 
-1. Go to [render.com](https://render.com/) and sign in.
-2. Click **"New +"** → **"Static Site"**.
-3. Connect your GitHub repository: **`https://github.com/vipin-dev3/KeyCraft-Arena`**.
-4. Configure the build parameters:
-   - **Name:** `keycraft-arena`
-   - **Branch:** `main`
-   - **Build Command:** `npm run build`
-   - **Publish Directory:** `dist`
-5. In **Redirects / Rewrites**, add the SPA rewrite rule (already pre-set in `render.yaml`):
-   - **Source:** `/*`
-   - **Destination:** `/index.html`
-   - **Action:** `Rewrite`
-6. Click **"Create Static Site"**. Your website will be live at `https://keycraft-arena.onrender.com`.
+| Branded Splash & Loading | Tier Selector Homepage |
+| :---: | :---: |
+| ![Loading Screen](docs/screenshots/00-loading-screen.png) | ![Homepage](docs/screenshots/01-homepage.png) |
 
----
+| Kids Discovery Mode | Intermediate Arcade & Ghost Racer |
+| :---: | :---: |
+| ![Kids Mode](docs/screenshots/02-kids-mode.png) | ![Intermediate Mode](docs/screenshots/03-intermediate-mode.png) |
 
-## 🔒 100% Local-Device Privacy & Data Architecture
+| Pro Developer Code Syntax | Isolated Telemetry Dashboard |
+| :---: | :---: |
+| ![Pro Code Mode](docs/screenshots/04-pro-code-mode.png) | ![Statistics Dashboard](docs/screenshots/05-dashboard.png) |
 
-Anyone visiting your deployed link can register a profile, customize themes, and play. **No database server is used or needed:**
-
-- **Isolated Per-Device Storage:** Every player's credentials, PIN, high scores, streaks, unlocked stickers, and custom themes are stored in their own browser's `localStorage`.
-- **Zero Shared Data Leaks:** Player A cannot see or modify Player B's accounts; each device maintains its own private typist records.
-- **Offline & Instant:** Loads in milliseconds with zero latency from database calls.
-- **Easy Reset:** Players can clear their local accounts and records at any time using the in-app "Delete All Old Accounts" button.
+> Screenshots are generated directly from the built `dist/` bundle via `npm run screenshots` ([generate-screenshots.mjs](docs/generate-screenshots.mjs)).
 
 ---
 
-## 🌟 Core Features
+## How It Works
 
-### 🏠 1. Landing Homepage & Tier Selector
-- **Welcome Hub:** Dynamic entry screen allowing players to explore and select their skill tier (**Kids Discovery**, **Youth & Medium**, **Adults & Pro**).
-- **Interactive Previews:** Live preview of letter builders, combo momentum bars, and code syntax snippets directly on each mode card.
-- **Return Home Anytime:** Click the **Home** button or brand logo in the navigation bar to return to the hub.
+### Architecture Diagram
 
-### 👤 2. Mode-Specific Player Avatars
-Each skill mode features 8 custom avatars tailored to its audience:
-- **Kids Discovery (Animals & Nature):** Clever Kitten (`Cat`), Loyal Pup (`Dog`), King Lion (`Crown`), Wise Owl (`Bird`), Sunny Fish (`Fish`), Curious Beetle (`Bug`), Bright Sun (`Sun`), Kind Buddy (`Heart`).
-- **Youth / Medium (Arcade & Velocity):** Lightning Striker (`Zap`), Streak Blaze (`Flame`), Arcade Champ (`Gamepad2`), Rhythm DJ (`Music`), Beat Rider (`Headphones`), Speed Runner (`Trophy`), Velocity Ace (`Gauge`), Trail Blazer (`Compass`).
-- **Adults / Pro (Software & Precision):** Syntax Ninja (`Code`), Console Hacker (`Terminal`), System Architect (`Cpu`), Binary Sage (`Binary`), Data Engineer (`Database`), Fullstack Builder (`Layers`), Security Sentinel (`ShieldCheck`), Branch Master (`GitBranch`).
+```mermaid
+flowchart TD
+    Entry["main.jsx (ErrorBoundary + Service Worker)"] --> App["App.jsx (LoadingScreen, Theme & History Orchestrator)"]
+    App --> Home["HomePage & RegistrationLayout"]
+    App --> Kids["KidsMode (Word Builder + 5 Minigames)"]
+    App --> Med["MediumMode (Timed Sprints + Ghost Racer)"]
+    App --> Pro["HardMode (Code Syntax + Symbols + Sudden Death)"]
 
-### 🏎️ 3. Ghost Racer Duel Track (Medium & Hard Modes)
-- **Live Pacer Race:** Race in real-time against a translucent Ghost Avatar calibrated to your personal best or target pace (e.g. 50, 70, 90, 110 WPM).
-- **Lead Indicator:** Dynamic HUD displays whether you are leading or trailing the ghost pacer.
+    Kids --> UI["VirtualKeyboard / StickerAlbumModal"]
+    Med --> Telemetry["TelemetryDashboard / GhostRacerTrack / LocalDuelModal"]
+    Pro --> Telemetry
 
-### 🎛️ 4. Procedural Mechanical Switch Audio Profiles
-Switch between 4 distinct keyboard acoustics powered by the **Web Audio API**:
-- **Modern Tactile:** Balanced responsive mechanical switch click.
-- **Cherry MX Blue:** Sharp, crisp, satisfying clicky snap.
-- **Gateron Brown / Thock:** Warm, deep acoustic thock with low resonance.
-- **Vintage Typewriter:** Heavy mechanical clack with authentic carriage return bell on `Enter`!
+    Kids & Med & Pro --> Storage["storage.js (Section Metrics, Mistake Accounting, Streaks)"]
+    Kids & Med & Pro --> Auth["userAuth.js (Multi-Profile + Guest Isolation)"]
+    Kids & Med & Pro --> Sound["soundEngine.js (Web Audio Switches + Web Speech API)"]
 
-### 🗺️ 5. Keyboard Error Heatmap & Weak-Key Drill Generator
-- **Live Keyboard Heatmap:** Overlay lifetime typo frequencies directly onto the virtual keyboard keys.
-- **1-Click Drill Generator:** Scans your worst keys (e.g., `Z`, `X`, `Q`, `;`) and generates a targeted practice sprint to eliminate finger friction.
-
-### 📜 6. Classroom & Milestone Certificate Generator
-- **Official Certificate of Excellence:** Achievement certificates featuring student name, award title, WPM, accuracy, date, and security seal.
-- **Print & Export:** Clean print preview styling for physical certificate printing (`window.print()`).
-- **Telemetry CSV Export:** One-click download of complete typing session history and problematic key logs.
-
-### ⌨️ 7. Ergonomic Keyboard Layouts
-- Switch between **QWERTY**, **Dvorak**, and **Colemak** matrix layouts on the visual keyboard with dedicated finger zone guidance.
-
-### 🎨 8. Kids Mode with Collectible Stickers & Hints Mode
-- **4 Progressive Islands:** Level 1 (3-Letter CVC), Level 2 (4-Letter Rhymes), Level 3 (5-Letter Toys), Level 4 (6-Letter Champions).
-- **24 Collectible Stickers:** Animals, Toys, and Nature stickers to collect and place on the interactive **Picture Scene Canvas**.
-- **Hints Toggle Mode:** Easily toggle between Guided Learning Mode (ghost letters, hint cards, animated hands guide) and Challenge Mode.
-
----
-
-## 📁 Directory Architecture
-
-```
-src/
-├── components/
-│   ├── auth/
-│   │   └── RegistrationLayout.jsx    # Fullscreen typist registration & account setup
-│   ├── home/
-│   │   └── HomePage.jsx              # Landing homepage with 3-tier selector & previews
-│   ├── keyboard/
-│   │   ├── VirtualKeyboard.jsx       # Interactive keyboard with heatmap & layout switching
-│   │   └── layouts.js                # QWERTY, Dvorak, Colemak layout matrices
-│   ├── kids/
-│   │   └── StickerAlbumModal.jsx     # Collectible sticker book & interactive canvas
-│   ├── modals/
-│   │   ├── AuthProfileModal.jsx      # Multi-user login, register & theme customizer
-│   │   ├── CertificateModal.jsx      # Printable milestone certificate & CSV exporter
-│   │   ├── CustomSandboxModal.jsx    # Custom vocabulary & paragraph injector
-│   │   └── TrophyDrawer.jsx          # Unlockable badges & career records
-│   ├── modes/
-│   │   ├── KidsMode.jsx              # Storybook discovery with 4 levels & sticker rewards
-│   │   ├── MediumMode.jsx            # Arcade 60s sprint with combo multiplier & Ghost Racer
-│   │   └── HardMode.jsx              # Monospace code syntax, sudden death & Ghost Racer
-│   ├── race/
-│   │   └── GhostRacerTrack.jsx       # Real-time ghost pacer race track visualizer
-│   ├── telemetry/
-│   │   ├── TelemetryDashboard.jsx    # WPM line chart, error heatmap & stats
-│   │   └── WeakKeyDrillModal.jsx     # 1-click targeted weak-key practice generator
-│   └── Navbar.jsx                    # Mode switcher, user avatar, sound toggle & themes
-├── data/
-│   └── typingContent.js              # Decoupled word banks, 4 levels, stickers, and code
-├── utils/
-│   ├── soundEngine.js                # Procedural switch profiles, combo chords & speech
-│   ├── storage.js                    # LocalStorage persistence, stickers & telemetry
-│   └── userAuth.js                   # Multi-profile auth, accounts & decoupled themes
-├── App.jsx                           # Dynamic theme orchestrator & mode renderer
-├── index.css                         # Tailwind directives & caret animations
-└── main.jsx                          # React entry point
+    Storage & Auth --> LS[("Browser localStorage")]
+    Sound --> BrowserAudio[("Web Audio & Speech APIs")]
 ```
 
+### Core Execution Flow
+
+1. **Instant Boot & Splash:** `index.html` renders a zero-dependency splash inside `#root` immediately, handing off smoothly via Framer Motion `AnimatePresence` once React hydrates `LoadingScreen`.
+2. **Profile & Mode Routing:** `App.jsx` coordinates multi-profile authentication (`userAuth.js`) or instant 1-click guest sessions (`SectionEntryModal.jsx`), syncing browser Back/Forward history across tiers and modals.
+3. **Mistake-Preserving Telemetry:** Both `MediumMode` and `HardMode` account for every attempted keystroke (`totalAttemptsRef`) and mistake (`totalMistakesRef`) independently of cursor position, ensuring accuracy scores reflect real typos even when corrected with `Backspace`.
+4. **Section-Isolated Persistence:** `storage.js` scopes stats, high scores, 7-day streaks, collectible stickers, and unlockable badges per user ID and clamps unrealistic `< 3s` burst glitches before persisting to `localStorage`.
+
 ---
 
-## 🚀 Local Development
+## Key Features
+
+- **Kids Discovery (Easy):** Fill-in-the-blank Word Builder across 6 progressive islands, toggleable learning hints & finger-zone hand guides, 24 collectible stickers with an interactive placement canvas, and 5 educational minigames (A–Z Alphabets, Listen & Type Spelling Bee, Counting Items, Times Tables 1–12, Picture Math).
+- **Intermediate (Medium):** `15s` / `30s` / `60s` / `120s` / untimed sprints, live **Ghost Racer** (`10–100 WPM`), cadence metronome, Top 200 words, Quotes, Punctuation drills, and instant Weak-Key Drills.
+- **Pro Developer (Hard):** Code syntax typing (TypeScript, Python, Rust, Go, SQL, Shell), Developer Symbols & Brackets (`{} [] () => ?. ??`), 4 IDE themes (VS Code, Matrix Phosphor, Dracula, Paperwhite), 3 caret styles, **Strict 98% Accuracy Gate**, **Zen Mode**, **Sudden Death**, and keystroke latency telemetry.
+- **Cross-Cutting Tools:** Procedural mechanical switch synthesis (`Web Audio API`), **QWERTY / Dvorak / Colemak** keyboard layouts with error heatmap overlay, **Local 2-Player Duel**, **Custom Text Sandbox**, **Printable Milestone Certificates**, **CSV Telemetry Export**, and **Multilingual Mode** (`en`, `es`, `fr`, `de`).
+
+---
+
+## Quick Start (< 60 Seconds)
+
+**Prerequisites:** Node.js `>= 22.12.0` and npm `>= 10`.
 
 ```bash
-# 1. Install dependencies
-npm install
+# 1. Clone and enter the repository
+git clone https://github.com/vipin-dev3/KeyCraft-Arena.git
+cd KeyCraft-Arena
 
-# 2. Start development server
+# 2. Install exact locked dependencies
+npm ci
+
+# 3. Start the local dev server
 npm run dev
-
-# 3. Build for production
-npm run build
-
-# 4. Preview production build
-npm run preview
 ```
+
+Open the URL printed by Vite (default `http://localhost:5173/`). No `.env` file or API keys are required (see [`.env.example`](.env.example)).
+
+### Command & Script Reference
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start Vite development server with Hot Module Replacement |
+| `npm run build` | Bundle optimized production assets into `dist/` |
+| `npm run preview` | Serve the production `dist/` build locally on port `4173` |
+| `npm run lint` | Run `oxlint --deny-warnings` across source and test files |
+| `npm test` | Run the Vitest unit & component test suite once |
+| `npm run test:coverage` | Run Vitest with V8 coverage report (`coverage/`) |
+| `npm run screenshots` | Regenerate UI screenshots in `docs/screenshots/` from `vite preview` |
+
+### Environment & Deployment Reference
+
+| Target | Config File | Notes |
+| :--- | :--- | :--- |
+| **Vercel** | [`vercel.json`](vercel.json) | SPA rewrite `/(.*) -> /index.html`, immutable `/assets/` cache headers |
+| **Render** | [`render.yaml`](render.yaml) | Static web service (`npm run build`, publish `./dist`) |
+| **Hugging Face Spaces** | [`sync_to_hf.yml`](.github/workflows/sync_to_hf.yml) | Builds `dist/` in GitHub Actions and syncs using `HF_TOKEN` secret |
+| **Runtime Env Vars** | [`.env.example`](.env.example) | None required; all user data stays local in `localStorage` |
+
+---
+
+## Tech Stack & Dependencies
+
+Runtime and tooling versions are pinned in [`package.json`](package.json):
+
+| Package | Version | Why It Was Chosen |
+| :--- | :--- | :--- |
+| `react` / `react-dom` | `19.3.1` | Declarative UI architecture across isolated skill tiers and modals |
+| `framer-motion` | `14.14.0` | Smooth `AnimatePresence` screen fades, spring tiles, and Kids reward animations |
+| `lucide-react` | `1.72.0` | Crisp, consistent iconography without heavy icon font payloads |
+| `canvas-confetti` | `1.9.4` | Lightweight celebratory feedback for Kids word completions and 2P duels |
+| `clsx` / `tailwind-merge` | `2.1.1` / `3.7.0` | Clean conditional class composition for dynamic per-mode themes |
+| `tailwindcss` | `3.4.19` | Utility-first styling with custom `kids`, `studio`, and `focus` design tokens |
+| `vite` | `8.3.8` | Sub-second HMR dev server and optimized Rollup/Rolldown production bundling |
+| `oxlint` | `1.93.0` | Ultra-fast Rust static linter enforcing zero warnings in CI (`--deny-warnings`) |
+| `vitest` + `@testing-library/react` | `5.1.2` / `16.3.3` | Fast DOM-isolated unit/component testing and V8 code coverage reporting |
+
+---
+
+## Project Structure
+
+```text
+KeyCraft-Arena/
+├── .github/
+│   ├── ISSUE_TEMPLATE/          # Structured bug report & feature request forms
+│   ├── workflows/
+│   │   ├── ci.yml               # Cross-platform matrix (Ubuntu/macOS/Windows, Node 22/24) + audit
+│   │   ├── release.yml          # Tag-triggered dist archive & GitHub Release automation
+│   │   └── sync_to_hf.yml       # Auto-build & deploy to Hugging Face Static Space
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── dependabot.yml           # Weekly npm and GitHub Actions dependency updates
+├── docs/
+│   ├── screenshots/             # Real UI captures used in README
+│   └── generate-screenshots.mjs # Reproducible headless Chromium CDP screenshot script
+├── public/
+│   ├── logo.jpg                 # Appa & Aang brand icon & favicon
+│   ├── manifest.json            # PWA install manifest
+│   └── sw.js                    # Offline-first PWA service worker
+├── src/
+│   ├── __tests__/               # Vitest unit, telemetry, typing accuracy & UI tests
+│   ├── assets/logo.jpg          # Bundled logo asset
+│   ├── components/
+│   │   ├── auth/RegistrationLayout.jsx
+│   │   ├── common/LoadingScreen.jsx
+│   │   ├── home/HomePage.jsx
+│   │   ├── keyboard/            # VirtualKeyboard.jsx & layouts.js (QWERTY/Dvorak/Colemak)
+│   │   ├── kids/                # StickerAlbumModal.jsx & 5 minigames in games/
+│   │   ├── modals/              # AuthProfile, Certificate, CustomSandbox, LocalDuel, Stats, Trophy
+│   │   ├── modes/               # KidsMode.jsx, MediumMode.jsx, HardMode.jsx
+│   │   ├── profile/             # KidsDashboardView.jsx, StatisticsReport.jsx
+│   │   ├── race/GhostRacerTrack.jsx
+│   │   ├── telemetry/           # TelemetryDashboard.jsx, WeakKeyDrillModal.jsx
+│   │   └── Navbar.jsx
+│   ├── data/                    # kidsLearningContent.js, multilingualContent.js, typingContent.js
+│   ├── utils/                   # soundEngine.js, storage.js, userAuth.js
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── .editorconfig
+├── .env.example
+├── .oxlintrc.json
+├── .pre-commit-config.yaml
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
+├── index.html                   # Instant pre-React splash screen & PWA metadata
+├── package.json
+├── render.yaml
+├── tailwind.config.js
+├── vercel.json
+├── vite.config.js
+└── vitest.config.js
+```
+
+---
+
+## Roadmap
+
+- Expand test coverage across secondary minigames (`AlphabetGame`, `SpellingBeeGame`) and `AuthProfileModal`.
+- Add optional JSON profile export/import for backing up progress across devices without adding a backend.
+- Add Dvorak/Colemak interactive hand-zone overlays matching key positions automatically.
+
+---
+
+## Contributing & Security
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and follow [SECURITY.md](SECURITY.md) for responsible disclosure.
+
+## License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for full details.

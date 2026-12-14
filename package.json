@@ -11,6 +11,7 @@
     "build": "vite build",
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
+    "screenshots": "node docs/generate-screenshots.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
