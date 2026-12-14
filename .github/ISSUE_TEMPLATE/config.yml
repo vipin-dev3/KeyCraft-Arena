@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live App (Vercel)
+    url: https://key-craft-arena.vercel.app/
+    about: Test behavior against the live production deployment
+  - name: Hugging Face Space
+    url: https://huggingface.co/spaces/vipin-dev7/KeyCraft-Arena
+    about: Static Space deployment

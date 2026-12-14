@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report an unexpected issue in KeyCraft Arena
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Skill Mode / Area
+      options:
+        - Homepage / Navigation
+        - Kids Discovery
+        - Intermediate (Arcade Flow)
+        - Pro (Code & Precision)
+        - Dashboard / Statistics
+        - Build / Deployment
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Type ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & OS
+      placeholder: "e.g., Chrome 130 on Windows 11"
