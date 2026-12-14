@@ -173,7 +173,7 @@ export const saveStats = (updater, targetUserId = null) => {
     localStorage.setItem(key, JSON.stringify(updated));
     notifyStorage();
     return updated;
-  } catch {
+  } catch (err) {
     console.error('Failed to save stats to localStorage', err);
     return getStoredStats(targetUserId);
   }
