@@ -114,12 +114,12 @@ function StickerAlbumModalContent({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm font-kids select-none">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm font-kids select-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 15 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 15 }}
-          className="w-full max-w-4xl max-h-[92vh] bg-gradient-to-b from-amber-50 via-white to-sky-50 rounded-3xl border-2 border-amber-200 shadow-2xl flex flex-col overflow-hidden"
+          exit={{ opacity: 0, scale: 0.96, y: 16 }}
+          className="w-full max-w-4xl max-h-[92dvh] bg-gradient-to-b from-amber-50 via-white to-sky-50 rounded-t-3xl sm:rounded-3xl border-2 border-amber-200 shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
         >
           {/* Header Bar */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-amber-200/80 bg-white/80">

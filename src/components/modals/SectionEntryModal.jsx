@@ -104,19 +104,20 @@ export default function SectionEntryModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md select-none">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/70 backdrop-blur-md select-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 15 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 15 }}
-          className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col"
+          exit={{ opacity: 0, scale: 0.96, y: 16 }}
+          className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] pb-[env(safe-area-inset-bottom)]"
         >
           {/* Top Banner */}
-          <div className={`p-6 bg-gradient-to-r ${meta.headerBg} text-white relative`}>
+          <div className={`p-5 sm:p-6 bg-gradient-to-r ${meta.headerBg} text-white relative`}>
             <button
               type="button"
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-black/20 hover:bg-black/40 text-white transition-all"
+              aria-label="Close Tier Entry Modal"
+              className="absolute top-3.5 right-3.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-black/20 hover:bg-black/40 text-white transition-all"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -143,7 +144,7 @@ export default function SectionEntryModal({
           </div>
 
           {/* Body Options */}
-          <div className="p-6 space-y-4">
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
             <div className="text-center pb-1">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                 How would you like to explore {meta.title}?

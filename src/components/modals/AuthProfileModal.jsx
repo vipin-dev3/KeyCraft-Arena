@@ -164,8 +164,6 @@ function AuthProfileModalContent({
   const [authRole, setAuthRole] = useState('medium');
   const [authError, setAuthError] = useState('');
 
-  if (!isOpen) return null;
-
   const currentThemes = activeUser?.themes || {
     kids: 'sunshine',
     medium: 'cobalt',
@@ -330,15 +328,15 @@ function AuthProfileModalContent({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm select-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+          exit={{ opacity: 0, scale: 0.96, y: 16 }}
+          className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden pb-[env(safe-area-inset-bottom)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold shadow-sm">
                 <User className="w-5 h-5" />
@@ -361,14 +359,15 @@ function AuthProfileModalContent({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              aria-label="Close Profile Settings"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Nav Tabs */}
-          <div className="flex border-b border-slate-100 dark:border-slate-800 px-6 bg-white dark:bg-slate-900 gap-2">
+          <div className="flex border-b border-slate-100 dark:border-slate-800 px-3 sm:px-6 bg-white dark:bg-slate-900 gap-1 sm:gap-2 overflow-x-auto scroll-touch scrollbar-none">
             {[
               { id: 'profile', label: 'My Profile', icon: Edit2 },
               { id: 'themes', label: 'Theme Studio', icon: Palette },
@@ -381,7 +380,7 @@ function AuthProfileModalContent({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-3 px-3.5 font-bold text-xs border-b-2 transition-all flex items-center gap-2 ${
+                  className={`py-3 px-3 min-h-[44px] font-bold text-xs border-b-2 whitespace-nowrap shrink-0 transition-all flex items-center gap-2 ${
                     activeTab === tab.id
                       ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                       : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -507,7 +506,7 @@ function AuthProfileModalContent({
                               onOpenTrophies();
                             }
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 flex-shrink-0"
                         >
                           <span>View Badges</span>
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -607,9 +606,10 @@ function AuthProfileModalContent({
                         </label>
                         <input
                           type="text"
+                          autoComplete="username"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
 
@@ -629,7 +629,7 @@ function AuthProfileModalContent({
                                 key={tier.id}
                                 type="button"
                                 onClick={() => setAvatarTierTab(tier.id)}
-                                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                                className={`min-w-[44px] px-2.5 min-h-[40px] sm:min-h-[26px] rounded-lg text-[10px] font-bold transition-all ${
                                   avatarTierTab === tier.id
                                     ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
                                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -679,7 +679,7 @@ function AuthProfileModalContent({
                         )}
                         <button
                           type="submit"
-                          className="ml-auto px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all"
+                          className="ml-auto px-5 min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all"
                         >
                           Save Changes
                         </button>
@@ -1145,20 +1145,22 @@ function AuthProfileModalContent({
                     <div>
                       <input
                         type="text"
+                        autoComplete="username"
                         placeholder="Username"
                         value={authUsername}
                         onChange={(e) => setAuthUsername(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                        className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base sm:text-xs font-bold"
                       />
                     </div>
 
                     <div>
                       <input
                         type="password"
+                        inputMode="numeric"
                         placeholder="PIN (e.g. 1234)"
                         value={authPin}
                         onChange={(e) => setAuthPin(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                        className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base sm:text-xs font-bold"
                       />
                     </div>
 
@@ -1170,7 +1172,7 @@ function AuthProfileModalContent({
                         <select
                           value={authRole}
                           onChange={(e) => setAuthRole(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                          className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base sm:text-xs font-bold"
                         >
                           <option value="kids">Kids Discovery</option>
                           <option value="medium">Intermediate</option>

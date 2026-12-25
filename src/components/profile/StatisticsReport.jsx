@@ -16,6 +16,7 @@ export default function StatisticsReport({
 }) {
   const [selectedModeFilter, setSelectedModeFilter] = useState(initialModeFilter); // 'all' | 'medium' | 'hard' | 'kids'
   const [activeChartTab, setActiveChartTab] = useState('speed'); // 'speed' | 'accuracy'
+  const [selectedBarIndex, setSelectedBarIndex] = useState(null);
   const [todayDateLabel] = useState(() => new Date().toLocaleDateString());
 
   const rawStats = useMemo(() => {
@@ -67,7 +68,7 @@ export default function StatisticsReport({
           <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Show statistics for:</span>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 overflow-x-auto scroll-touch scrollbar-none pb-1 sm:pb-0 w-full sm:w-auto">
           {[
             { id: 'all', label: 'All Modes' },
             { id: 'medium', label: 'Intermediate' },
@@ -78,7 +79,7 @@ export default function StatisticsReport({
               key={m.id}
               type="button"
               onClick={() => setSelectedModeFilter(m.id)}
-              className={`px-3 py-1 rounded-xl font-bold transition-all ${
+              className={`px-3 min-h-[40px] sm:min-h-[30px] rounded-xl font-bold whitespace-nowrap shrink-0 transition-all ${
                 selectedModeFilter === m.id
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
@@ -260,11 +261,14 @@ export default function StatisticsReport({
       {/* SECTION 4: PROGRESSION TIMELINE TABS (Speed vs Accuracy) */}
       <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => setActiveChartTab('speed')}
-              className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
+              onClick={() => {
+                setActiveChartTab('speed');
+                setSelectedBarIndex(null);
+              }}
+              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-xl font-bold text-xs transition-all ${
                 activeChartTab === 'speed'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
@@ -274,8 +278,11 @@ export default function StatisticsReport({
             </button>
             <button
               type="button"
-              onClick={() => setActiveChartTab('accuracy')}
-              className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
+              onClick={() => {
+                setActiveChartTab('accuracy');
+                setSelectedBarIndex(null);
+              }}
+              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-xl font-bold text-xs transition-all ${
                 activeChartTab === 'accuracy'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
@@ -285,8 +292,12 @@ export default function StatisticsReport({
             </button>
           </div>
 
-          <div className="text-xs font-semibold text-slate-500">
-            {activeChartTab === 'speed' ? 'Recent Speed Progression (WPM)' : 'Recent Accuracy Precision (%)'}
+          <div className="text-xs font-semibold text-slate-500 tabular-nums">
+            {selectedBarIndex !== null && chartPoints.slice(-20)[selectedBarIndex] !== undefined
+              ? `Selected Run #${selectedBarIndex + 1}: ${chartPoints.slice(-20)[selectedBarIndex]} ${activeChartTab === 'speed' ? 'WPM' : '%'}`
+              : activeChartTab === 'speed'
+              ? 'Recent Speed Progression (WPM)'
+              : 'Recent Accuracy Precision (%)'}
           </div>
         </div>
 
@@ -296,27 +307,41 @@ export default function StatisticsReport({
             <div className="flex items-end gap-1.5 h-28 w-full pt-4 px-2 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800">
               {chartPoints.slice(-20).map((val, idx) => {
                 const heightPct = Math.max(8, Math.min(100, Math.round((val / maxVal) * 100)));
+                const isSelected = selectedBarIndex === idx;
                 return (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-1 group relative">
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setSelectedBarIndex(isSelected ? null : idx)}
+                    aria-label={`Session ${idx + 1}: ${val} ${activeChartTab === 'speed' ? 'WPM' : '%'}`}
+                    className="flex-1 h-full flex flex-col justify-end items-center gap-1 group relative focus:outline-none"
+                  >
                     {/* Tooltip */}
-                    <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[10px] font-mono px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-10">
+                    <div
+                      className={`absolute -top-7 transition-opacity bg-slate-900 text-white text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-10 ${
+                        isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      }`}
+                    >
                       {val} {activeChartTab === 'speed' ? 'WPM' : '%'}
                     </div>
 
                     <div
                       style={{ height: `${heightPct}%` }}
                       className={`w-full rounded-t-md transition-all ${
+                        isSelected ? 'ring-2 ring-slate-900 dark:ring-white ' : ''
+                      }${
                         activeChartTab === 'speed'
                           ? 'bg-blue-500 hover:bg-blue-400 group-hover:brightness-110'
                           : 'bg-emerald-500 hover:bg-emerald-400 group-hover:brightness-110'
                       }`}
                     />
-                  </div>
+                  </button>
                 );
               })}
             </div>
             <div className="flex justify-between text-[10px] text-slate-400 px-1 font-mono">
               <span>Earlier runs</span>
+              <span>Tap any bar to inspect</span>
               <span>Latest session</span>
             </div>
           </div>
@@ -367,8 +392,48 @@ export default function StatisticsReport({
             <span className="text-[10px] text-slate-400">Verified session history</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          {/* Stacked Mobile Session Cards */}
+          <div className="sm:hidden space-y-2.5">
+            {recentLogs.map((log) => (
+              <div
+                key={log.id}
+                className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                    {new Date(log.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
+                    {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] uppercase font-bold ${
+                    log.mode === 'hard' ? 'bg-slate-800 text-sky-400' :
+                    log.mode === 'kids' ? 'bg-amber-100 dark:bg-amber-950 text-amber-600' :
+                    'bg-blue-100 dark:bg-blue-950 text-blue-600'
+                  }`}>
+                    {log.mode === 'hard' ? 'Pro' : log.mode === 'kids' ? 'Kids' : 'Inter'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                  <div>
+                    <span className="block text-[10px] font-sans text-slate-400">Net / Raw</span>
+                    <strong className="text-blue-600 dark:text-blue-400">{log.netWpm}</strong>
+                    <span className="text-slate-400"> / {log.rawWpm || log.netWpm}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-sans text-slate-400">Accuracy</span>
+                    <strong className="text-emerald-600 dark:text-emerald-400">{log.accuracy}%</strong>
+                  </div>
+                  <div className="text-right">
+                    <span className="block text-[10px] font-sans text-slate-400">Duration</span>
+                    <strong className="text-slate-700 dark:text-slate-300">{log.durationSeconds}s</strong>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Aligned Desktop Table */}
+          <div className="hidden sm:block overflow-x-auto scroll-touch">
+            <table className="w-full text-left text-xs tabular-nums">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] uppercase font-bold text-slate-400">
                   <th className="pb-2">Date / Time</th>

@@ -83,15 +83,15 @@ function StatisticsDashboardModalContent({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm select-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+          exit={{ opacity: 0, scale: 0.96, y: 16 }}
+          className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden"
         >
           {/* Header */}
-          <div className="flex flex-col gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
+          <div className="flex flex-col gap-3 px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold shadow-xs ${
@@ -110,15 +110,15 @@ function StatisticsDashboardModalContent({
                   )}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
                       {activeSectionTab === 'kids'
                         ? 'Kids Discovery Dashboard'
                         : activeSectionTab === 'hard'
                         ? 'Pro Developer Telemetry'
                         : 'Intermediate Typing Dashboard'}
                     </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 whitespace-nowrap shrink-0">
                       Isolated Telemetry
                     </span>
                   </div>
@@ -146,8 +146,9 @@ function StatisticsDashboardModalContent({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
                   title="Close Dashboard"
+                  aria-label="Close Dashboard"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -155,8 +156,8 @@ function StatisticsDashboardModalContent({
             </div>
 
             {/* Section Switcher Tabs within Dashboard */}
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800 overflow-x-auto scroll-touch scrollbar-none pb-1 sm:pb-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 hidden sm:inline shrink-0">
                 Section View:
               </span>
               {[
@@ -171,7 +172,7 @@ function StatisticsDashboardModalContent({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveSectionTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                    className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
                       isActive
                         ? `${tab.activeColor} shadow-xs`
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
@@ -186,7 +187,7 @@ function StatisticsDashboardModalContent({
           </div>
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
             {activeSectionTab === 'kids' ? (
               <KidsDashboardView
                 activeUser={activeUser}
@@ -209,16 +210,16 @@ function StatisticsDashboardModalContent({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between text-xs text-slate-500">
+          <div className="px-4 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>All sessions securely tracked locally with zero server latency</span>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-xs active:scale-95 transition-all"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-xs active:scale-95 transition-all"
             >
               Back to Typing
             </button>
