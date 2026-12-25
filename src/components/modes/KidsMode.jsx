@@ -24,7 +24,6 @@ import {
   CloudRain,
   Palette,
   Layers,
-  Sparkles,
   Heart,
   Train,
   Car,
@@ -524,7 +523,7 @@ export default function KidsMode({
               className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-extrabold bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 shadow-sm transition-all active:scale-95"
               title="Open Kids Discovery Stars & Sticker Dashboard"
             >
-              <Sparkles className="w-4 h-4 text-amber-500" />
+              <Star className="w-4 h-4 text-amber-500" />
               <span>Dashboard</span>
             </button>
           )}
@@ -563,7 +562,8 @@ export default function KidsMode({
             }`}
             title="Toggle between Female and Male voice"
           >
-            <span>{voiceGender === 'female' ? '👩 Voice' : '👨 Voice'}</span>
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>{voiceGender === 'female' ? 'Female Voice' : 'Male Voice'}</span>
           </button>
 
           {/* Prominent Learning Hints Enable / Disable Toggle Switch */}

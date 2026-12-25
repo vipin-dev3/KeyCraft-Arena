@@ -21,7 +21,9 @@ import {
   Binary,
   Copy,
   Check,
-  WrapText
+  WrapText,
+  Terminal,
+  Moon
 } from 'lucide-react';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
@@ -46,7 +48,8 @@ const IDE_THEMES = {
   vscode: {
     id: 'vscode',
     name: 'VS Code Dark Modern',
-    icon: '💻',
+    icon: Code,
+    swatch: 'bg-sky-500',
     canvasBg: 'bg-[#0d1117]',
     canvasBorder: 'border-[#30363d]',
     untyped: 'text-[#6e7681]',
@@ -67,7 +70,8 @@ const IDE_THEMES = {
   matrix: {
     id: 'matrix',
     name: 'Matrix Phosphor',
-    icon: '🟢',
+    icon: Terminal,
+    swatch: 'bg-emerald-500',
     canvasBg: 'bg-[#040a05]',
     canvasBorder: 'border-[#166534]',
     untyped: 'text-[#14532d]',
@@ -88,7 +92,8 @@ const IDE_THEMES = {
   dracula: {
     id: 'dracula',
     name: 'Dracula Night',
-    icon: '🧛',
+    icon: Moon,
+    swatch: 'bg-purple-500',
     canvasBg: 'bg-[#1e1e2e]',
     canvasBorder: 'border-[#313244]',
     untyped: 'text-[#585b70]',
@@ -109,7 +114,8 @@ const IDE_THEMES = {
   paperwhite: {
     id: 'paperwhite',
     name: 'Paperwhite Editorial',
-    icon: '📄',
+    icon: FileText,
+    swatch: 'bg-slate-400',
     canvasBg: 'bg-[#fcfbf9]',
     canvasBorder: 'border-[#e2e8f0]',
     untyped: 'text-[#94a3b8]',
@@ -780,7 +786,7 @@ export default function HardMode({
               )}
               <div>
                 <strong className="block text-sm">
-                  {stats.accuracy >= 98 ? '🏆 Strict 98% Accuracy Gate Cleared!' : '⚠️ Strict 98% Accuracy Gate Violated'}
+                  {stats.accuracy >= 98 ? 'Strict 98% Accuracy Gate Cleared' : 'Strict 98% Accuracy Gate Violated'}
                 </strong>
                 <span className="text-xs opacity-90">
                   {stats.accuracy >= 98
@@ -1062,7 +1068,9 @@ export default function HardMode({
               <span>Theme:</span>
             </span>
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              {Object.values(IDE_THEMES).map(t => (
+              {Object.values(IDE_THEMES).map(t => {
+                const ThemeIcon = t.icon;
+                return (
                 <button
                   key={t.id}
                   type="button"
@@ -1070,17 +1078,18 @@ export default function HardMode({
                     setIdeTheme(t.id);
                     try { localStorage.setItem('keycraft_pro_ide_theme', t.id); } catch {}
                   }}
-                  className={`min-w-[44px] px-2.5 min-h-[40px] sm:min-h-[28px] rounded-lg text-[11px] font-bold flex items-center justify-center transition-all ${
+                  className={`min-w-[44px] px-2.5 min-h-[40px] sm:min-h-[28px] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
                     ideTheme === t.id
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   title={t.name}
                 >
-                  <span className="mr-1">{t.icon}</span>
+                  <ThemeIcon className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">{t.name.split(' ')[0]}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
 

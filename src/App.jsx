@@ -16,6 +16,7 @@ import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { Zap } from 'lucide-react';
 import LoadingScreen from './components/common/LoadingScreen';
 
 // Robust Error Boundary to prevent full screen whiteouts
@@ -38,8 +39,8 @@ export class ErrorBoundary extends Component {
       return (
         <div className="min-h-[100dvh] bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center select-none">
           <div className="p-8 max-w-lg bg-slate-850 rounded-3xl border border-slate-700 shadow-2xl space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-2xl">
-              ⚡
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
+              <Zap className="w-7 h-7" />
             </div>
             <h2 className="text-xl font-bold tracking-tight">Session Resumed</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -76,7 +77,7 @@ export class ErrorBoundary extends Component {
                 }}
                 className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black transition-all shadow-md active:scale-95"
               >
-                Return to Arena 🚀
+                Return to Arena
               </button>
             </div>
           </div>

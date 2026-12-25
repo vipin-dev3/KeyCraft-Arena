@@ -38,7 +38,7 @@ import {
   AlertTriangle,
   BarChart2,
   Target,
-  Sparkles,
+  Star,
   ChevronRight
 } from 'lucide-react';
 import { userAuth, THEME_PALETTES, AVATAR_COLLECTIONS, ALL_AVATARS } from '../../utils/userAuth';
@@ -582,7 +582,7 @@ function AuthProfileModalContent({
 
                         <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
                           <div className="flex items-center gap-1.5 text-slate-400 text-[11px] font-bold mb-1">
-                            <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                            <Star className="w-3.5 h-3.5 text-rose-500" />
                             <span>Kids Solved</span>
                           </div>
                           <span className="text-xl font-mono font-black text-slate-900 dark:text-white">
@@ -863,7 +863,8 @@ function AuthProfileModalContent({
                     >
                       <div>
                         <strong className="block text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>👩</span> Female Voice (Warm & Clear)
+                          <Volume2 className="w-3.5 h-3.5 text-pink-500" />
+                          <span>Female Voice (Warm & Clear)</span>
                         </strong>
                         <span className="text-[11px] text-slate-500 mt-0.5 block">
                           Melodic, encouraging tone tailored for phonics & early learning
@@ -888,7 +889,8 @@ function AuthProfileModalContent({
                     >
                       <div>
                         <strong className="block text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>👨</span> Male Voice (Direct & Deep)
+                          <Volume2 className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Male Voice (Direct & Deep)</span>
                         </strong>
                         <span className="text-[11px] text-slate-500 mt-0.5 block">
                           Calm, articulate voice suited for spelling and speed drills

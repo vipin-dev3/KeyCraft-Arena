@@ -29,7 +29,7 @@ import {
   Database,
   GitBranch,
   BookOpen,
-  Sparkles
+  Star
 } from 'lucide-react';
 import StatisticsReport from '../profile/StatisticsReport';
 import KidsDashboardView from '../profile/KidsDashboardView';
@@ -102,7 +102,7 @@ function StatisticsDashboardModalContent({
                     : 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
                 }`}>
                   {activeSectionTab === 'kids' ? (
-                    <Sparkles className="w-5 h-5" />
+                    <Star className="w-5 h-5" />
                   ) : activeSectionTab === 'hard' ? (
                     <Terminal className="w-5 h-5" />
                   ) : (

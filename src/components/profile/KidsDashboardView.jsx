@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import {
   Star,
-  Sparkles,
   Award,
   BookOpen,
   Heart,
@@ -17,7 +16,16 @@ import {
   Gamepad2,
   Bird,
   Fish,
-  Zap
+  Zap,
+  Crown,
+  Compass,
+  Palette,
+  Type,
+  Volume2,
+  Hash,
+  Grid,
+  Calculator,
+  Layers
 } from 'lucide-react';
 import {
   getStoredStats,
@@ -78,14 +86,15 @@ export default function KidsDashboardView({
   // Level classification based on words
   const explorerRank =
     wordsMastered >= 30
-      ? { title: 'Cosmic Word Master', icon: '👑', color: 'text-amber-500' }
+      ? { title: 'Cosmic Word Master', Icon: Crown, color: 'text-amber-500' }
       : wordsMastered >= 15
-      ? { title: 'Island Trailblazer', icon: '🏝️', color: 'text-emerald-500' }
+      ? { title: 'Island Trailblazer', Icon: Compass, color: 'text-emerald-500' }
       : wordsMastered >= 5
-      ? { title: 'Curious Word Speller', icon: '🌟', color: 'text-blue-500' }
+      ? { title: 'Curious Word Speller', Icon: Star, color: 'text-blue-500' }
       : wordsMastered >= 1
-      ? { title: 'Junior Word Scout', icon: '🐾', color: 'text-amber-600' }
-      : { title: 'New Explorer', icon: '🌱', color: 'text-emerald-600' };
+      ? { title: 'Junior Word Scout', Icon: Award, color: 'text-amber-600' }
+      : { title: 'New Explorer', Icon: BookOpen, color: 'text-emerald-600' };
+  const RankIcon = explorerRank.Icon;
 
   return (
     <div className="space-y-6 select-none font-kids text-slate-800 dark:text-slate-100">
@@ -109,8 +118,8 @@ export default function KidsDashboardView({
             </div>
 
             <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
-              <span className="text-sm font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                <span>{explorerRank.icon}</span>
+              <span className="text-sm font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                <RankIcon className="w-4 h-4 shrink-0" />
                 <span>{explorerRank.title}</span>
               </span>
               <span className="text-amber-700 dark:text-amber-400">•</span>
@@ -193,7 +202,7 @@ export default function KidsDashboardView({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <span>🎨</span>
+              <Palette className="w-5 h-5 text-amber-500" />
               <span>Collectible Stickers Showcase</span>
             </h3>
             <p className="text-xs text-slate-500">
@@ -205,9 +214,9 @@ export default function KidsDashboardView({
             <button
               type="button"
               onClick={onOpenStickerAlbum}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs shadow-xs transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] sm:min-h-[34px] rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs shadow-xs transition-all active:scale-95"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Palette className="w-3.5 h-3.5" />
               <span>Open Sticker Canvas Album</span>
             </button>
           )}
@@ -244,36 +253,41 @@ export default function KidsDashboardView({
       {/* 4. Mini-Games Exploration Progress */}
       <div className="p-5 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
         <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <span>🎮</span>
+          <Gamepad2 className="w-5 h-5 text-blue-500" />
           <span>Kids Discovery Mini-Games Included</span>
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           {[
-            { title: 'A to Z Alphabets', desc: 'Voice phonics & animal letters', icon: '🔤', status: 'Active' },
-            { title: 'Spelling Bee', desc: 'Listen & type word challenges', icon: '🐝', status: 'Active' },
-            { title: 'Number Counting', desc: 'Interactive tap-to-count items', icon: '🔢', status: 'Active' },
-            { title: 'Times Tables (1-12)', desc: 'Visual array dot grids', icon: '✖️', status: 'Active' },
-            { title: 'Picture Math', desc: 'Visual addition & subtraction', icon: '➕', status: 'Active' },
-            { title: 'Word Builder', desc: 'Island levels & sticker canvas', icon: '🏝️', status: 'Active' },
-          ].map((game, i) => (
-            <div
-              key={i}
-              className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5"
-            >
-              <span className="text-lg">{game.icon}</span>
-              <div>
-                <div className="font-extrabold text-slate-800 dark:text-slate-200">{game.title}</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">{game.desc}</div>
+            { title: 'A to Z Alphabets', desc: 'Voice phonics & animal letters', Icon: Type, color: 'text-rose-500' },
+            { title: 'Spelling Bee', desc: 'Listen & type word challenges', Icon: Volume2, color: 'text-purple-500' },
+            { title: 'Number Counting', desc: 'Interactive tap-to-count items', Icon: Hash, color: 'text-blue-500' },
+            { title: 'Times Tables (1-12)', desc: 'Visual array dot grids', Icon: Grid, color: 'text-indigo-500' },
+            { title: 'Picture Math', desc: 'Visual addition & subtraction', Icon: Calculator, color: 'text-emerald-500' },
+            { title: 'Word Builder', desc: 'Island levels & sticker canvas', Icon: Layers, color: 'text-amber-500' },
+          ].map((game, i) => {
+            const GameIcon = game.Icon;
+            return (
+              <div
+                key={i}
+                className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5"
+              >
+                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                  <GameIcon className={`w-4 h-4 ${game.color}`} />
+                </div>
+                <div>
+                  <div className="font-extrabold text-slate-800 dark:text-slate-200">{game.title}</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">{game.desc}</div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* 5. Cheerful Encouragement Footer */}
       <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex items-center gap-3">
-        <span className="text-2xl">🎉</span>
+        <Trophy className="w-6 h-6 text-amber-500 shrink-0" />
         <p className="text-xs text-amber-900 dark:text-amber-200 font-bold">
           Awesome work! Every letter you type builds your spelling skills and unlocks new stickers for your album!
         </p>

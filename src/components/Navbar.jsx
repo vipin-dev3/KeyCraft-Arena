@@ -32,7 +32,7 @@ import {
   GitBranch,
   Swords,
   Globe,
-  Sparkles,
+  Star,
   Gauge,
   SlidersHorizontal,
   X
@@ -229,7 +229,7 @@ export default function Navbar({
                 title="View statistics dashboard"
               >
                 {currentMode === 'kids' ? (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <Star className="w-3.5 h-3.5 text-amber-600" />
                 ) : (
                   <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
                 )}
@@ -347,7 +347,7 @@ export default function Navbar({
               onClick={onOpenStats}
               className="flex-1 min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-950/40 px-1"
             >
-              {currentMode === 'kids' ? <Sparkles className="w-4 h-4 text-amber-500" /> : <BarChart2 className="w-4 h-4" />}
+              {currentMode === 'kids' ? <Star className="w-4 h-4 text-amber-500" /> : <BarChart2 className="w-4 h-4" />}
               <span>Dashboard</span>
             </button>
 

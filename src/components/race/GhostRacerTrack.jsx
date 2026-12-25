@@ -13,7 +13,7 @@ const RACER_AVATARS = [
 ];
 
 const GHOST_AVATARS = [
-  { id: 'bot', emoji: '🤖', label: 'Cyber AI Bot' },
+  { id: 'bot', emoji: '🤖', label: 'Cyber Bot' },
   { id: 'ghost', emoji: '👻', label: 'Phantom Ghost' },
   { id: 'lightning', emoji: '⚡', label: 'Volt Spark' },
   { id: 'alien', emoji: '👾', label: 'Bug Hunter' },
