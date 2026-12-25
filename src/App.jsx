@@ -15,7 +15,7 @@ import soundEngine from './utils/soundEngine';
 import userAuth, { THEME_PALETTES } from './utils/userAuth';
 import { getUnlockedBadges } from './utils/storage';
 import { getSavedLanguage, saveLanguage } from './data/multilingualContent';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import LoadingScreen from './components/common/LoadingScreen';
 
 // Robust Error Boundary to prevent full screen whiteouts
@@ -36,7 +36,7 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="min-h-[100dvh] bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center select-none">
           <div className="p-8 max-w-lg bg-slate-850 rounded-3xl border border-slate-700 shadow-2xl space-y-4">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-2xl">
               ⚡
@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component {
                   } catch {}
                   window.location.href = '/';
                 }}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition-all text-slate-300"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition-all text-slate-300"
               >
                 Clear Cache & Restart
               </button>
@@ -74,7 +74,7 @@ export class ErrorBoundary extends Component {
                   if (this.props.onReset) this.props.onReset();
                   window.location.reload();
                 }}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black transition-all shadow-md active:scale-95"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black transition-all shadow-md active:scale-95"
               >
                 Return to Arena 🚀
               </button>
@@ -372,14 +372,34 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
   }, []);
 
-  // Sync dark mode class to root document element
+  // Sync dark mode class and theme-color / root canvas background to prevent overscroll flashes
   useEffect(() => {
+    const hardTheme = THEME_PALETTES.hard?.find((t) => t.id === activeUser?.themes?.hard) || THEME_PALETTES.hard?.[0];
+    const effectiveDark =
+      isDarkMode ||
+      (currentView === 'game' && currentMode === 'hard' && Boolean(hardTheme?.isDark));
+
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [isDarkMode]);
+
+    const bgHex =
+      currentView === 'game' && currentMode === 'kids'
+        ? '#FFFDF5'
+        : effectiveDark
+        ? '#020617'
+        : '#F8FAFC';
+
+    document.documentElement.style.backgroundColor = bgHex;
+    document.body.style.backgroundColor = bgHex;
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', bgHex);
+    }
+  }, [isDarkMode, currentView, currentMode, activeUser]);
 
   const handleInstallApp = async () => {
     soundEngine.playKeyClick('enter');
@@ -428,25 +448,27 @@ export default function App() {
   // If user explicitly opened registration layout
   if (isRegisteringNewUser) {
     return (
-      <ErrorBoundary onReset={() => setIsRegisteringNewUser(false)}>
-        <RegistrationLayout
-          onRegistered={handleUserRegistered}
-          onCancel={handleCancelRegistration}
-          initialRole={registrationInitialRole}
-        />
-      </ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <ErrorBoundary onReset={() => setIsRegisteringNewUser(false)}>
+          <RegistrationLayout
+            onRegistered={handleUserRegistered}
+            onCancel={handleCancelRegistration}
+            initialRole={registrationInitialRole}
+          />
+        </ErrorBoundary>
+      </MotionConfig>
     );
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {isLoading && (
           <LoadingScreen onFinished={() => setIsLoading(false)} />
         )}
       </AnimatePresence>
 
-      <div className={`min-h-screen flex flex-col transition-colors duration-300 ${currentView === 'home' ? '' : getThemeWrapperClass()}`}>
+      <div className={`min-h-[100dvh] flex flex-col overflow-x-clip transition-colors duration-300 ${currentView === 'home' ? '' : getThemeWrapperClass()}`}>
       {currentView === 'home' ? (
         /* HOMEPAGE - Primary Landing with Tier Selection (Kids, Medium, Pro) */
         <HomePage
@@ -510,7 +532,7 @@ export default function App() {
 
           {/* Active Mode Gameplay Canvas with Crash Protection */}
           <ErrorBoundary onReset={handleNavigateHome}>
-            <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-12 flex flex-col justify-start pt-2 sm:pt-4 relative z-10">
+            <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 flex flex-col justify-start pt-2 sm:pt-4 relative z-10">
               {currentMode === 'kids' && (
                 <KidsMode
                   customContent={customContentMap.kids}
@@ -610,6 +632,6 @@ export default function App() {
         onContinueAsUser={handleContinueAsUser}
       />
     </div>
-    </>
+    </MotionConfig>
   );
 }

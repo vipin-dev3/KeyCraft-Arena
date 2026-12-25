@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/jpeg" href="./logo.jpg" />
     <link rel="apple-touch-icon" href="./logo.jpg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>KeyCraft Arena — Multi-Tier Adaptive Typing</title>
     <meta name="description" content="A polished multi-tier typing web application that dynamically adapts its mechanics, visual theme, and audio-visual feedback across Kids, Youth, and Adult skill modes." />
     <!-- Progressive Web App Support -->
     <link rel="manifest" href="./manifest.json" />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="KeyCraft" />
@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="min-h-screen antialiased transition-colors duration-300">
+  <body class="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased transition-colors duration-300">
     <div id="root">
-      <div style="position:fixed;inset:0;background:#020617;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#ffffff;z-index:9999;">
+      <div style="position:fixed;inset:0;background:#020617;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:Inter,system-ui,sans-serif;color:#ffffff;z-index:9999;">
         <div style="position:relative;margin-bottom:20px;">
           <div style="position:absolute;inset:-8px;background:rgba(59,130,246,0.3);border-radius:9999px;filter:blur(16px);animation:pulse 2s infinite;"></div>
           <img src="./logo.jpg" alt="KeyCraft Arena" style="position:relative;width:112px;height:112px;border-radius:9999px;object-fit:cover;box-shadow:0 0 35px rgba(37,99,235,0.4);border:2px solid rgba(56,189,248,0.5);" />

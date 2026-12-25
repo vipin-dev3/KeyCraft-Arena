@@ -6,16 +6,88 @@
   * {
     box-sizing: border-box;
   }
-  
-  html, body {
+
+  html,
+  body {
     margin: 0;
     padding: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
+    min-height: 100svh;
+    min-height: 100dvh;
+    overflow-x: clip;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
   }
+
+  html.dark,
+  html.dark body {
+    background-color: #020617;
+    color: #f8fafc;
+  }
+
+  /* Prevent unwanted mobile browser auto-zoom on form controls */
+  @media (max-width: 639px) {
+    input:not([type='range']):not([type='checkbox']):not([type='radio']),
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  /* Accessible visible focus rings for keyboard and switch navigation */
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  html.dark :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #38bdf8;
+  }
+}
+
+/* Fluid typography & safe-area utilities */
+.text-fluid-display {
+  font-size: clamp(1.75rem, 1.25rem + 2.5vw, 3rem);
+  line-height: 1.1;
+}
+
+.text-fluid-title {
+  font-size: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+  line-height: 1.25;
+}
+
+.text-fluid-body {
+  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  line-height: 1.6;
+}
+
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-top {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
+.safe-bottom {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.safe-x {
+  padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
 }
 
 /* Caret blinking and smooth gliding */
@@ -46,33 +118,51 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
+  background: rgba(148, 163, 184, 0.55);
 }
 
 /* Interactive keyboard key cap styles */
 .key-cap {
-  transition: all 0.08s ease;
+  transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
   user-select: none;
 }
 
-.key-cap:active, .key-cap-active {
+.key-cap:active,
+.key-cap-active {
   transform: translateY(2px) scale(0.97);
 }
 
 /* Glassmorphism helpers */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 .dark .glass-panel {
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* Respect user motion sensitivity globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .caret-smooth {
+    animation: none;
+    opacity: 1;
+  }
 }
