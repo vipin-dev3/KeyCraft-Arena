@@ -59,43 +59,45 @@ export default function GhostRacerTrack({
   const activeGhostAvatars = availableGhostAvatars || GHOST_AVATARS;
 
   return (
-    <div className="w-full p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none">
+    <div className="w-full p-3.5 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden select-none">
       {/* Race Status Header */}
-      <div className="flex flex-wrap items-center justify-between text-xs font-bold text-slate-500 mb-2 gap-2">
-        <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-amber-500" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-bold text-slate-500 mb-2.5 gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Zap className="w-4 h-4 text-amber-500 shrink-0" />
           <span className="text-slate-900 dark:text-white uppercase tracking-wider font-extrabold text-[11px]">
             Ghost Pacer Duel
           </span>
           <span className="text-slate-300 dark:text-slate-700">•</span>
-          <span className={isPlayerLeading ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-amber-600 font-extrabold'}>
+          <span className={`tabular-nums font-extrabold ${isPlayerLeading ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'}`}>
             {isStarted ? (isPlayerLeading ? `+${leadDiff}% Ahead` : `${leadDiff}% Behind`) : 'Ready to Sprint'}
           </span>
         </div>
 
         {/* Speed presets chips */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] uppercase font-bold text-slate-400 mr-1 hidden sm:inline">Pacer:</span>
+        <div className="flex items-center gap-1.5 overflow-x-auto scroll-touch scrollbar-none pb-1 sm:pb-0 w-full sm:w-auto">
+          <span className="text-[10px] uppercase font-bold text-slate-400 mr-1 hidden sm:inline shrink-0">Pacer:</span>
 
           {/* Stepper for fine-tuning target WPM between 10 and 100 */}
-          <div className="flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
             <button
               type="button"
               onClick={() => onSelectGhostWpm(Math.max(10, ghostWpm - 5))}
               disabled={ghostWpm <= 10}
-              className="px-1.5 py-0.5 text-[10px] font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded disabled:opacity-30 transition-all cursor-pointer"
+              aria-label="Decrease ghost pacer WPM"
+              className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition-all cursor-pointer"
               title="Decrease target WPM (Min 10)"
             >
               -
             </button>
-            <span className="px-1.5 text-[10px] font-mono font-bold text-slate-800 dark:text-slate-200">
+            <span className="px-2 text-[11px] font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
               {ghostWpm}
             </span>
             <button
               type="button"
               onClick={() => onSelectGhostWpm(Math.min(100, ghostWpm + 5))}
               disabled={ghostWpm >= 100}
-              className="px-1.5 py-0.5 text-[10px] font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded disabled:opacity-30 transition-all cursor-pointer"
+              aria-label="Increase ghost pacer WPM"
+              className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition-all cursor-pointer"
               title="Increase target WPM (Max 100)"
             >
               +
@@ -109,7 +111,7 @@ export default function GhostRacerTrack({
                 key={preset.label}
                 type="button"
                 onClick={() => onSelectGhostWpm(preset.wpm)}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-all active:scale-95 ${
+                className={`px-3 min-h-[40px] sm:min-h-[28px] rounded-lg text-[10px] font-extrabold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
                   isSelected
                     ? 'bg-amber-400 text-slate-950 shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
@@ -125,7 +127,8 @@ export default function GhostRacerTrack({
           <button
             type="button"
             onClick={() => setShowAvatarPicker(!showAvatarPicker)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-[11px] flex items-center gap-0.5"
+            aria-label="Choose Racer Avatars"
+            className="min-w-[36px] min-h-[32px] px-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-xs flex items-center justify-center gap-0.5 shrink-0"
             title="Choose Racer Avatars"
           >
             <span>{playerAvatar}</span>
@@ -174,7 +177,7 @@ export default function GhostRacerTrack({
                     onClick={() => {
                       onChangeGhostAvatar(gav.emoji);
                     }}
-                    className={`w-7 h-7 rounded-xl flex items-center justify-center text-sm transition-all ${
+                    className={`min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] rounded-xl flex items-center justify-center text-sm transition-all ${
                       ghostAvatar === gav.emoji ? 'bg-slate-700 text-white shadow-xs' : 'hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                     title={gav.label}
@@ -189,12 +192,12 @@ export default function GhostRacerTrack({
       </AnimatePresence>
 
       {/* Live Track Header stats */}
-      <div className="flex items-center justify-between text-[11px] mb-1.5 px-1">
-        <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1">
+      <div className="flex items-center justify-between text-[11px] mb-1.5 px-1 tabular-nums">
+        <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1 truncate mr-2">
           <span>{playerAvatar}</span>
-          <span>{playerName}: {playerWpm} WPM</span>
+          <span className="truncate">{playerName}: {playerWpm} WPM</span>
         </span>
-        <span className="text-slate-400 flex items-center gap-1">
+        <span className="text-slate-400 flex items-center gap-1 shrink-0">
           <span>{ghostAvatar}</span>
           <span>Target Pacer: {ghostWpm} WPM</span>
         </span>

@@ -96,7 +96,7 @@ export default function PictureMathGame() {
                 nextProblem(mathMode, lvl.id);
                 soundEngine.playKeyClick('enter');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+              className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-black transition-all active:scale-95 ${
                 isSelected
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
@@ -123,7 +123,7 @@ export default function PictureMathGame() {
 
         {/* Operation Mode Selector: All / Addition / Subtraction */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center p-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
+          <div className="flex items-center flex-wrap p-1 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs gap-1">
             {[
               { id: 'mixed', label: 'Mixed (+ / −)' },
               { id: 'add', label: 'Addition (+)' },
@@ -136,7 +136,7 @@ export default function PictureMathGame() {
                   setMathMode(m.id);
                   nextProblem(m.id, selectedLevelId);
                 }}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 min-h-[40px] sm:min-h-[30px] rounded-xl text-xs font-bold transition-all ${
                   mathMode === m.id
                     ? 'bg-emerald-500 text-white font-black shadow-xs'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -150,7 +150,7 @@ export default function PictureMathGame() {
           <button
             type="button"
             onClick={nextProblem}
-            className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
+            className="min-w-[42px] min-h-[42px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
             title="New problem"
           >
             <RefreshCw className="w-4 h-4" />

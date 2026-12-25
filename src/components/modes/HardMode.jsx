@@ -18,7 +18,10 @@ import {
   ChevronRight,
   ChevronLeft,
   Palette,
-  Binary
+  Binary,
+  Copy,
+  Check,
+  WrapText
 } from 'lucide-react';
 import TelemetryDashboard from '../telemetry/TelemetryDashboard';
 import VirtualKeyboard from '../keyboard/VirtualKeyboard';
@@ -253,6 +256,8 @@ export default function HardMode({
   const [keyboardLayout, setKeyboardLayout] = useState(activeUser?.keyboardLayout || 'qwerty');
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [showKeyboard, setShowKeyboard] = useState(false);
+  const [wrapCodeLines, setWrapCodeLines] = useState(true);
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
 
   // Ghost Racer Setup (Pro Speeds: 80, 100, 120, 140 WPM)
   const PRO_SPEED_PRESETS = useMemo(() => [
@@ -843,15 +848,15 @@ export default function HardMode({
       </AnimatePresence>
 
       {/* Submode Navigation & Configuration Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto scroll-touch scrollbar-none w-full sm:w-auto">
           <button
             type="button"
             onClick={() => {
               setSubMode('code');
               restartRun(null, { subMode: 'code' });
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-lg font-bold whitespace-nowrap shrink-0 transition-all ${
               subMode === 'code'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
                 : 'hover:text-slate-900 dark:hover:text-white'
@@ -867,7 +872,7 @@ export default function HardMode({
               setSubMode('symbols');
               restartRun(null, { subMode: 'symbols' });
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-lg font-bold whitespace-nowrap shrink-0 transition-all ${
               subMode === 'symbols'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
                 : 'hover:text-slate-900 dark:hover:text-white'
@@ -883,7 +888,7 @@ export default function HardMode({
               setSubMode('timed');
               restartRun(null, { subMode: 'timed' });
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-lg font-bold whitespace-nowrap shrink-0 transition-all ${
               subMode === 'timed'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
                 : 'hover:text-slate-900 dark:hover:text-white'
@@ -899,7 +904,7 @@ export default function HardMode({
               setSubMode('words');
               restartRun(null, { subMode: 'words' });
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-lg font-bold whitespace-nowrap shrink-0 transition-all ${
               subMode === 'words'
                 ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-900 shadow-sm'
                 : 'hover:text-slate-900 dark:hover:text-white'
@@ -911,9 +916,9 @@ export default function HardMode({
         </div>
 
         {/* Submode Contextual Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
           {subMode === 'timed' && (
-            <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap">
               {[10, 15, 30, 60].map(duration => (
                 <button
                   key={duration}
@@ -922,7 +927,7 @@ export default function HardMode({
                     setTimedDuration(duration);
                     restartRun(null, { timedDuration: duration });
                   }}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all ${
+                  className={`px-3 min-h-[40px] sm:min-h-[28px] rounded-lg font-bold text-[11px] whitespace-nowrap transition-all ${
                     timedDuration === duration
                       ? 'bg-sky-500 text-white dark:text-slate-900'
                       : 'hover:text-slate-900 dark:hover:text-white'
@@ -944,7 +949,7 @@ export default function HardMode({
                     setWordCountGoal(words);
                     restartRun(null, { wordCountGoal: words });
                   }}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all ${
+                  className={`px-3 min-h-[40px] sm:min-h-[28px] rounded-lg font-bold text-[11px] whitespace-nowrap transition-all ${
                     wordCountGoal === words
                       ? 'bg-sky-500 text-white dark:text-slate-900'
                       : 'hover:text-slate-900 dark:hover:text-white'
@@ -957,9 +962,9 @@ export default function HardMode({
           )}
 
           {subMode === 'code' && (
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap w-full">
               {/* Language Selector */}
-              <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px]">
+              <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] overflow-x-auto scroll-touch scrollbar-none max-w-full">
                 {PROGRAMMING_LANGUAGES.map(lang => (
                   <button
                     key={lang.id}
@@ -969,7 +974,7 @@ export default function HardMode({
                       setCodeIndex(0);
                       restartRun(null, { codeLangFilter: lang.id, codeIndex: 0 });
                     }}
-                    className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
+                    className={`min-w-[44px] px-3 min-h-[40px] sm:min-h-[28px] rounded-lg font-bold whitespace-nowrap shrink-0 flex items-center justify-center transition-all ${
                       codeLangFilter === lang.id
                         ? 'bg-sky-500 text-white dark:text-slate-900'
                         : 'hover:text-slate-900 dark:hover:text-white'
@@ -981,7 +986,7 @@ export default function HardMode({
               </div>
 
               {/* Snippet Switcher */}
-              <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => {
@@ -989,12 +994,12 @@ export default function HardMode({
                     setCodeIndex(nextIdx);
                     restartRun(null, { codeIndex: nextIdx });
                   }}
-                  className="p-0.5 hover:text-sky-500"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg hover:text-sky-500"
                   title="Previous Snippet"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
-                <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 max-w-[150px] truncate" title={snippetMeta.title}>
+                <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 max-w-[150px] truncate px-1" title={snippetMeta.title}>
                   {snippetMeta.title}
                 </span>
                 <button
@@ -1004,17 +1009,17 @@ export default function HardMode({
                     setCodeIndex(nextIdx);
                     restartRun(null, { codeIndex: nextIdx });
                   }}
-                  className="p-0.5 hover:text-sky-500"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg hover:text-sky-500"
                   title="Next Snippet"
                 >
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               </div>
             </div>
           )}
 
           {subMode === 'symbols' && (
-            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => {
@@ -1022,10 +1027,10 @@ export default function HardMode({
                   setSymbolIndex(nextIdx);
                   restartRun(null, { symbolIndex: nextIdx });
                 }}
-                className="p-0.5 hover:text-sky-500"
+                className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg hover:text-sky-500"
                 title="Previous Drill"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
               <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400">
                 Drill #{(symbolIndex % DEVELOPER_SYMBOLS_DRILLS.length) + 1} of {DEVELOPER_SYMBOLS_DRILLS.length}
@@ -1037,10 +1042,10 @@ export default function HardMode({
                   setSymbolIndex(nextIdx);
                   restartRun(null, { symbolIndex: nextIdx });
                 }}
-                className="p-0.5 hover:text-sky-500"
+                className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg hover:text-sky-500"
                 title="Next Drill"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
             </div>
           )}
@@ -1065,7 +1070,7 @@ export default function HardMode({
                     setIdeTheme(t.id);
                     try { localStorage.setItem('keycraft_pro_ide_theme', t.id); } catch {}
                   }}
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
+                  className={`min-w-[44px] px-2.5 min-h-[40px] sm:min-h-[28px] rounded-lg text-[11px] font-bold flex items-center justify-center transition-all ${
                     ideTheme === t.id
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -1095,7 +1100,7 @@ export default function HardMode({
                     setCaretStyle(c.id);
                     try { localStorage.setItem('keycraft_pro_caret', c.id); } catch {}
                   }}
-                  className={`px-2 py-0.5 rounded-lg transition-all ${
+                  className={`px-2.5 min-h-[40px] sm:min-h-[28px] rounded-lg whitespace-nowrap transition-all ${
                     caretStyle === c.id
                       ? 'bg-white dark:bg-slate-900 text-sky-500 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -1118,7 +1123,7 @@ export default function HardMode({
               setIsStrictAccuracy(next);
               try { localStorage.setItem('keycraft_pro_strict_accuracy', String(next)); } catch {}
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-bold text-[11px] transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[30px] rounded-xl border font-bold text-[11px] transition-all ${
               isStrictAccuracy
                 ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-amber-500'
@@ -1137,7 +1142,7 @@ export default function HardMode({
               setIsZenMode(next);
               try { localStorage.setItem('keycraft_pro_zen_mode', String(next)); } catch {}
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-bold text-[11px] transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[30px] rounded-xl border font-bold text-[11px] transition-all ${
               isZenMode
                 ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-indigo-500'
@@ -1152,7 +1157,7 @@ export default function HardMode({
           <button
             type="button"
             onClick={() => setSuddenDeath(!suddenDeath)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-bold text-[11px] transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[30px] rounded-xl border font-bold text-[11px] transition-all ${
               suddenDeath
                 ? 'bg-rose-500 text-white border-rose-600 shadow-xs animate-pulse'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-rose-500'
@@ -1194,16 +1199,16 @@ export default function HardMode({
       />
 
       {/* Telemetry Live Bar */}
-      <div className="flex flex-wrap items-center justify-between px-5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs gap-3">
-        <div className="flex items-center gap-5 flex-wrap">
-          <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs gap-3">
+        <div className="flex items-center gap-4 sm:gap-5 flex-wrap tabular-nums">
+          <div className="flex items-center gap-1.5">
             <span className="text-slate-400">WPM:</span>
             <span className="text-lg font-bold text-sky-600 dark:text-sky-400 font-mono">
               {stats.netWpm}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <span className="text-slate-400">ACC:</span>
             <span className={`text-lg font-bold font-mono ${
               stats.accuracy >= 98
@@ -1215,7 +1220,7 @@ export default function HardMode({
           </div>
 
           {subMode === 'timed' && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span className="text-slate-400">TIME:</span>
               <span className="text-lg font-bold text-slate-800 dark:text-slate-200 font-mono">
                 {timeLeft}s
@@ -1224,7 +1229,7 @@ export default function HardMode({
           )}
 
           {subMode === 'words' && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span className="text-slate-400">PROGRESS:</span>
               <span className="text-lg font-bold text-slate-800 dark:text-slate-200 font-mono">
                 {Math.round((inputIndex / targetText.length) * 100)}%
@@ -1251,11 +1256,12 @@ export default function HardMode({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleRetrySameSnippet}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
+            aria-label="Replay Same Snippet"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
             title="Replay Same Snippet (Tab / Esc)"
           >
             <RotateCcw className="w-4 h-4" />
@@ -1263,7 +1269,8 @@ export default function HardMode({
           <button
             type="button"
             onClick={() => setIsDrillOpen(true)}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
+            aria-label="Targeted Weak-Key Drill"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
             title="Targeted Weak-Key Drill"
           >
             <Target className="w-4 h-4 text-amber-500" />
@@ -1271,7 +1278,8 @@ export default function HardMode({
           <button
             type="button"
             onClick={() => setShowHeatmap(!showHeatmap)}
-            className={`p-1.5 rounded-lg transition-all ${showHeatmap ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/40' : 'text-slate-500'}`}
+            aria-label="Toggle error heatmap"
+            className={`min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-xl transition-all ${showHeatmap ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/40' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
             title="Toggle error heatmap on keyboard"
           >
             <Activity className="w-4 h-4" />
@@ -1279,7 +1287,8 @@ export default function HardMode({
           <button
             type="button"
             onClick={() => setShowKeyboard(!showKeyboard)}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
+            aria-label="Toggle virtual keyboard"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all"
             title="Toggle keyboard"
           >
             <Keyboard className="w-4 h-4" />
@@ -1290,8 +1299,8 @@ export default function HardMode({
       {/* Monospace Code / Prose Focus Canvas with IDE Header */}
       {!isStarted && (
         <div className="flex items-center justify-center -mb-1 select-none">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono font-bold animate-pulse shadow-xs">
-            <Keyboard className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-500 dark:text-sky-400 text-xs font-mono font-bold animate-pulse shadow-xs text-center">
+            <Keyboard className="w-3.5 h-3.5 shrink-0" />
             <span>Type on your physical keyboard or tap below to begin</span>
           </span>
         </div>
@@ -1301,11 +1310,12 @@ export default function HardMode({
         onClick={() => hiddenInputRef.current?.focus()}
         className={`relative w-full rounded-3xl overflow-hidden border shadow-2xl transition-colors duration-200 cursor-text ${activeTheme.canvasBg} ${activeTheme.canvasBorder}`}
       >
-        {/* Invisible input to capture soft keyboard on mobile / tablet */}
+        {/* Invisible input to capture soft keyboard on mobile / tablet without browser zoom */}
         <input
           ref={hiddenInputRef}
           type="text"
-          className="absolute opacity-0 pointer-events-none w-0 h-0"
+          inputMode="text"
+          className="absolute opacity-0 pointer-events-none w-px h-px text-base"
           aria-hidden="true"
           autoCapitalize="off"
           autoComplete="off"
@@ -1323,25 +1333,60 @@ export default function HardMode({
         />
 
         {/* Authentic IDE Top File Bar */}
-        <div className={`flex items-center justify-between px-5 py-2.5 border-b text-[11px] select-none ${activeTheme.headerBg}`}>
-          <div className="flex items-center gap-2 font-mono">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-            <span className="ml-2 font-bold opacity-80">
+        <div className={`flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b text-[11px] select-none ${activeTheme.headerBg}`}>
+          <div className="flex items-center gap-2 font-mono min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0" />
+            <span className="ml-1 font-bold opacity-85 truncate max-w-[165px] sm:max-w-none">
               {snippetMeta.title} • {snippetMeta.lang}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 opacity-60 font-mono text-[10px]">
-            <span>Ln {Math.max(1, (targetText.slice(0, inputIndex).match(/\n/g) || []).length + 1)}, Col {inputIndex + 1}</span>
-            <span>UTF-8</span>
-            <span>LF</span>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 font-mono text-[10px]">
+            <span className="opacity-70 tabular-nums">
+              Ln {Math.max(1, (targetText.slice(0, inputIndex).match(/\n/g) || []).length + 1)}, Col {inputIndex + 1}
+            </span>
+            <span className="hidden md:inline opacity-50">UTF-8</span>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setWrapCodeLines((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 min-h-[40px] sm:min-h-[26px] rounded-lg border border-slate-500/30 bg-slate-500/10 hover:bg-slate-500/20 font-bold text-[10px] transition-all"
+              title={wrapCodeLines ? 'Switch to horizontal code scrolling' : 'Wrap long lines'}
+            >
+              <WrapText className="w-3 h-3" />
+              <span>{wrapCodeLines ? 'Wrap' : 'Scroll'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (navigator.clipboard?.writeText) {
+                  navigator.clipboard.writeText(targetText).catch(() => {});
+                }
+                setCopiedSnippet(true);
+                setTimeout(() => setCopiedSnippet(false), 1800);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 min-h-[40px] sm:min-h-[26px] rounded-lg border border-slate-500/30 bg-slate-500/10 hover:bg-slate-500/20 font-bold text-[10px] transition-all"
+              title="Copy snippet text"
+            >
+              {copiedSnippet ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedSnippet ? 'Copied' : 'Copy'}</span>
+            </button>
           </div>
         </div>
 
         {/* Code Canvas Characters */}
-        <div className="p-7 sm:p-9 font-mono text-base sm:text-lg leading-relaxed whitespace-pre-wrap break-normal overflow-x-auto selection:bg-transparent min-h-[160px]">
+        <div
+          className={`p-5 sm:p-9 font-mono text-sm sm:text-lg leading-relaxed break-normal overflow-x-auto scroll-touch selection:bg-transparent min-h-[160px] ${
+            wrapCodeLines ? 'whitespace-pre-wrap' : 'whitespace-pre'
+          }`}
+        >
           {targetText.split('').map((char, idx) => {
             const isTyped = idx < inputIndex;
             const isCurrent = idx === inputIndex;

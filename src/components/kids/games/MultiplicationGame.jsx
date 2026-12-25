@@ -103,7 +103,7 @@ export default function MultiplicationGame() {
                 generateProblem();
                 soundEngine.playKeyClick('enter');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+              className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-black transition-all active:scale-95 ${
                 isSelected
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60'
@@ -127,7 +127,7 @@ export default function MultiplicationGame() {
             <button
               type="button"
               onClick={() => setShowVisualArray(!showVisualArray)}
-              className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+              className="px-2.5 min-h-[40px] sm:min-h-[28px] rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center"
             >
               {showVisualArray ? 'Hide Dot Array' : 'Show Dot Array'}
             </button>
@@ -141,7 +141,7 @@ export default function MultiplicationGame() {
         </div>
 
         {/* Scrollable Table Buttons */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto scroll-touch scrollbar-none">
           {MULTIPLICATION_TABLES.map((tableNum) => (
             <button
               key={tableNum}
@@ -151,7 +151,7 @@ export default function MultiplicationGame() {
                 setSelectedTable(tableNum);
                 generateProblem();
               }}
-              className={`px-3 py-1.5 rounded-xl font-black text-xs min-w-[40px] transition-all ${
+              className={`px-3 min-h-[42px] sm:min-h-[34px] rounded-xl font-black text-xs min-w-[44px] shrink-0 transition-all ${
                 selectedTable === tableNum
                   ? 'bg-blue-600 text-white shadow-xs scale-105'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-blue-50'
@@ -168,7 +168,7 @@ export default function MultiplicationGame() {
               setSelectedTable('mixed');
               generateProblem();
             }}
-            className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all ${
+            className={`px-3 min-h-[42px] sm:min-h-[34px] rounded-xl font-black text-xs shrink-0 transition-all ${
               selectedTable === 'mixed'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-purple-50'

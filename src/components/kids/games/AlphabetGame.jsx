@@ -435,7 +435,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
                 setCurrentIndex(0);
                 soundEngine.playKeyClick('enter');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+              className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-black transition-all active:scale-95 ${
                 isSelected
                   ? 'bg-amber-400 text-slate-950 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
@@ -464,7 +464,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
           <button
             type="button"
             onClick={speakCurrentWord}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition-all"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-w-[42px] min-h-[42px] sm:min-h-[34px] rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs active:scale-95 transition-all"
             title="Pronounce word"
           >
             <Volume2 className="w-4 h-4 text-blue-500" />
@@ -478,7 +478,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
               const randomIdx = Math.floor(Math.random() * filteredAlphabetItems.length);
               setCurrentIndex(randomIdx);
             }}
-            className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
+            className="min-w-[42px] min-h-[42px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
             title="Random letter"
           >
             <Shuffle className="w-4 h-4" />
@@ -592,7 +592,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
             soundEngine.playKeyClick('normal');
             setCurrentIndex((prev) => (prev - 1 + ALPHABET_DATA.length) % ALPHABET_DATA.length);
           }}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-black shadow-xs transition-all active:scale-95 text-slate-700 dark:text-slate-200"
+          className="flex items-center gap-1.5 px-4 min-h-[44px] sm:min-h-[38px] rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-black shadow-xs transition-all active:scale-95 text-slate-700 dark:text-slate-200"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Previous Letter</span>
@@ -604,7 +604,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
             soundEngine.playKeyClick('normal');
             setCurrentIndex((prev) => (prev + 1) % ALPHABET_DATA.length);
           }}
-          className="flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black shadow-xs transition-all active:scale-95"
+          className="flex items-center gap-1.5 px-5 min-h-[44px] sm:min-h-[38px] rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black shadow-xs transition-all active:scale-95"
         >
           <span>Next Letter</span>
           <ChevronRight className="w-4 h-4" />
@@ -612,7 +612,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
       </div>
 
       {/* A to Z Letter Scrubber Carousel at Bottom */}
-      <div className="w-full mt-6 p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-inner">
+      <div className="w-full mt-6 p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 overflow-x-auto scroll-touch scrollbar-none shadow-inner">
         <div className="flex items-center gap-1.5 min-w-max">
           {ALPHABET_DATA.map((item, idx) => {
             const isCurrent = idx === currentIndex;
@@ -624,7 +624,7 @@ export default function AlphabetGame({ onBack: _onBack = null }) {
                   soundEngine.playKeyClick('normal');
                   setCurrentIndex(idx);
                 }}
-                className={`w-8 h-8 rounded-xl font-black text-xs transition-all flex items-center justify-center ${
+                className={`w-10 h-10 sm:w-8 sm:h-8 rounded-xl font-black text-xs transition-all flex items-center justify-center ${
                   isCurrent
                     ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-500 scale-110 shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-amber-100 hover:text-slate-900'

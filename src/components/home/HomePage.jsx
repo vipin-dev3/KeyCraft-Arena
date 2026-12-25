@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Keyboard,
@@ -38,11 +38,14 @@ import {
   GitBranch,
   Swords,
   Download,
-  Globe
+  Globe,
+  Menu,
+  X
 } from 'lucide-react';
 import soundEngine from '../../utils/soundEngine';
 import { ALL_AVATARS } from '../../utils/userAuth';
 import { SUPPORTED_LANGUAGES } from '../../data/multilingualContent';
+import useIsMobile from '../../utils/useIsMobile';
 import logoImg from '../../assets/logo.jpg';
 
 const AVATAR_ICON_MAP = {
@@ -89,6 +92,9 @@ export default function HomePage({
   isDarkMode = false,
   onToggleDarkMode = () => {},
 }) {
+  const isMobile = useIsMobile();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const activeAvatarObj = ALL_AVATARS.find((a) => a.id === activeUser?.avatar);
   const AvatarIcon = AVATAR_ICON_MAP[activeAvatarObj?.icon] || User;
 
@@ -182,175 +188,208 @@ export default function HomePage({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col font-sans select-none bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="min-h-[100dvh] w-full flex flex-col overflow-x-clip font-sans select-none bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300 pb-20 md:pb-0">
       {/* Top Header / Bar */}
-      <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <header className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:pt-5 pb-3">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-3xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-md shadow-blue-500/20 border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center p-0.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl overflow-hidden shadow-md shadow-blue-500/20 border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center p-0.5 shrink-0">
               <img src={logoImg} alt="KeyCraft Arena Logo" className="w-full h-full object-cover rounded-xl" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white truncate">
                   KeyCraft Arena
                 </span>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                <span className="hidden xs:inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                   Adaptive Engine
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
                 Multi-Tier Interactive Typing Platform
               </p>
             </div>
           </div>
 
-          {/* User Status Pill & Utilities */}
-          <div className="flex items-center flex-wrap gap-2">
-            {activeUser ? (
-              <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
-                <button
-                  type="button"
-                  onClick={onOpenProfile}
-                  className="flex items-center gap-2 px-2.5 py-1 rounded-xl text-xs font-bold hover:bg-white dark:hover:bg-slate-750 transition-all text-slate-800 dark:text-slate-200"
-                  title="Edit profile & theme studio"
-                >
-                  <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
-                    <AvatarIcon className="w-4 h-4" />
-                  </div>
-                  <div className="text-left">
-                    <span className="block text-xs font-black truncate max-w-[90px]">
-                      {activeUser.username}
-                    </span>
-                    <span className="block text-[9px] uppercase text-slate-400 font-semibold leading-none">
-                      {activeUser.role} Tier
-                    </span>
-                  </div>
-                </button>
+          {/* Mobile Compact Header Actions vs Full Desktop Bar */}
+          {isMobile ? (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
+                className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl border shadow-sm transition-all ${
+                  isMuted
+                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
+                    : 'bg-white dark:bg-slate-800 text-emerald-600 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
 
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                aria-label="Open Arena Menu"
+                className="min-w-[44px] min-h-[44px] px-3 flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm active:scale-95 transition-all"
+              >
+                <Menu className="w-4 h-4" />
+                <span>Menu</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center flex-wrap gap-2">
+              {activeUser ? (
+                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="flex items-center gap-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold hover:bg-white dark:hover:bg-slate-750 transition-all text-slate-800 dark:text-slate-200"
+                    title="Edit profile & theme studio"
+                  >
+                    <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600">
+                      <AvatarIcon className="w-4 h-4" />
+                    </div>
+                    <div className="text-left">
+                      <span className="block text-xs font-black truncate max-w-[90px]">
+                        {activeUser.username}
+                      </span>
+                      <span className="block text-[9px] uppercase text-slate-400 font-semibold leading-none">
+                        {activeUser.role} Tier
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenRegistration}
+                    className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-white dark:hover:bg-slate-750 text-blue-600 dark:text-blue-400 transition-all"
+                    title="Register new typist account"
+                    aria-label="Register new typist account"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={onOpenRegistration}
-                  className="p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-750 text-blue-600 dark:text-blue-400 transition-all"
-                  title="Register new typist account"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-500/20 transition-all active:scale-95"
                 >
                   <UserPlus className="w-4 h-4" />
+                  <span>Register Typist Profile</span>
                 </button>
-              </div>
-            ) : (
+              )}
+
+              {/* Statistics Dashboard Shortcut */}
               <button
                 type="button"
-                onClick={onOpenRegistration}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-500/20 transition-all active:scale-95"
+                onClick={onOpenStats}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-xs font-bold shadow-sm transition-all active:scale-95"
+                title="Open Lifetime Typing Statistics Dashboard"
               >
-                <UserPlus className="w-4 h-4" />
-                <span>Register Typist Profile</span>
+                <BarChart2 className="w-4 h-4 text-blue-500" />
+                <span>Dashboard</span>
               </button>
-            )}
 
-            {/* Statistics Dashboard Shortcut */}
-            <button
-              type="button"
-              onClick={onOpenStats}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-xs font-bold shadow-sm transition-all active:scale-95"
-              title="Open Lifetime Typing Statistics Dashboard"
-            >
-              <BarChart2 className="w-4 h-4 text-blue-500" />
-              <span>Dashboard</span>
-            </button>
-
-            {/* 2-Player Local Duel Shortcut */}
-            <button
-              type="button"
-              onClick={onOpenDuel}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold shadow-sm transition-all active:scale-95"
-              title="Pass-the-Keyboard 2-Player Race"
-            >
-              <Swords className="w-4 h-4 text-rose-500" />
-              <span className="hidden sm:inline">2P Duel</span>
-            </button>
-
-            {/* Multilingual Selector */}
-            <div className="relative flex items-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-1 shadow-sm">
-              <Globe className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1" />
-              <select
-                value={selectedLanguage}
-                onChange={(e) => onSelectLanguage(e.target.value)}
-                className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none pr-1 cursor-pointer"
-                title="Select practice language"
+              {/* 2-Player Local Duel Shortcut */}
+              <button
+                type="button"
+                onClick={onOpenDuel}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold shadow-sm transition-all active:scale-95"
+                title="Pass-the-Keyboard 2-Player Race"
               >
-                {SUPPORTED_LANGUAGES.map((lang) => (
-                  <option key={lang.id} value={lang.id} className="dark:bg-slate-800 text-slate-800 dark:text-white">
-                    {lang.flag} {lang.name}
-                  </option>
-                ))}
-              </select>
+                <Swords className="w-4 h-4 text-rose-500" />
+                <span className="hidden sm:inline">2P Duel</span>
+              </button>
+
+              {/* Multilingual Selector */}
+              <div className="relative flex items-center min-h-[44px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 px-2.5 shadow-sm">
+                <Globe className="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0" />
+                <select
+                  value={selectedLanguage}
+                  onChange={(e) => onSelectLanguage(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none pr-1 cursor-pointer min-h-[40px]"
+                  title="Select practice language"
+                  aria-label="Select practice language"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.id} value={lang.id} className="dark:bg-slate-800 text-slate-800 dark:text-white">
+                      {lang.flag} {lang.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Install PWA Button */}
+              <button
+                type="button"
+                onClick={onInstallApp}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-sm transition-all active:scale-95"
+                title="Install KeyCraft Arena (PWA)"
+                aria-label="Install KeyCraft Arena (PWA)"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+
+              {/* Sandbox Modal Shortcut */}
+              <button
+                type="button"
+                onClick={onOpenSandbox}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
+                title="Custom Vocabulary Sandbox"
+                aria-label="Custom Vocabulary Sandbox"
+              >
+                <FileEdit className="w-4 h-4 text-blue-500" />
+              </button>
+
+              {/* Trophy Cabinet Shortcut */}
+              <button
+                type="button"
+                onClick={onOpenTrophies}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all"
+                title="Trophies & Badges"
+              >
+                <Trophy className="w-4 h-4 text-amber-500" />
+                <span className="hidden sm:inline">Badges</span>
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                  {unlockedBadgesCount}
+                </span>
+              </button>
+
+              {/* Sound Toggle */}
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
+                className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl border shadow-sm transition-all ${
+                  isMuted
+                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
+                    : 'bg-white dark:bg-slate-800 text-emerald-600 border-slate-200 dark:border-slate-700'
+                }`}
+                title={isMuted ? 'Unmute Sound' : 'Mute Mechanical Switch Audio'}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+
+              {/* Dark Mode Toggle */}
+              <button
+                type="button"
+                onClick={onToggleDarkMode}
+                aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
+                title="Toggle Dark / Focus Mode"
+              >
+                {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+              </button>
             </div>
-
-            {/* Install PWA Button */}
-            <button
-              type="button"
-              onClick={onInstallApp}
-              className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-sm transition-all active:scale-95"
-              title="Install KeyCraft Arena (PWA)"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-
-            {/* Sandbox Modal Shortcut */}
-            <button
-              type="button"
-              onClick={onOpenSandbox}
-              className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
-              title="Custom Vocabulary Sandbox"
-            >
-              <FileEdit className="w-4 h-4 text-blue-500" />
-            </button>
-
-            {/* Trophy Cabinet Shortcut */}
-            <button
-              type="button"
-              onClick={onOpenTrophies}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all"
-              title="Trophies & Badges"
-            >
-              <Trophy className="w-4 h-4 text-amber-500" />
-              <span className="hidden sm:inline">Badges</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                {unlockedBadgesCount}
-              </span>
-            </button>
-
-            {/* Sound Toggle */}
-            <button
-              type="button"
-              onClick={onToggleMute}
-              className={`p-2.5 rounded-2xl border shadow-sm transition-all ${
-                isMuted
-                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border-rose-200 dark:border-rose-900'
-                  : 'bg-white dark:bg-slate-800 text-emerald-600 border-slate-200 dark:border-slate-700'
-              }`}
-              title={isMuted ? 'Unmute Sound' : 'Mute Mechanical Switch Audio'}
-            >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-
-            {/* Dark Mode Toggle */}
-            <button
-              type="button"
-              onClick={onToggleDarkMode}
-              className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-all"
-              title="Toggle Dark / Focus Mode"
-            >
-              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
-            </button>
-          </div>
+          )}
         </div>
       </header>
 
       {/* Hero Welcome Banner */}
-      <section className="w-full max-w-5xl mx-auto px-4 pt-6 pb-6 text-center">
+      <section className="w-full max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-5 sm:pb-6 text-center">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -358,15 +397,15 @@ export default function HomePage({
           className="space-y-3"
         >
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-extrabold shadow-sm">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
             <span>Select Your Skill Tier to Enter KeyCraft Arena</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white max-w-3xl mx-auto">
+          <h1 className="text-fluid-display font-black tracking-tight text-slate-900 dark:text-white max-w-3xl mx-auto">
             Choose How You Want to Type Today
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-fluid-body text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
             Dynamic gameplay mechanics, color-coded virtual keyboards, procedural switch acoustics, and telemetry dashboards fine-tuned for every experience level.
           </p>
         </motion.div>
@@ -487,7 +526,7 @@ export default function HomePage({
                   <button
                     type="button"
                     onClick={() => handleSelect(tier.modeKey)}
-                    className={`w-full py-4 rounded-2xl ${tier.buttonStyle} text-sm flex items-center justify-center gap-2 shadow-lg active:scale-98 transition-all group-hover:shadow-xl`}
+                    className={`w-full min-h-[48px] py-3.5 rounded-2xl ${tier.buttonStyle} text-sm flex items-center justify-center gap-2 shadow-lg active:scale-98 transition-all group-hover:shadow-xl`}
                   >
                     <span>Launch {tier.title.split(' ')[0]} Mode</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -522,7 +561,7 @@ export default function HomePage({
           <button
             type="button"
             onClick={onOpenDuel}
-            className="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md shadow-rose-600/30 flex items-center gap-2 transition-transform active:scale-95 flex-shrink-0"
+            className="w-full md:w-auto min-h-[48px] px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md shadow-rose-600/30 flex items-center justify-center gap-2 transition-transform active:scale-95 flex-shrink-0"
           >
             <Swords className="w-4 h-4" />
             <span>Launch 2-Player Duel</span>
@@ -532,7 +571,7 @@ export default function HomePage({
 
       {/* Feature Pillar Highlights Bar */}
       <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 sm:p-5 rounded-3xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-center">
+        <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-3 p-4 sm:p-5 rounded-3xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-center">
           <div className="flex flex-col items-center p-2">
             <Volume2 className="w-5 h-5 text-blue-600 mb-1" />
             <strong className="text-xs font-black text-slate-900 dark:text-white">Web Audio Synthesizer</strong>
@@ -558,6 +597,162 @@ export default function HomePage({
           </div>
         </div>
       </footer>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {isMobile && (
+        <nav
+          aria-label="Homepage mobile navigation"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+        >
+          <div className="max-w-lg mx-auto flex items-center justify-around gap-1">
+            <button
+              type="button"
+              onClick={activeUser ? onOpenProfile : onOpenRegistration}
+              className="flex-1 min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 px-1"
+            >
+              {activeUser ? (
+                <>
+                  <AvatarIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="truncate max-w-[68px]">{activeUser.username}</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Register</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenStats}
+              className="flex-1 min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-950/40 px-1"
+            >
+              <BarChart2 className="w-4 h-4" />
+              <span>Dashboard</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenTrophies}
+              className="flex-1 min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 px-1"
+            >
+              <div className="relative">
+                <Trophy className="w-4 h-4 text-amber-500" />
+                <span className="absolute -top-1.5 -right-3 px-1 rounded-full text-[9px] font-black tabular-nums bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                  {unlockedBadgesCount}
+                </span>
+              </div>
+              <span>Badges</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenDuel}
+              className="flex-1 min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold text-rose-600 dark:text-rose-400 active:bg-rose-50 dark:active:bg-rose-950/40 px-1"
+            >
+              <Swords className="w-4 h-4" />
+              <span>2P Duel</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
+      {/* Mobile Menu Bottom Sheet */}
+      {isMobile && isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-slate-950/60 backdrop-blur-xs"
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
+          >
+            <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto" />
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-black text-slate-900 dark:text-white">Quick Settings & Tools</h2>
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close Arena Menu"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-blue-500" />
+                  <span>Practice Language</span>
+                </span>
+                <select
+                  value={selectedLanguage}
+                  onChange={(e) => onSelectLanguage(e.target.value)}
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 min-h-[44px] text-base sm:text-sm font-bold text-slate-800 dark:text-white"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.id} value={lang.id}>
+                      {lang.flag} {lang.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleDarkMode();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="min-h-[48px] px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />}
+                  <span>{isDarkMode ? 'Light Theme' : 'Dark Mode'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onOpenSandbox();
+                  }}
+                  className="min-h-[48px] px-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-2 border border-blue-200 dark:border-blue-800"
+                >
+                  <FileEdit className="w-4 h-4" />
+                  <span>Custom Sandbox</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onOpenRegistration();
+                  }}
+                  className="min-h-[48px] px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  <UserPlus className="w-4 h-4 text-blue-500" />
+                  <span>New Profile</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onInstallApp();
+                  }}
+                  className="min-h-[48px] px-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-2 border border-indigo-200 dark:border-indigo-800"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Install App</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

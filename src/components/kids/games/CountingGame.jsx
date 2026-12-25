@@ -125,7 +125,7 @@ export default function CountingGame() {
                 generateProblem(lvl);
                 soundEngine.playKeyClick('enter');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 ${
+              className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-xl text-xs font-black transition-all active:scale-95 ${
                 isSelected
                   ? 'bg-amber-400 text-slate-950 shadow-sm'
                   : 'text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
@@ -155,7 +155,7 @@ export default function CountingGame() {
           <button
             type="button"
             onClick={generateProblem}
-            className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
+            className="min-w-[42px] min-h-[42px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-xs active:scale-95 transition-all"
             title="New problem"
           >
             <RefreshCw className="w-4 h-4" />

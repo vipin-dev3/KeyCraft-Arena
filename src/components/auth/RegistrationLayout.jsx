@@ -195,11 +195,11 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
     : THEME_PALETTES.hard;
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-amber-50/70 via-slate-50 to-blue-50/70 font-sans select-none">
+    <div className="min-h-[100dvh] w-full flex items-center justify-center px-3 sm:px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-gradient-to-br from-amber-50/70 via-slate-50 to-blue-50/70 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 font-sans select-none">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl p-6 sm:p-10 flex flex-col gap-6 relative"
+        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl p-5 sm:p-10 flex flex-col gap-5 sm:gap-6 relative"
       >
         {/* Top-Right Exit Button */}
         {onCancel && (
@@ -209,7 +209,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
               soundEngine.playKeyClick('backspace');
               onCancel();
             }}
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white transition-all active:scale-95 flex items-center gap-1.5 text-xs font-black border border-slate-200/80 dark:border-slate-700/80 shadow-xs z-20 group"
+            className="absolute top-3.5 right-3.5 sm:top-6 sm:right-6 min-h-[44px] px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white transition-all active:scale-95 flex items-center gap-1.5 text-xs font-black border border-slate-200/80 dark:border-slate-700/80 shadow-xs z-20 group"
             title="Exit to KeyCraft Arena"
           >
             <X className="w-4 h-4 text-slate-500 group-hover:rotate-90 transition-transform duration-200" />
@@ -322,10 +322,11 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
               <input
                 type="text"
                 autoFocus
+                autoComplete="username"
                 placeholder="Enter your username"
                 value={loginUsername}
                 onChange={(e) => setLoginUsername(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[46px] px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -335,16 +336,18 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
               </label>
               <input
                 type="password"
+                inputMode="numeric"
+                autoComplete="current-password"
                 placeholder="4-digit PIN"
                 value={loginPin}
                 onChange={(e) => setLoginPin(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[46px] px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 mt-4"
+              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 mt-4"
             >
               <LogIn className="w-4 h-4" />
               <span>Sign In & Enter Arena</span>
@@ -357,7 +360,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                   soundEngine.playKeyClick('backspace');
                   onCancel();
                 }}
-                className="w-full py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                className="w-full min-h-[44px] py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 active:scale-95"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Exit without signing in</span>
@@ -376,10 +379,11 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                 <input
                   type="text"
                   autoFocus
+                  autoComplete="username"
                   placeholder="e.g. Alex, Maya, CyberFalcon"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
@@ -389,11 +393,13 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                 </label>
                 <input
                   type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
                   placeholder="e.g. 1234"
                   maxLength={6}
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
@@ -514,7 +520,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
             </div>
 
             {/* Submit & Cancel Actions */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               {onCancel ? (
                 <button
                   type="button"
@@ -522,7 +528,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
                     soundEngine.playKeyClick('backspace');
                     onCancel();
                   }}
-                  className="px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5 active:scale-95"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Exit / Cancel</span>
@@ -532,7 +538,7 @@ export default function RegistrationLayout({ onRegistered = () => {}, onCancel =
               <button
                 type="submit"
                 disabled={!username.trim()}
-                className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center gap-2"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 <span>Create Typist Profile & Start Playing</span>
                 <ArrowRight className="w-4 h-4" />

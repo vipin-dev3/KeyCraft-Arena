@@ -295,7 +295,7 @@ function KidsMobileKeyboard({
             <button
               type="button"
               onClick={() => onToggleKidsOrder('abc')}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300/80 dark:border-amber-800/80 bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs font-bold hover:bg-amber-50 active:scale-95 transition-all flex items-center gap-1 shadow-xs"
+              className="min-w-[44px] min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-xl border border-amber-300/80 dark:border-amber-800/80 bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs font-bold hover:bg-amber-50 active:scale-95 transition-all flex items-center justify-center gap-1 shadow-xs"
               title="Switch to ABC Alphabetical Order"
             >
               <span className="text-amber-600 font-extrabold">ABC</span>
@@ -324,7 +324,7 @@ function KidsMobileKeyboard({
             <button
               type="button"
               onClick={onSwitchToDesktop}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all flex items-center gap-1.5 shadow-xs"
+              className="min-w-[44px] min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-xs"
               title="Switch to Full Desktop Keyboard"
             >
               <Keyboard className="w-3.5 h-3.5 text-slate-500" />
@@ -493,7 +493,7 @@ function KidsMobileKeyboard({
             <button
               type="button"
               onClick={onSwitchToDesktop}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all flex items-center gap-1.5 shadow-xs"
+              className="min-w-[44px] min-h-[40px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-xs"
               title="Switch to Full Desktop Keyboard"
             >
               <Keyboard className="w-3.5 h-3.5 text-slate-500" />
@@ -591,19 +591,19 @@ export default function VirtualKeyboard({
     <div className="w-full flex flex-col items-center select-none">
       {/* Top Bar for Desktop Virtual Keyboard (Intermediate & Pro) */}
       {!isKidsMode && (
-        <div className="w-full max-w-4xl flex items-center justify-between mb-2 px-2 text-xs">
+        <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-2 px-1 sm:px-2 text-xs">
           {onSelectLayout && (
-            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-              <span className="text-[10px] font-bold text-slate-400 uppercase ml-1">Layout:</span>
+            <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+              <span className="text-[10px] font-bold text-slate-400 uppercase ml-1.5 mr-0.5">Layout:</span>
               {['qwerty', 'dvorak', 'colemak'].map((layId) => (
                 <button
                   key={layId}
                   type="button"
                   onClick={() => onSelectLayout(layId)}
-                  className={`px-2 py-0.5 rounded-lg font-bold text-[11px] uppercase transition-all ${
+                  className={`px-2.5 min-h-[34px] sm:min-h-[28px] rounded-lg font-bold text-[11px] uppercase transition-all ${
                     layout === layId
                       ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {layId}
@@ -692,90 +692,92 @@ export default function VirtualKeyboard({
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5 sm:gap-2">
-            {rows.map((row, rowIdx) => (
-              <div key={rowIdx} className="flex justify-center items-center gap-1 sm:gap-1.5 w-full">
-                {row.map((item, keyIdx) => {
-                  const isTarget =
-                    (normalizedNextKey && item.key.toLowerCase() === normalizedNextKey) ||
-                    (item.shiftKey && item.shiftKey.toLowerCase() === normalizedNextKey) ||
-                    (normalizedNextKey === ' ' && item.isSpace);
+          <div className="w-full overflow-x-auto scroll-touch pb-1">
+            <div className="min-w-[540px] sm:min-w-0 flex flex-col gap-1.5 sm:gap-2">
+              {rows.map((row, rowIdx) => (
+                <div key={rowIdx} className="flex justify-center items-center gap-1 sm:gap-1.5 w-full">
+                  {row.map((item, keyIdx) => {
+                    const isTarget =
+                      (normalizedNextKey && item.key.toLowerCase() === normalizedNextKey) ||
+                      (item.shiftKey && item.shiftKey.toLowerCase() === normalizedNextKey) ||
+                      (normalizedNextKey === ' ' && item.isSpace);
 
-                  const isPressed =
-                    activeKey &&
-                    (activeKey.toLowerCase() === item.key.toLowerCase() ||
-                      (item.shiftKey && activeKey.toLowerCase() === item.shiftKey.toLowerCase()) ||
-                      (activeKey === ' ' && item.isSpace));
+                    const isPressed =
+                      activeKey &&
+                      (activeKey.toLowerCase() === item.key.toLowerCase() ||
+                        (item.shiftKey && activeKey.toLowerCase() === item.shiftKey.toLowerCase()) ||
+                        (activeKey === ' ' && item.isSpace));
 
-                  const fingerZone = FINGER_ZONES[item.finger];
+                    const fingerZone = FINGER_ZONES[item.finger];
 
-                  // Heatmap logic
-                  const keyErrorCount = errorStats[item.key.toLowerCase()] || 0;
-                  let heatmapClass = '';
-                  if (showHeatmap && keyErrorCount > 0) {
-                    const ratio = keyErrorCount / maxErrors;
-                    if (ratio > 0.6) {
-                      heatmapClass = 'bg-rose-500 text-white font-black shadow-rose-300 ring-2 ring-rose-400';
-                    } else if (ratio > 0.3) {
-                      heatmapClass = 'bg-amber-400 text-slate-900 font-bold ring-2 ring-amber-300';
-                    } else {
-                      heatmapClass = 'bg-yellow-200 text-yellow-900 font-bold';
+                    // Heatmap logic
+                    const keyErrorCount = errorStats[item.key.toLowerCase()] || 0;
+                    let heatmapClass = '';
+                    if (showHeatmap && keyErrorCount > 0) {
+                      const ratio = keyErrorCount / maxErrors;
+                      if (ratio > 0.6) {
+                        heatmapClass = 'bg-rose-500 text-white font-black shadow-rose-300 ring-2 ring-rose-400';
+                      } else if (ratio > 0.3) {
+                        heatmapClass = 'bg-amber-400 text-slate-900 font-bold ring-2 ring-amber-300';
+                      } else {
+                        heatmapClass = 'bg-yellow-200 text-yellow-900 font-bold';
+                      }
                     }
-                  }
 
-                  return (
-                    <button
-                      type="button"
-                      key={keyIdx}
-                      onClick={() => onKeyPress(item.isSpace ? ' ' : item.key)}
-                      className={`
-                        relative flex flex-col items-center justify-center font-medium transition-all duration-75
-                        h-10 sm:h-12 rounded-lg border text-xs sm:text-sm shadow-[0_2px_0_rgba(0,0,0,0.08)]
-                        active:translate-y-0.5 active:shadow-none key-cap
-                        ${item.width}
-                        ${
-                          isTarget
-                            ? fingerZone?.targetClass ||
-                              'ring-4 ring-sky-500 bg-sky-500 text-white font-bold scale-[1.06] shadow-lg z-10 animate-pulse'
-                            : isPressed
-                            ? 'bg-emerald-500 text-white translate-y-0.5 shadow-none'
-                            : showHeatmap && keyErrorCount > 0
-                            ? heatmapClass
-                            : showFingerZones && fingerZone
-                            ? `${fingerZone.color} hover:brightness-95`
-                            : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750'
-                        }
-                        ${isKidsMode ? 'rounded-xl text-base' : ''}
-                      `}
-                    >
-                      {/* Primary label */}
-                      <span className={item.special ? 'text-[11px] sm:text-xs font-semibold' : 'uppercase font-bold'}>
-                        {item.display || item.key}
-                      </span>
-
-                      {/* Secondary shift symbol */}
-                      {item.shiftKey && !item.special && (
-                        <span className="absolute top-0.5 right-1.5 text-[9px] opacity-60 font-mono">
-                          {item.shiftKey}
+                    return (
+                      <button
+                        type="button"
+                        key={keyIdx}
+                        onClick={() => onKeyPress(item.isSpace ? ' ' : item.key)}
+                        className={`
+                          relative flex flex-col items-center justify-center font-medium transition-all duration-75
+                          h-11 sm:h-12 rounded-lg border text-xs sm:text-sm shadow-[0_2px_0_rgba(0,0,0,0.08)]
+                          active:translate-y-0.5 active:shadow-none key-cap touch-manipulation
+                          ${item.width}
+                          ${
+                            isTarget
+                              ? fingerZone?.targetClass ||
+                                'ring-4 ring-sky-500 bg-sky-500 text-white font-bold scale-[1.06] shadow-lg z-10 animate-pulse'
+                              : isPressed
+                              ? 'bg-emerald-500 text-white translate-y-0.5 shadow-none'
+                              : showHeatmap && keyErrorCount > 0
+                              ? heatmapClass
+                              : showFingerZones && fingerZone
+                              ? `${fingerZone.color} hover:brightness-95`
+                              : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750'
+                          }
+                          ${isKidsMode ? 'rounded-xl text-base' : ''}
+                        `}
+                      >
+                        {/* Primary label */}
+                        <span className={item.special ? 'text-[11px] sm:text-xs font-semibold' : 'uppercase font-bold'}>
+                          {item.display || item.key}
                         </span>
-                      )}
 
-                      {/* Heatmap error badge */}
-                      {showHeatmap && keyErrorCount > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 bg-rose-600 text-white text-[9px] font-black rounded-full shadow-sm z-20">
-                          {keyErrorCount}
-                        </span>
-                      )}
+                        {/* Secondary shift symbol */}
+                        {item.shiftKey && !item.special && (
+                          <span className="absolute top-0.5 right-1.5 text-[9px] opacity-60 font-mono">
+                            {item.shiftKey}
+                          </span>
+                        )}
 
-                      {/* Homing bump dots for F and J (or U and H in Dvorak, T and N in Colemak) */}
-                      {item.homing && !isTarget && !isPressed && (
-                        <span className="w-1.5 h-0.5 bg-slate-400 dark:bg-slate-500 rounded-full mt-0.5 block" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+                        {/* Heatmap error badge */}
+                        {showHeatmap && keyErrorCount > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 bg-rose-600 text-white text-[9px] font-black rounded-full shadow-sm z-20">
+                            {keyErrorCount}
+                          </span>
+                        )}
+
+                        {/* Homing bump dots for F and J (or U and H in Dvorak, T and N in Colemak) */}
+                        {item.homing && !isTarget && !isPressed && (
+                          <span className="w-1.5 h-0.5 bg-slate-400 dark:bg-slate-500 rounded-full mt-0.5 block" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Legend for Finger Zones */}

@@ -676,7 +676,7 @@ export default function MediumMode({
       <div className="flex flex-col gap-2.5 p-3 sm:p-3.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
         {/* Tier 1: Practice Material Selector */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full">
+          <div className="flex items-center gap-1.5 overflow-x-auto scroll-touch scrollbar-none pb-1 sm:pb-0 w-full">
             {CONTENT_CATEGORIES.map((cat) => {
               const Icon = cat.icon;
               const isSelected = contentCategory === cat.id;
@@ -686,7 +686,7 @@ export default function MediumMode({
                   key={cat.id}
                   type="button"
                   onClick={() => handleChangeCategory(cat.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all active:scale-95 whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-bold transition-all active:scale-95 whitespace-nowrap shrink-0 ${
                     isSelected
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -707,19 +707,19 @@ export default function MediumMode({
         {/* Tier 2: Timing, Pace & Modifiers */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
           {/* Left: Duration Selector */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
               <Timer className="w-3.5 h-3.5 text-slate-400" />
-              <span>Sprint Time</span>
+              <span className="hidden xs:inline">Sprint Time</span>
             </span>
 
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+            <div className="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
               {[15, 30, 60, 120].map((sec) => (
                 <button
                   key={sec}
                   type="button"
                   onClick={() => handleChangeDuration(sec)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-3 min-h-[40px] sm:min-h-[30px] rounded-lg text-xs font-bold transition-all ${
                     sprintDuration === sec
                       ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                       : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -733,7 +733,7 @@ export default function MediumMode({
               <button
                 type="button"
                 onClick={() => handleChangeDuration(0)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                className={`px-3 min-h-[40px] sm:min-h-[30px] rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
                   sprintDuration === 0
                     ? 'bg-emerald-500 text-white shadow-xs font-extrabold'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -746,13 +746,13 @@ export default function MediumMode({
             </div>
           </div>
 
-          {/* Right: Modifiers (Metronome & Stop on Typo) */}
+          {/* Right: Modifiers (Metronome & Dashboard) */}
           <div className="flex items-center gap-2 ml-auto flex-wrap">
             {/* Cadence Metronome Toggle */}
             <button
               type="button"
               onClick={handleToggleMetronome}
-              className={`px-3 py-1.5 rounded-xl font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-xl font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
                 cadenceMetronomeEnabled
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-750'
@@ -775,7 +775,7 @@ export default function MediumMode({
               <button
                 type="button"
                 onClick={onOpenStats}
-                className="px-3 py-1.5 rounded-xl font-bold border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition-all active:scale-95 flex items-center gap-1.5"
+                className="px-3 min-h-[40px] sm:min-h-[34px] rounded-xl font-bold border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition-all active:scale-95 flex items-center gap-1.5"
                 title="Open comprehensive lifetime statistics dashboard"
               >
                 <BarChart2 className="w-3.5 h-3.5 text-blue-500" />
@@ -787,62 +787,62 @@ export default function MediumMode({
       </div>
 
       {/* Top Arcade HUD */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2.5 sm:gap-3">
+          <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shrink-0 ${
             sprintDuration === 0
               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-900 text-emerald-600 dark:text-emerald-400'
               : 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400'
           }`}>
-            <Timer className="w-5 h-5" />
+            <Timer className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
               {sprintDuration === 0 ? 'Elapsed Time' : 'Time Left'}
             </div>
-            <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+            <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-slate-900 dark:text-white">
               {sprintDuration === 0 ? `${elapsedSeconds}s` : `${timeLeft}s`}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-            <Gauge className="w-5 h-5" />
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <Gauge className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Current WPM
             </div>
-            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono">
+            <div className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">
               {stats.netWpm}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-            <Target className="w-5 h-5" />
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <Target className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Accuracy
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
+            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
               {stats.accuracy}%
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 flex items-center justify-center text-amber-600 dark:text-amber-400">
-            <CheckCircle2 className="w-5 h-5" />
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Clean Streak
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white font-mono flex items-baseline gap-1">
+            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tabular-nums flex items-baseline gap-1">
               <span>{currentStreak}</span>
               <span className="text-xs font-semibold text-slate-400">keys</span>
             </div>
@@ -878,14 +878,27 @@ export default function MediumMode({
       {/* Main Text Sprint Box */}
       <div
         onClick={() => hiddenInputRef.current?.focus()}
-        className="w-full rounded-3xl p-6 sm:p-10 shadow-sm relative transition-all cursor-text bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+        className="w-full rounded-3xl p-4 sm:p-10 shadow-sm relative transition-all cursor-text bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
       >
-        {/* Invisible input to capture soft keyboard on mobile / tablet */}
+        {/* Invisible input to capture soft keyboard on mobile / tablet without browser zoom */}
         <input
           ref={hiddenInputRef}
           type="text"
-          className="absolute opacity-0 pointer-events-none w-0 h-0"
+          inputMode="text"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck="false"
+          className="absolute opacity-0 pointer-events-none w-px h-px text-base"
           aria-hidden="true"
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val) {
+              const char = val[val.length - 1];
+              handleKeyDown(new KeyboardEvent('keydown', { key: char }));
+              e.target.value = '';
+            }
+          }}
         />
 
         {!isStarted && (
@@ -965,13 +978,13 @@ export default function MediumMode({
         </div>
 
         {/* Controls footer */}
-        <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="mt-6 sm:mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
             {isStarted && inputCharIndex > 0 && (
               <button
                 type="button"
                 onClick={() => handleFinishSprint()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all active:scale-95 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] sm:min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all active:scale-95 shadow-sm"
                 title="Finish session and view full statistics report"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -982,7 +995,7 @@ export default function MediumMode({
             <button
               type="button"
               onClick={() => startNewSprint()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
               title="Generate new random sprint (Tab)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -992,7 +1005,7 @@ export default function MediumMode({
             <button
               type="button"
               onClick={handleRetrySameText}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all active:scale-95"
               title="Restart from beginning with the exact same text"
             >
               <Shuffle className="w-3.5 h-3.5" />
@@ -1002,7 +1015,7 @@ export default function MediumMode({
             <button
               type="button"
               onClick={() => setShowKeyboard(!showKeyboard)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
             >
               <Keyboard className="w-3.5 h-3.5" />
               <span>{showKeyboard ? 'Hide Keys' : 'Show Keys'}</span>
@@ -1011,7 +1024,7 @@ export default function MediumMode({
             <button
               type="button"
               onClick={() => setShowHeatmap(!showHeatmap)}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`inline-flex items-center gap-1 px-3 min-h-[42px] sm:min-h-[34px] rounded-xl font-semibold transition-all ${
                 showHeatmap
                   ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 border border-rose-300'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 hover:bg-slate-200'
@@ -1024,7 +1037,7 @@ export default function MediumMode({
             <button
               type="button"
               onClick={() => setIsDrillOpen(true)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
+              className="inline-flex items-center gap-1 px-3 min-h-[42px] sm:min-h-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold transition-all"
             >
               <Target className="w-3.5 h-3.5 text-amber-500" />
               <span>Weak-Key Drill</span>

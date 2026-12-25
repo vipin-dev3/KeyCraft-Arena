@@ -375,7 +375,7 @@ export default function KidsMode({
   return (
     <div className="w-full flex flex-col items-center gap-5 max-w-4xl mx-auto font-kids px-2 sm:px-0">
       {/* 5-Activity Navigation Bar for Kids */}
-      <div className="w-full p-1.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-amber-200/90 dark:border-amber-900/60 shadow-sm flex items-center gap-1.5 overflow-x-auto select-none">
+      <div className="w-full p-1.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-amber-200/90 dark:border-amber-900/60 shadow-sm flex items-center gap-1.5 overflow-x-auto scroll-touch scrollbar-none select-none">
         {[
           { id: 'words', label: 'Word Builder', sub: 'Stories & Levels', icon: Layers, color: 'text-amber-600' },
           { id: 'alphabets', label: 'Alphabets A-Z', sub: 'A for Apple', icon: Type, color: 'text-rose-600' },
@@ -395,7 +395,7 @@ export default function KidsMode({
                 soundEngine.playKeyClick('enter');
                 setKidsActivity(act.id);
               }}
-              className={`flex-1 min-w-[125px] sm:min-w-[140px] py-2 px-2.5 rounded-2xl transition-all flex items-center gap-2 text-left active:scale-95 ${
+              className={`shrink-0 py-2 px-3 min-h-[46px] rounded-2xl transition-all flex items-center gap-2 text-left active:scale-95 ${
                 isActive
                   ? 'bg-amber-400 text-slate-950 shadow-sm font-black scale-[1.02]'
                   : 'hover:bg-amber-100/50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -434,13 +434,13 @@ export default function KidsMode({
       {kidsActivity === 'words' && (
         <>
           {/* Top Banner: Level Switcher, Sticker Book, Listen, and Learning Hints Mode Switch */}
-          <div className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
+          <div className="w-full flex flex-wrap items-center justify-between gap-3 px-3.5 sm:px-5 py-3.5 bg-amber-50/90 border border-amber-200/90 rounded-3xl shadow-sm text-slate-800">
         {/* Level Switcher */}
         <div className="relative">
           <button
             type="button"
             onClick={() => setIsLevelSelectorOpen(!isLevelSelectorOpen)}
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-white hover:bg-amber-100/60 border border-amber-200 shadow-sm transition-all text-left"
+            className="flex items-center gap-2.5 px-3 min-h-[44px] py-1.5 rounded-2xl bg-white hover:bg-amber-100/60 border border-amber-200 shadow-sm transition-all text-left"
           >
             <div className="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300 flex items-center justify-center text-amber-700">
               <Layers className="w-4 h-4" />
@@ -463,7 +463,7 @@ export default function KidsMode({
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 5 }}
-                className="absolute top-full left-0 mt-2 w-72 bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-2 z-30 space-y-1"
+                className="absolute top-full left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-2 z-30 space-y-1"
               >
                 {kidsLevels.map((lvl) => (
                   <button
@@ -503,7 +503,7 @@ export default function KidsMode({
               soundEngine.playKeyClick('normal');
               setIsStickerAlbumOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 text-slate-900 border border-amber-400 shadow-sm hover:shadow transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-3 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-300 text-slate-900 border border-amber-400 shadow-sm hover:shadow transition-all active:scale-95"
             title="Open Kids Sticker Album & Canvas"
           >
             <Palette className="w-4 h-4 text-slate-900" />
@@ -521,7 +521,7 @@ export default function KidsMode({
                 soundEngine.playKeyClick('normal');
                 onOpenStats();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-extrabold bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 shadow-sm transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-extrabold bg-white hover:bg-amber-100/70 text-amber-900 border border-amber-300 shadow-sm transition-all active:scale-95"
               title="Open Kids Discovery Stars & Sticker Dashboard"
             >
               <Sparkles className="w-4 h-4 text-amber-500" />
@@ -534,7 +534,7 @@ export default function KidsMode({
             type="button"
             onClick={handleSpeakWord}
             disabled={isSpeaking}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3 min-w-[42px] min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
               isSpeaking
                 ? 'bg-sky-100 text-sky-700 border-sky-300 animate-pulse'
                 : 'bg-white text-slate-700 hover:bg-sky-50 border-slate-200'
@@ -556,7 +556,7 @@ export default function KidsMode({
                 speechLocale
               );
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-bold border transition-all active:scale-95 shadow-sm ${
               voiceGender === 'female'
                 ? 'bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-200'
                 : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200'
@@ -607,7 +607,7 @@ export default function KidsMode({
           <button
             type="button"
             onClick={onOpenBadges}
-            className="p-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-amber-600 transition-all active:scale-95"
+            className="min-w-[42px] min-h-[42px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-amber-600 transition-all active:scale-95"
             title="Trophy Cabinet"
           >
             <Trophy className="w-4 h-4" />
@@ -617,7 +617,7 @@ export default function KidsMode({
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 shadow-sm transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 min-h-[42px] sm:min-h-[36px] rounded-2xl text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 shadow-sm transition-all active:scale-95"
             title="Exit Kids Section and return to main Home"
           >
             <LogOut className="w-4 h-4 text-rose-500" />
@@ -764,7 +764,7 @@ export default function KidsMode({
                   animate={isFilled ? { scale: [1, 1.15, 1], rotate: [0, -3, 0] } : {}}
                   transition={{ duration: 0.3 }}
                   className={`
-                    w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all relative
+                    w-12 h-14 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-black border-2 shadow-sm transition-all relative
                     ${
                       isMissingSlot
                         ? isFilled
@@ -845,7 +845,7 @@ export default function KidsMode({
                 <button
                   type="button"
                   onClick={handleSpeakLetter}
-                  className="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 font-extrabold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all flex-shrink-0"
+                  className="px-3 min-h-[40px] sm:min-h-[32px] rounded-xl bg-white/90 hover:bg-white text-slate-800 font-extrabold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all flex-shrink-0"
                   title="Hear how this letter sounds"
                 >
                   <Speaker className="w-3.5 h-3.5 text-blue-500" />
@@ -866,7 +866,7 @@ export default function KidsMode({
               <button
                 type="button"
                 onClick={handleTriggerPeek}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 px-3 min-h-[40px] sm:min-h-[30px] rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold active:scale-95 transition-all"
               >
                 <Eye className="w-3.5 h-3.5 text-amber-700" />
                 <span>Peek Hint (3s)</span>
